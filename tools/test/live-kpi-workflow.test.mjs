@@ -1,0 +1,184 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
+import test from "node:test";
+import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { configsFor, measure, selectCadence } from "../live-kpi-run.mjs";
+import { validateRecord } from "../live-kpi.mjs";
+import { check } from "../workflow-pins.mjs";
+
+const plugin = path.resolve(import.meta.dirname, "../..");
+const workflow = fs.readFileSync(path.join(plugin, ".github/workflows/live-kpi.yml"), "utf8");
+const tools = ["10x-plan", "10x-plan-review", "10x-goal-implement", "10x-impl-review"];
+
+test("only the default branch with explicit enablement can run both exact scheduled and dispatched matrices", () => {
+  const on = workflow.split("\non:")[1].split("\npermissions:")[0];
+  assert.deepEqual([...on.matchAll(/^  ([\w_-]+):/gm)].map(m => m[1]), ["schedule", "workflow_dispatch"]);
+  assert.deepEqual([...on.matchAll(/cron: '([^']+)'/g)].map(m => selectCadence("schedule", m[1])), ["weekly", "monthly"]);
+  assert.match(on, /type: choice\n\s+required: true\n\s+default: weekly\n\s+options: \[weekly, monthly\]/);
+  const expected = ["10x-claude", "10x-codex", "10x-split", "openspec-claude", "openspec-codex", "openspec-split"];
+  for (const [cadence, batch] of [["weekly", [expected[0], expected[3]]], ["monthly", expected]]) {
+    assert.equal(selectCadence("workflow_dispatch", null, cadence), cadence);
+    assert.deepEqual(configsFor(cadence).map(c => c.chain + "-" + c.providerMode), batch);
+  }
+  assert.throws(() => selectCadence("push", "", "monthly"));
+  assert.throws(() => selectCadence("schedule", "bad", "weekly"));
+  const jobs = workflow.split("\njobs:")[1].split(/\n  (?:select|measure|history):\n/).slice(1);
+  assert.equal(jobs.length, 3);
+  for (const job of jobs) {
+    const condition = job.match(/^    if: (.*)$/m)[1];
+    assert.ok(condition.includes("vars.KPI_RUNS_ENABLED == 'true'"));
+    assert.ok(condition.includes("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"));
+    assert.match(job, /^    runs-on: ubuntu-latest$/m);
+  }
+  const [select, model, history] = jobs;
+  assert.match(select, /run: node tools\/live-kpi-run.mjs select/);
+  assert.match(model, /matrix: \$\{\{ fromJSON\(needs.select.outputs.matrix\) \}\}/);
+  assert.match(model, /timeout-minutes: 180/);
+  assert.match(model, /fail-fast: false/);
+  assert.deepEqual(check(plugin), []);
+  assert.match(workflow, /\npermissions:\n  contents: read/);
+  assert.doesNotMatch(select + model, /contents: write/);
+  assert.match(history, /needs: \[select, measure\][\s\S]*!cancelled\(\)[\s\S]*contents: write/);
+  assert.doesNotMatch(history, /secrets\.|needs.measure.result == 'success'/);
+  const steps = model.split(/^      - /m).slice(1);
+  for (const step of steps) {
+    if (step.includes("secrets.KPI_10X_TOOLKIT_TOKEN")) assert.match(step, /^name: Check out pinned toolkit[\s\S]*persist-credentials: false/);
+    if (/secrets\.(ANTHROPIC_API_KEY|OPENAI_API_KEY)/.test(step)) assert.match(step, /^name: Measure fixture and extract record/);
+  }
+  assert.match(model, /matrix.providerMode != 'claude' && secrets.OPENAI_API_KEY/);
+  assert.match(model, /id: measurement\n\s+if: \$\{\{ !cancelled\(\) \}\}\n\s+continue-on-error: true/);
+  assert.match(model, /Upload validated KPI[\s\S]*!cancelled\(\) && steps.measurement.outputs.record != ''[\s\S]*uses: actions\/upload-artifact@[\s\S]*path: \$\{\{ steps.measurement.outputs.record \}\}[\s\S]*steps.measurement.outcome != 'success'/);
+  assert.match(history, /actions\/download-artifact@[\s\S]*pattern: kpi-\$\{\{ github.run_id \}\}-\$\{\{ github.run_attempt \}\}-\*[\s\S]*run: node tools\/live-kpi-history.mjs/);
+});
+
+function scratch(t) {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "kpi-host-test-")));
+  t.after(() => removeTree(base));
+  return base;
+}
+
+// This program is installed only in the disposable PATH. It imitates the outer host's settled router evidence.
+function fakeClaude() {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const assert = require("node:assert/strict");
+  const { execFileSync } = require("node:child_process");
+  if (process.argv[2] === "--version") {
+    assert.equal(process.env.ANTHROPIC_API_KEY, undefined);
+    console.log("2.1.311 (Claude Code)");
+    return;
+  }
+  const args = process.argv.slice(2);
+  assert.equal(args[0], "-p");
+  const plugin = args[args.indexOf("--plugin-dir") + 1];
+  assert.ok(fs.existsSync(path.join(plugin, ".claude-plugin/plugin.json")));
+  assert.equal(args[args.indexOf("--permission-mode") + 1], "auto");
+  assert.equal(args[args.indexOf("--output-format") + 1], "stream-json");
+  assert.ok(args.includes("--verbose"));
+  const prompt = args.at(-1);
+  assert.match(prompt, /^\/agent-smith:10x-pipeline collapse-dashes /);
+  assert.match(prompt, /--rigor lean --provider-mode (?:claude|split) --archive false --pr-comment false --chrome false$/);
+  const mode = prompt.includes("--provider-mode split") ? "split" : "claude";
+  assert.equal(process.env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH, "2");
+  assert.equal(process.env.ANTHROPIC_API_KEY, "fake-claude");
+  assert.equal(process.env.CODEX_API_KEY, mode === "split" ? "fake-codex" : undefined);
+  for (const name of ["GH_TOKEN", "GITHUB_TOKEN", "GITHUB_ENV", "GITHUB_OUTPUT", "KPI_10X_TOOLKIT_TOKEN", "OPENAI_API_KEY"]) {
+    assert.equal(process.env[name], undefined);
+  }
+  const source = process.cwd(), id = "collapse-dashes";
+  const root = path.join(source, ".claude/worktrees/agent-smith-" + id);
+  const expected = ["10x-goal-implement", "10x-impl-review", "10x-plan", "10x-plan-review"];
+  assert.deepEqual(fs.readdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills")).sort(), expected);
+  if (mode === "split") {
+    assert.deepEqual(fs.readdirSync(path.join(process.env.HOME, ".agents/skills")).sort(), expected);
+    const config = fs.readFileSync(path.join(process.env.CODEX_HOME, "config.toml"), "utf8");
+    for (const cwd of [source, root]) assert.ok(config.includes("[projects." + JSON.stringify(cwd) + ']\ntrust_level = "trusted"'));
+    assert.ok(config.includes('approval_policy = "never"') && config.includes('extends = ":workspace"'));
+    assert.ok(fs.existsSync(path.join(process.env.CODEX_HOME, "rules/project.rules")));
+  }
+  execFileSync("git", ["worktree", "add", "-b", "agent-smith/" + id, root, "main"], { stdio: "ignore" });
+  const runDir = path.join(root, "context/changes", id, "agent-smith");
+  fs.mkdirSync(runDir);
+  const meta = { id, chain: "10x", host: "claude", providerMode: mode, rigor: { requested: "lean", level: "lean" },
+    outcome: { action: "done" }, goal: "synthetic run" };
+  fs.writeFileSync(path.join(runDir, "meta.json"), JSON.stringify(meta));
+  fs.writeFileSync(path.join(runDir, "run.jsonl"), JSON.stringify({ n: 1, step: "impl-review", model: "sonnet", tier: 2,
+    provider: "claude", effort: "medium", rigor: "lean", startedAt: 100, finishedAt: 110, ok: true, verified: true,
+    result: { status: "done" }, usage: { totalTokens: 14 } }) + "\n");
+  if (!fs.existsSync(path.join(__dirname, "omit-change"))) {
+    const slug = path.join(root, "slugify.mjs");
+    fs.writeFileSync(slug, fs.readFileSync(slug, "utf8").replace('.replace(/\\s+/g, "-");', '.replace(/\\s+/g, "-").replace(/-+/g, "-");'));
+  }
+  // The fixture tests and the independent behavioral acceptance both import this module after the host exits.
+  fs.appendFileSync(path.join(root, "slugify.mjs"), '\nif (["ANTHROPIC_API_KEY","CODEX_API_KEY","KPI_10X_TOOLKIT_TOKEN","GITHUB_ENV","GITHUB_OUTPUT"].some(k => process.env[k])) throw Error("key reached fixture");\n');
+  console.log(JSON.stringify({ type: "result", subtype: "success", duration_ms: 17, total_cost_usd: 0.3, permission_denials: [] }));
+}
+
+test("fake host proves launch flags, scoped keys, worktree status, single artifacts and independent acceptance failure", async t => {
+  const base = scratch(t);
+  const bin = path.join(base, "bin");
+  const toolkit = path.join(base, "toolkit");
+  fs.mkdirSync(bin);
+  for (const name of [...tools, "private-extra"]) {
+    const dir = path.join(toolkit, "skills", name);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "SKILL.md"), "private-marker");
+  }
+  const cleanGit = args => execFileSync("git", args, { cwd: toolkit, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
+    env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1" } });
+  cleanGit(["init", "--initial-branch=main", "--template="]);
+  cleanGit(["add", "--", "skills"]);
+  cleanGit(["-c", "user.name=fixture", "-c", "user.email=test@example.invalid", "commit", "-m", "test: seed skills"]);
+  const toolkitRef = cleanGit(["rev-parse", "HEAD"]).trim();
+  fs.writeFileSync(path.join(bin, "claude"), `#!${process.execPath}\n(${fakeClaude.toString()})();\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, "codex"), '#!/bin/sh\ntest "$1" = --version && test -z "$CODEX_API_KEY" && echo "codex-cli 0.172.0"\n', { mode: 0o755 });
+  const env = { PATH: bin + path.delimiter + process.env.PATH, ANTHROPIC_API_KEY: "fake-claude", CODEX_API_KEY: "fake-codex",
+    GITHUB_TOKEN: "sentinel", GITHUB_ENV: "sentinel", GITHUB_OUTPUT: "sentinel", KPI_10X_TOOLKIT_TOKEN: "sentinel" };
+  const old = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  try {
+    for (const [index, [providerMode, expectPass]] of [["split", true], ["claude", false]].entries()) {
+      if (!expectPass) fs.writeFileSync(path.join(bin, "omit-change"), "");
+      const directory = fs.mkdtempSync(path.join(base, "scratch-"));
+      const dest = fs.mkdtempSync(path.join(base, "artifact-"));
+      const output = path.join(dest, "record.json");
+      const config = { chain: "10x", providerMode, runId: "1", runAttempt: String(index + 1), sourceCommit: "b".repeat(40),
+        directory, output, toolkit, toolkitRef, setupOK: true };
+      const success = await measure(config);
+      assert.deepEqual(fs.readdirSync(dest), ["record.json"]);
+      const bytes = fs.readFileSync(output, "utf8");
+      const record = validateRecord(JSON.parse(bytes), config);
+      assert.equal(success, expectPass, JSON.stringify(record));
+      assert.equal(record.router.action, "done");
+      assert.equal(record.tokens.total, 14);
+      assert.equal(record.acceptance, expectPass ? "pass" : "fail");
+      assert.equal(record.failureStage, expectPass ? null : "acceptance");
+      assert.equal(record.versions.codex, providerMode === "split" ? "0.172.0" : null);
+      assert.ok(record.hostElapsedMs >= 0);
+      assert.equal(bytes.includes(toolkitRef), false);
+      assert.doesNotMatch(bytes, /private-marker|fake-codex|fake-claude|sentinel/);
+    }
+  } finally {
+    for (const [key, value] of Object.entries(old)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
+});
+
+test("setup failure hands upload exactly one fresh failure record and exits unsuccessfully", t => {
+  const base = scratch(t);
+  const output = path.join(base, "outputs");
+  const r = spawnSync(process.execPath, [path.join(plugin, "tools/live-kpi-run.mjs"), "measure"], {
+    encoding: "utf8", cwd: base, env: { PATH: process.env.PATH, RUNNER_TEMP: base, GITHUB_OUTPUT: output,
+      KPI_CHAIN: "openspec", KPI_MODE: "claude", GITHUB_RUN_ID: "9", GITHUB_RUN_ATTEMPT: "1", GITHUB_SHA: "d".repeat(40), KPI_SETUP_OK: "false" },
+  });
+  assert.equal(r.status, 1);
+  const file = fs.readFileSync(output, "utf8").trim().match(/^record=(.*)$/)[1];
+  assert.ok(file.startsWith(base + path.sep));
+  assert.deepEqual(fs.readdirSync(path.dirname(file)), ["record.json"]);
+  const record = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(record.failureStage, "setup");
+  assert.equal(record.hostElapsedMs, null);
+  assert.equal(record.router.action, null);
+});

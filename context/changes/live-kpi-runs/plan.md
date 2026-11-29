@@ -205,16 +205,16 @@ The history branch is additive and consumers can key on schema version and run a
 
 #### Automated
 
-- [x] 2.1 KPI tests verify wall time, scoped costs, coverage and retry, escalation, halt and interaction metrics from representative Claude, Codex and split evidence.
-- [x] 2.2 KPI tests verify a sanitized record for failure, missing or truncated evidence and distinguish measured zero, partial coverage and unknown values.
+- [x] 2.1 KPI tests verify wall time, scoped costs, coverage and retry, escalation, halt and interaction metrics from representative Claude, Codex and split evidence. — 1412541d
+- [x] 2.2 KPI tests verify a sanitized record for failure, missing or truncated evidence and distinguish measured zero, partial coverage and unknown values. — 1412541d
 
 ### Phase 3: Hosted workflow and history
 
 #### Automated
 
-- [ ] 3.1 Local workflow checks prove the allowed events, both exact matrices, hosted runner and token separation, action pins, and KPI upload and publication wiring for a failed measurement job.
-- [ ] 3.2 A fake host launch proves correct flags and credential scope, writes exactly one KPI for success and failure, and resolves status from the isolated worktree.
-- [ ] 3.3 Bare-remote history tests prove initial creation, append, idempotency, collision rejection, and recovery from a concurrent non-fast-forward rejection without rewriting existing records.
+- [x] 3.1 Local workflow checks prove the allowed events, both exact matrices, hosted runner and token separation, action pins, and KPI upload and publication wiring for a failed measurement job.
+- [x] 3.2 A fake host launch proves correct flags and credential scope, writes exactly one KPI for success and failure, and resolves status from the isolated worktree.
+- [x] 3.3 Bare-remote history tests prove initial creation, append, idempotency, collision rejection, and recovery from a concurrent non-fast-forward rejection without rewriting existing records.
 
 #### Manual
 

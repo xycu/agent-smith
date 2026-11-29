@@ -1,0 +1,127 @@
+name: Live KPI runs
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+    - cron: '43 5 1 * *'
+  workflow_dispatch:
+    inputs:
+      cadence:
+        description: Measurement set
+        type: choice
+        required: true
+        default: weekly
+        options: [weekly, monthly]
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    if: vars.KPI_RUNS_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    outputs:
+      cadence: ${{ steps.select.outputs.cadence }}
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - id: select
+        env:
+          KPI_SCHEDULE: ${{ github.event.schedule }}
+          KPI_DISPATCH: ${{ inputs.cadence }}
+        run: node tools/live-kpi-run.mjs select
+
+  measure:
+    needs: select
+    if: vars.KPI_RUNS_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    name: ${{ matrix.chain }} / ${{ matrix.providerMode }}
+    env:
+      KPI_CHAIN: ${{ matrix.chain }}
+      KPI_MODE: ${{ matrix.providerMode }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - name: Validate private checkout inputs
+        if: matrix.chain == '10x'
+        env:
+          REPOSITORY: ${{ secrets.KPI_10X_TOOLKIT_REPOSITORY }}
+          REVISION: ${{ secrets.KPI_10X_TOOLKIT_REF }}
+        run: |
+          [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+      - name: Check out pinned toolkit
+        if: matrix.chain == '10x'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: ${{ secrets.KPI_10X_TOOLKIT_REPOSITORY }}
+          ref: ${{ secrets.KPI_10X_TOOLKIT_REF }}
+          token: ${{ secrets.KPI_10X_TOOLKIT_TOKEN }}
+          path: toolkit
+          persist-credentials: false
+      - name: Install pinned CLIs
+        run: |
+          packages=(@anthropic-ai/claude-code@2.1.311)
+          if [[ "$KPI_MODE" != claude ]]; then packages+=(@openai/codex@0.172.0); fi
+          if [[ "$KPI_CHAIN" = openspec ]]; then packages+=(@fission-ai/openspec@2.0.0); fi
+          npm install --prefix "$RUNNER_TEMP/kpi-cli" --no-save --package-lock=false "${packages[@]}" >"$RUNNER_TEMP/kpi-install.log" 2>&1
+          echo "$RUNNER_TEMP/kpi-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Measure fixture and extract record
+        id: measurement
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          KPI_SETUP_OK: ${{ job.status == 'success' }}
+          KPI_TOOLKIT_REF: ${{ matrix.chain == '10x' && secrets.KPI_10X_TOOLKIT_REF || '' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CODEX_API_KEY: ${{ matrix.providerMode != 'claude' && secrets.OPENAI_API_KEY || '' }}
+        run: node plugin/tools/live-kpi-run.mjs measure
+      - name: Upload validated KPI
+        if: ${{ !cancelled() && steps.measurement.outputs.record != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kpi-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.chain }}-${{ matrix.providerMode }}
+          path: ${{ steps.measurement.outputs.record }}
+          if-no-files-found: error
+      - name: Report unsuccessful measurement
+        if: ${{ !cancelled() && steps.measurement.outcome != 'success' }}
+        run: exit 1
+
+  history:
+    needs: [select, measure]
+    if: ${{ !cancelled() && vars.KPI_RUNS_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.select.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - name: Prepare artifact directory
+        run: mkdir "$RUNNER_TEMP/kpi-input"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: kpi-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/kpi-input
+      - name: Append available records and report gaps
+        if: ${{ !cancelled() }}
+        env:
+          KPI_CADENCE: ${{ needs.select.outputs.cadence }}
+          KPI_HISTORY_TOKEN: ${{ github.token }}
+        run: node tools/live-kpi-history.mjs "$RUNNER_TEMP/kpi-input" "$KPI_CADENCE"
