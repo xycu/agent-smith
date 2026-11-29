@@ -198,8 +198,8 @@ The history branch is additive and consumers can key on schema version and run a
 
 #### Automated
 
-- [ ] 1.1 Fixture tests prove both baselines pass `node --test`, the seeded acceptance fails before implementation, and each scratch repo contains exactly one chain's inputs.
-- [ ] 1.2 Fixture tests exercise real `prepare-run.mjs` for both chains and prove terminal publication pushes only to the bare origin and skips GitHub PR creation with a fail-on-call fake `gh`.
+- [x] 1.1 Fixture tests prove both baselines pass `node --test`, the seeded acceptance fails before implementation, and each scratch repo contains exactly one chain's inputs.
+- [x] 1.2 Fixture tests exercise real `prepare-run.mjs` for both chains and prove terminal publication pushes only to the bare origin and skips GitHub PR creation with a fail-on-call fake `gh`.
 
 ### Phase 2: KPI extraction
 

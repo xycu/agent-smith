@@ -1,0 +1,4 @@
+schema: spec-driven
+context: |
+  This project exports slugify from a single JavaScript module. It uses Node.js built-ins.
+  Run node --test for all changes.
