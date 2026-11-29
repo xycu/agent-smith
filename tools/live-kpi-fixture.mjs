@@ -35,8 +35,14 @@ export function copyFixture(chain, directory) {
   if (fs.readdirSync(root).length) throw new Error("Fixture copy needs an empty scratch directory");
   const source = path.join(root, "source");
   fs.mkdirSync(source);
+  // Node 24.22 reports EEXIST for an existing destination directory under errorOnExist, so the
+  // filter enforces the real rule: an overlay merges directories but never replaces a file.
+  const noCollision = (from, to) => {
+    if (!fs.lstatSync(from).isDirectory() && fs.lstatSync(to, { throwIfNoEntry: false })) throw new Error("Fixture overlay collides with an existing file");
+    return true;
+  };
   for (const part of ["base", chain]) {
-    fs.cpSync(path.join(templates, part), source, { recursive: true, force: false, errorOnExist: true });
+    fs.cpSync(path.join(templates, part), source, { recursive: true, force: false, filter: noCollision });
   }
   return source;
 }
