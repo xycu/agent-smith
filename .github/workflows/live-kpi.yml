@@ -12,6 +12,18 @@ on:
         required: true
         default: weekly
         options: [weekly, monthly]
+      chain:
+        description: Chain
+        type: choice
+        required: true
+        default: both
+        options: [both, 10x, openspec]
+      provider_mode:
+        description: Provider mode (cadence uses the measurement set)
+        type: choice
+        required: true
+        default: cadence
+        options: [cadence, all, claude, codex, split]
 
 permissions:
   contents: read
@@ -22,6 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       cadence: ${{ steps.select.outputs.cadence }}
+      chain: ${{ steps.select.outputs.chain }}
+      providerMode: ${{ steps.select.outputs.providerMode }}
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -34,6 +48,8 @@ jobs:
         env:
           KPI_SCHEDULE: ${{ github.event.schedule }}
           KPI_DISPATCH: ${{ inputs.cadence }}
+          KPI_DISPATCH_CHAIN: ${{ inputs.chain }}
+          KPI_DISPATCH_MODE: ${{ inputs.provider_mode }}
         run: node tools/live-kpi-run.mjs select
 
   measure:
@@ -123,5 +139,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           KPI_CADENCE: ${{ needs.select.outputs.cadence }}
+          KPI_CHAIN_FILTER: ${{ needs.select.outputs.chain }}
+          KPI_MODE_FILTER: ${{ needs.select.outputs.providerMode }}
           KPI_HISTORY_TOKEN: ${{ github.token }}
-        run: node tools/live-kpi-history.mjs "$RUNNER_TEMP/kpi-input" "$KPI_CADENCE"
+        run: node tools/live-kpi-history.mjs "$RUNNER_TEMP/kpi-input" "$KPI_CADENCE" "$KPI_CHAIN_FILTER" "$KPI_MODE_FILTER"

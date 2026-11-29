@@ -5,7 +5,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import test from "node:test";
 import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
-import { configsFor, measure, selectCadence } from "../live-kpi-run.mjs";
+import { configsFor, measure, selectCadence, selectFilters } from "../live-kpi-run.mjs";
 import { validateRecord } from "../live-kpi.mjs";
 import { check } from "../workflow-pins.mjs";
 
@@ -23,6 +23,20 @@ test("only the default branch with explicit enablement can run both exact schedu
     assert.equal(selectCadence("workflow_dispatch", null, cadence), cadence);
     assert.deepEqual(configsFor(cadence).map(c => c.chain + "-" + c.providerMode), batch);
   }
+  assert.match(on, /chain:\n[\s\S]*?default: both\n\s+options: \[both, 10x, openspec\]/);
+  assert.match(on, /provider_mode:\n[\s\S]*?default: cadence\n\s+options: \[cadence, all, claude, codex, split\]/);
+  const ids = (...args) => configsFor(...args).map(c => c.chain + "-" + c.providerMode);
+  assert.deepEqual(ids("weekly", "both", "cadence"), [expected[0], expected[3]]);
+  assert.deepEqual(ids("weekly", "10x", "all"), expected.slice(0, 3));
+  assert.deepEqual(ids("monthly", "openspec", "cadence"), expected.slice(3));
+  assert.deepEqual(ids("monthly", "both", "split"), [expected[2], expected[5]]);
+  assert.deepEqual(ids("weekly", "openspec", "codex"), [expected[4]]);
+  assert.throws(() => configsFor("weekly", "both", "openai"));
+  assert.throws(() => configsFor("weekly", "both,10x"));
+  assert.deepEqual(selectFilters("schedule", "", ""), { chain: "both", providerMode: "cadence" });
+  assert.deepEqual(selectFilters("workflow_dispatch", "10x", "codex"), { chain: "10x", providerMode: "codex" });
+  assert.throws(() => selectFilters("workflow_dispatch", "", "claude"));
+  assert.throws(() => selectFilters("push", "both", "cadence"));
   assert.throws(() => selectCadence("push", "", "monthly"));
   assert.throws(() => selectCadence("schedule", "bad", "weekly"));
   const jobs = workflow.split("\njobs:")[1].split(/\n  (?:select|measure|history):\n/).slice(1);

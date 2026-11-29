@@ -29,8 +29,8 @@ function artifactBytes(folder, expected) {
 }
 
 // A dedicated bare Git directory and index append only fixed data paths. No artifact or history file is executed.
-export function publishHistory({ artifacts, cadence, runId, runAttempt, sourceCommit, remote, token }) {
-  const configs = configsFor(cadence);
+export function publishHistory({ artifacts, cadence, chain, providerMode, runId, runAttempt, sourceCommit, remote, token }) {
+  const configs = configsFor(cadence, chain, providerMode);
   const expectedNames = new Set();
   const errors = new Set();
   const entries = [];
@@ -107,7 +107,7 @@ export function publishHistory({ artifacts, cadence, runId, runAttempt, sourceCo
 if (isEntryPoint(import.meta.url)) {
   try {
     const errors = publishHistory({
-      artifacts: process.argv[2], cadence: process.argv[3], runId: process.env.GITHUB_RUN_ID,
+      artifacts: process.argv[2], cadence: process.argv[3], chain: process.argv[4], providerMode: process.argv[5], runId: process.env.GITHUB_RUN_ID,
       runAttempt: process.env.GITHUB_RUN_ATTEMPT, remote: `https://github.com/${process.env.GITHUB_REPOSITORY}.git`,
       sourceCommit: process.env.GITHUB_SHA, token: process.env.KPI_HISTORY_TOKEN,
     });

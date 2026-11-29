@@ -4,7 +4,7 @@ Accepted for the scheduled live KPI workflow. Owner verification on hosted runne
 
 ## Decision
 
-Run the weekly two-configuration and monthly six-configuration matrices only on GitHub-hosted runners, from the default branch, on the configured schedule or an explicit dispatch. ADR-020 D4 reserves the self-hosted CI runners for jobs without provider credentials. Each matrix configuration starts with a fresh runner, an independent fixture Git repository and a local bare origin. The host measures the shipped pipeline at lean rigor.
+Run the weekly two-configuration and monthly six-configuration matrices only on GitHub-hosted runners, from the default branch, on the configured schedule or an explicit dispatch. A dispatch may narrow its matrix to one chain or provider mode; the history job expects exactly the selected configurations. Claude Code hosts every configuration; a Codex host waits for a verified headless Codex plugin launch. ADR-020 D4 reserves the self-hosted CI runners for jobs without provider credentials. Each matrix configuration starts with a fresh runner, an independent fixture Git repository and a local bare origin. The host measures the shipped pipeline at lean rigor.
 
 The owner verifies an enforced USD 100 cap per dedicated provider credential or isolated billing scope, then enables the repository variable `KPI_RUNS_ENABLED`. The variable gates both model execution and history publication. Removing it stops future runs and preserves existing measurements.
 

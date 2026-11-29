@@ -84,6 +84,14 @@ test("history publishes available valid files and rejects missing, unsafe or mis
   }
 });
 
+test("a dispatch filter limits the expected artifacts to the selected configurations", t => {
+  const { gitRemote, attempt } = setup(t);
+  const a = attempt("1");
+  assert.deepEqual(publishHistory({ ...a.args, chain: "10x", providerMode: "claude" }), ["unexpected-artifact"]);
+  assert.equal(gitRemote(["show", `${ref}:${a.records["10x"].key}`]) + "\n", a.records["10x"].data);
+  assert.throws(() => gitRemote(["show", `${ref}:${a.records.openspec.key}`]));
+});
+
 test("concurrent non-fast-forward rejection retries against the new tip", t => {
   const { base, remote, gitRemote, gitExe, attempt } = setup(t);
   const a = attempt("1"), b = attempt("2");

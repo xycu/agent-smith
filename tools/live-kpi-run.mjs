@@ -14,10 +14,15 @@ const skills = ["10x-plan", "10x-plan-review", "10x-goal-implement", "10x-impl-r
 const versions = { claude: "2.1.311", codex: "0.172.0", openspec: "2.0.0" };
 const configs = ["10x", "openspec"].flatMap(chain => ["claude", "codex", "split"].map(providerMode => ({ chain, providerMode })));
 
-export function configsFor(cadence) {
-  if (cadence === "weekly") return configs.filter(c => c.providerMode === "claude");
-  if (cadence === "monthly") return configs;
-  throw new Error("invalid cadence");
+const chainChoices = ["both", "10x", "openspec"];
+const modeChoices = ["cadence", "all", "claude", "codex", "split"];
+
+// The chain and provider-mode filters narrow a dispatched matrix; schedules keep both defaults.
+export function configsFor(cadence, chain = "both", providerMode = "cadence") {
+  if (!["weekly", "monthly"].includes(cadence)) throw new Error("invalid cadence");
+  if (!chainChoices.includes(chain) || !modeChoices.includes(providerMode)) throw new Error("invalid filter");
+  const mode = providerMode === "cadence" ? (cadence === "weekly" ? "claude" : "all") : providerMode;
+  return configs.filter(c => (chain === "both" || c.chain === chain) && (mode === "all" || c.providerMode === mode));
 }
 
 export function selectCadence(event, schedule, dispatch) {
@@ -25,6 +30,12 @@ export function selectCadence(event, schedule, dispatch) {
   if (event === "schedule" && schedule === "17 4 * * 1") return "weekly";
   if (event === "schedule" && schedule === "43 5 1 * *") return "monthly";
   throw new Error("unsupported live KPI trigger");
+}
+
+export function selectFilters(event, chain, providerMode) {
+  if (event === "schedule") return { chain: "both", providerMode: "cadence" };
+  if (event === "workflow_dispatch" && chainChoices.includes(chain) && modeChoices.includes(providerMode)) return { chain, providerMode };
+  throw new Error("unsupported live KPI filter");
 }
 
 function command(executable, args, cwd, env, timeout = 60000) {
@@ -210,7 +221,11 @@ if (isEntryPoint(import.meta.url)) {
   try {
     if (process.argv[2] === "select") {
       const cadence = selectCadence(process.env.GITHUB_EVENT_NAME, process.env.KPI_SCHEDULE, process.env.KPI_DISPATCH);
-      fs.appendFileSync(process.env.GITHUB_OUTPUT, `cadence=${cadence}\nmatrix=${JSON.stringify({ include: configsFor(cadence) })}\n`);
+      const { chain, providerMode } = selectFilters(process.env.GITHUB_EVENT_NAME, process.env.KPI_DISPATCH_CHAIN, process.env.KPI_DISPATCH_MODE);
+      const include = configsFor(cadence, chain, providerMode);
+      if (!include.length) throw new Error("empty matrix");
+      fs.appendFileSync(process.env.GITHUB_OUTPUT,
+        `cadence=${cadence}\nchain=${chain}\nproviderMode=${providerMode}\nmatrix=${JSON.stringify({ include })}\n`);
     } else if (process.argv[2] === "measure") {
       const dir = fs.realpathSync(process.env.RUNNER_TEMP);
       const success = await measure({ chain: process.env.KPI_CHAIN, providerMode: process.env.KPI_MODE,
