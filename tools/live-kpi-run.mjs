@@ -185,6 +185,7 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
           const report = fs.lstatSync(path.join(dir, "report.md"), { throwIfNoEntry: false });
           if (report && !report.isFile()) throw new Error("invalid report");
           const raw = command(process.execPath, [path.join(scripts, "route.mjs"), "status", fixtureId, "--chain", chain, "--report"], root, env);
+          // A non-object sentinel makes unparsable output read as malformed status, not as missing status.
           if (raw) result.status = false;
           result.status = JSON.parse(raw);
           if (result.status.change !== fixtureId) throw new Error("missing status");
