@@ -1,3 +1,3 @@
-- 3.4 — needs the owner to provision a private toolkit and two provider credentials with spend stops, then dispatch workflows on GitHub-hosted runners; an unattended step cannot do this or push/dispatch to an external service.
-- 3.5 — needs live unattended dispatches on GitHub-hosted runners with real provider credentials; no local test or command proves it.
+- 3.4 — needs the owner to provision a private toolkit and two provider credentials with verified spend stops, then dispatch workflows on GitHub-hosted runners; dispatching is an external-service action an unattended step must not run, and no local test proves owner provisioning.
+- 3.5 — needs live unattended dispatches on GitHub-hosted runners with real provider credentials; the automated rows 3.1-3.3 cover only local workflow and fake-host checks, not live runs.
 - 3.6 — needs published KPI artifacts from real workflow runs and the first scheduled executions; not reproducible locally.
