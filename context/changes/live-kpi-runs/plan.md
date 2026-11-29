@@ -212,9 +212,9 @@ The history branch is additive and consumers can key on schema version and run a
 
 #### Automated
 
-- [x] 3.1 Local workflow checks prove the allowed events, both exact matrices, hosted runner and token separation, action pins, and KPI upload and publication wiring for a failed measurement job.
-- [x] 3.2 A fake host launch proves correct flags and credential scope, writes exactly one KPI for success and failure, and resolves status from the isolated worktree.
-- [x] 3.3 Bare-remote history tests prove initial creation, append, idempotency, collision rejection, and recovery from a concurrent non-fast-forward rejection without rewriting existing records.
+- [x] 3.1 Local workflow checks prove the allowed events, both exact matrices, hosted runner and token separation, action pins, and KPI upload and publication wiring for a failed measurement job. — 99dc4f64
+- [x] 3.2 A fake host launch proves correct flags and credential scope, writes exactly one KPI for success and failure, and resolves status from the isolated worktree. — 99dc4f64
+- [x] 3.3 Bare-remote history tests prove initial creation, append, idempotency, collision rejection, and recovery from a concurrent non-fast-forward rejection without rewriting existing records. — 99dc4f64
 
 #### Manual
 
