@@ -44,11 +44,11 @@ Make one small baseline and overlay one chain's seeded inputs onto it per run. P
 
 #### 1. Baseline and overlays
 
-**Files** `fixtures/live-kpi/{base,10x,openspec}/`.
+**Files** `fixtures/live-kpi/{base,10x,openspec}/`, `fixtures/live-kpi/acceptance.mjs`.
 
 **Intent** Exercise implementation and verification against equivalent behavior on both chains.
 
-**Contract** The base has one `slugify.mjs` ESM module, `node:test` baseline cases, a short README and fixture AGENTS.md. The only gate is `node --test`. The baseline passes its own tests and preserves repeated literal dashes, so `slugify("a---b")` returns `"a---b"` before the change. Both overlays seed `collapse-dashes` with the same acceptance example, `slugify("a---b") === "a-b"`, and the requirement to keep the baseline cases green. The 10x overlay contains `context/changes/collapse-dashes/change.md` and enough local project guidance for the four toolkit skills. It leaves plan creation in the pipeline and specifies automated criteria only. The OpenSpec overlay contains a committed `openspec/config.yaml`, a current capability spec, and a seeded proposal, delta spec and unchecked tasks under `openspec/changes/collapse-dashes/`. The baseline tests still pass before the seeded acceptance is implemented.
+**Contract** The base has one `slugify.mjs` ESM module, `node:test` baseline cases, a short README and fixture AGENTS.md. The only gate is `node --test`. The baseline passes its own tests and preserves repeated literal dashes, so `slugify("a---b")` returns `"a---b"` before the change. Both overlays seed `collapse-dashes` with the same acceptance example, `slugify("a---b") === "a-b"`, and the requirement to keep the baseline cases green. The 10x overlay contains `context/changes/collapse-dashes/change.md` and enough local project guidance for the four toolkit skills. It leaves plan creation in the pipeline and specifies automated criteria only. The OpenSpec overlay contains a committed `openspec/config.yaml`, a current capability spec, and a seeded proposal, delta spec and unchecked tasks under `openspec/changes/collapse-dashes/`. The baseline tests still pass before the seeded acceptance is implemented. The acceptance example lives once in `fixtures/live-kpi/acceptance.mjs`, outside both overlays and never copied into a scratch repo. It takes a project directory, imports its `slugify.mjs` and exits non-zero unless `slugify("a---b") === "a-b"`. The fixture tests and the Phase 3 post-run check both call it.
 
 #### 2. Scratch repo provisioning
 
@@ -56,7 +56,7 @@ Make one small baseline and overlay one chain's seeded inputs onto it per run. P
 
 **Intent** Keep the normal isolation, guard and terminal flow active without involving GitHub.
 
-**Contract** Given a validated chain and a fresh temp directory under `RUNNER_TEMP` in CI, copy base plus that overlay into one source repo, make the initial commit on `main` and seed a sibling bare filesystem `origin` with `HEAD` set to `refs/heads/main`. Ensure the clone sees `origin/main` and `origin/HEAD`. Use a fixture-only Git identity and explicit absolute paths. Keep the repo and runner inputs distinct, and validate the canonical linked worktree before collecting any router state. Workflow setup completes public, chain-specific project assets before the baseline Git commit so a fresh linked worktree can discover them. Tests own their scratch cleanup through `removeTree` from outside the cleaned directory. Implementation of the acceptance change stays with the live run.
+**Contract** Given a validated chain and a fresh temp directory under `RUNNER_TEMP` in CI, copy base plus that overlay into one source repo, make the initial commit on `main` and seed a sibling bare filesystem `origin` with `HEAD` set to `refs/heads/main`. Ensure the clone sees `origin/main` and `origin/HEAD`. Use a fixture-only Git identity and explicit absolute paths. Keep the repo and runner inputs distinct, and validate the canonical linked worktree before collecting any router state. Workflow setup completes public, chain-specific project assets before the baseline Git commit so a fresh linked worktree can discover them. For that, the tool exposes two stages: one copies base plus overlay into the source directory, and a second makes the initial commit and seeds the bare origin. The workflow runs the OpenSpec generation between them, and the fixture tests run both stages back to back. Tests own their scratch cleanup through `removeTree` from outside the cleaned directory. Implementation of the acceptance change stays with the live run.
 
 ### Success Criteria
 
@@ -113,7 +113,7 @@ Run the matrix on GitHub-hosted runners and publish the same validated records t
 
 **Intent** Exercise the actual skill loop with current routing, authentication, worktree guards and token collection.
 
-**Contract** Define only `schedule` and `workflow_dispatch`. Select weekly for Monday 04:17 UTC and monthly for day 1 at 05:43 UTC by the triggering cron string. Dispatch takes a required choice of weekly or monthly, default weekly. Permit execution only from the repository default branch. Use `ubuntu-latest`, pin remote actions by SHA with version comments, disable matrix fail-fast, and keep each matrix job isolated. Weekly emits `10x-claude` and `openspec-claude`. Monthly includes those and the `codex` and `split` mode for each chain.
+**Contract** Define only `schedule` and `workflow_dispatch`. Gate every model job on the repository variable `KPI_RUNS_ENABLED == 'true'`, so a merged workflow starts no paid run until the owner has verified the spend stops. With it unset, a scheduled or dispatched run ends before any model job, and the history job is skipped. The workflow checks in 3.1 prove the gate. Select weekly for Monday 04:17 UTC and monthly for day 1 at 05:43 UTC by the triggering cron string. Dispatch takes a required choice of weekly or monthly, default weekly. Permit execution only from the repository default branch. Use `ubuntu-latest`, pin remote actions by SHA with version comments, disable matrix fail-fast, and keep each matrix job isolated. Weekly emits `10x-claude` and `openspec-claude`. Monthly includes those and the `codex` and `split` mode for each chain.
 
 Use Node 24, a pinned Claude Code version at least 2.1.311 and a pinned Codex CLI at least 0.169.0 when routed. Record the actual versions. Keep disposable CLI config and skill directories separate from the scratch repo, with normal transcript recording enabled. For OpenSpec use CLI 2.0.0 and the documented custom `propose,apply,verify` profile. Generate and commit shared project skills and relative Claude links in the OpenSpec scratch baseline only. For 10x, use sibling checkout paths for the public plugin and owner-provided private repo. Read its identity and full commit SHA from `KPI_10X_TOOLKIT_REPOSITORY` and `KPI_10X_TOOLKIT_REF`, and use the repository-scoped read-only secret `KPI_10X_TOOLKIT_TOKEN` with checkout credentials unpersisted. Install only the four required skill directories with their support files from `skills/` into the disposable user's `.claude/skills` and `.agents/skills` as needed. Validate the layout before launching and keep the installed copy outside scratch Git and the public checkout. 10x toolkit credentials are available to its checkout step alone.
 
@@ -130,6 +130,14 @@ After a settled launch, check the resulting fixture with `node --test` and the i
 **Intent** Make retained KPI data durable through repeated, concurrent and partially failed workflow runs.
 
 **Contract** A single publisher per workflow attempt downloads only per-configuration KPI artifacts, including available artifacts after matrix failures. Use the expected selected set and event-provided run ID and attempt to validate each path and payload. Publish valid records and visibly fail on missing or rejected configurations. The publisher job has no model keys or private toolkit token and never executes artifact contents. Seed `kpi-history` as an independent data branch if absent. Otherwise append to the fetched tip in a dedicated checkout. Use a normal `chore(kpi): …` commit and explicit non-force push to that ref only. On a concurrent update, fetch the new tip and retry the same append with a bounded retry count. Keep existing bytes, skip identical entries and report a conflict on same-key different bytes. Leave prior history and source branches intact. Upload precedes publication, so a push problem leaves the artifact available.
+
+#### 3. Decision record and test indexes
+
+**Files** `docs/ADR/ADR-025-hosted-live-kpi-runs.md`, `docs/ADR/README.md`, `skills/10x-pipeline/test/README.md`.
+
+**Intent** Record the hosted-secrets decision and index the new tests where AGENTS.md requires.
+
+**Contract** The ADR records that model-key jobs run only on GitHub-hosted runners (ADR-020 D4 keeps secrets off the self-hosted runners), the job and token split, the enable gate and the append-only `kpi-history` branch. `docs/ADR/README.md` gets its row, and the `tools/test` section of the test index gets one row for each of the four new test files.
 
 ### Success Criteria
 
@@ -157,7 +165,7 @@ Run only the new covering tool tests, workflow pin checks and recursive-delete g
 
 ### Manual testing steps
 
-1. Verify dedicated billing scopes and configure the private checkout pin and secrets. From the default branch, dispatch weekly first to prove Claude authentication, auto mode, native writes, isolation and transcript capture.
+1. Verify dedicated billing scopes and configure the private checkout pin and secrets. Set `KPI_RUNS_ENABLED` to `true`. From the default branch, dispatch weekly first to prove Claude authentication, auto mode, native writes, isolation and transcript capture.
 2. Dispatch monthly to verify Codex API authentication and trust from the run worktree, fresh-child skill discovery for both toolkits, and actual provider routing for all six configurations. Check coverage, scoped cost and any halt categories against the reported run. Investigate missing evidence without publishing raw logs.
 3. Confirm the artifact and branch histories agree, and verify the first scheduled executions use their intended sets. These checks depend on hosted or published state. They remain pending during local implementation.
 
@@ -167,7 +175,7 @@ Normal lean paths are four 10x steps and two OpenSpec steps. Measure the actual 
 
 ## Migration Notes
 
-The history branch is additive and consumers can key on schema version and run attempt from its first record. Router files remain owned by agent-smith and need no backfill. Roll back by reverting or disabling the workflow on the default branch, keeping existing history and artifacts available. A later enabling revision can continue appending to the current tip using the same keys.
+The history branch is additive and consumers can key on schema version and run attempt from its first record. Router files remain owned by agent-smith and need no backfill. Roll back by unsetting `KPI_RUNS_ENABLED` or by reverting or disabling the workflow on the default branch, keeping existing history and artifacts available. A later enabling revision can continue appending to the current tip using the same keys.
 
 ## Assumptions and Acceptance Risks
 
