@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "factors": {
+    "ambiguity": { "score": 1, "evidence": "change.md goal fixes the outcome (both preflight refusals fixed); research.md leaves two details open with obvious options: whether the probe keeps a refs/heads write, and file-fd stdout versus an sh real-pipe spawn." },
+    "novelty": { "score": 1, "evidence": "Adapts existing patterns: permission-probe.mjs dirs list and run-codex.mjs gitdirGrant (ADR-024 narrow common-dir amendment) and the proveOpenspecCli spawn in runner-toolkit.mjs; no new mechanism." },
+    "coupling": { "score": 2, "evidence": "change.md and research.md tie permission-probe.mjs (generated probe in run-codex.mjs) to gitdirGrant and to proveOpenspecCli in runner-toolkit.mjs, with the probe's argv scratch dir (run-codex.mjs:325); several modules, one internal interface." },
+    "discovery": { "score": 0, "evidence": "change.md names the locations: permission-probe.mjs, proveOpenspecCli, docs/REFERENCE.md and ADR-024; research.md already maps the code anchors." },
+    "volume": { "score": 2, "evidence": "change.md 'Done when' covers about 4 to 8 files: permission-probe.mjs, runner-toolkit.mjs, run-codex.mjs, two regression test files, docs/REFERENCE.md and ADR-024 amendment." },
+    "verification": { "score": 2, "evidence": "Regression tests are new: a read-only common-root linked-worktree probe run (skip as root) and a spawn-options assertion; done criteria also need a live codex and split dispatch passing preflight, a manual check outside the harness." }
+  },
+  "unknowns": [
+    "Whether a commit in a linked worktree under Codex's Linux sandbox still succeeds with the common root read-only (research reproduced only with POSIX chmod on macOS).",
+    "Whether a real live Codex OpenSpec step keeps the output of its openspec --json commands (research marks this as inference until a live dispatch).",
+    "Whether the probe should keep its <common>/refs/heads write as the branch-ref proof (open question 4 in research.md, left to the plan)."
+  ],
+  "confidence": "medium"
+}
