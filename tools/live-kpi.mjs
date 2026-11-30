@@ -133,15 +133,18 @@ function verdict(r) {
 }
 
 // Every cell comes from a validated record or a fixed configuration name, so the table carries no private evidence.
-export function summaryMarkdown(title, entries) {
+export function summaryMarkdown(title, entries, { deniedTools = [], askHeaders = [] } = {}) {
   const head = ["Chain", "Mode", "Result", "Stage", "Router", "Acceptance", "Tokens", "Steps", "Host time", "Claude USD", "Asks", "Denials"];
   const rows = entries.map(({ chain, providerMode, record: r }) => !r
     ? [chain, providerMode, "missing or rejected", ...Array(head.length - 3).fill("—")]
     : [r.chain, r.providerMode, verdict(r), cell(r.failureStage), cell(r.router.haltReason ? `halt: ${r.router.haltReason}` : r.router.action),
       cell(r.acceptance), cell(r.tokens?.total), r.steps.length, duration(r.hostElapsedMs), cell(r.costs.claudeSessionUsd),
       cell(r.interactions.asks), cell(r.interactions.permissionDenials)]);
+  const tally = names => Object.entries(Object.groupBy(names, name => name)).map(([name, list]) => `\`${name}\` ×${list.length}`).join(", ");
+  const notes = [["Denied tools", deniedTools], ["Asked questions", askHeaders]].filter(([, names]) => names.length)
+    .flatMap(([label, names]) => [`${label}: ${tally(names)}`, ""]);
   return [`### ${title}`, "", `| ${head.join(" | ")} |`, `|${head.map(() => " --- |").join("")}`,
-    ...rows.map(row => `| ${row.join(" | ")} |`), "", ""].join("\n");
+    ...rows.map(row => `| ${row.join(" | ")} |`), "", ...notes, ""].join("\n");
 }
 
 function readSource(root, file, maxBytes) {
@@ -292,7 +295,7 @@ function routerOutcome(meta, rows) {
 function sessionEvidence(file) {
   const source = readSource(file && path.dirname(file), file, 64 * 1024 * 1024);
   let code = source.code;
-  const asks = new Set();
+  const asks = new Map();
   const denied = new Set();
   let result = null;
   let events = 0;
@@ -308,7 +311,10 @@ function sessionEvidence(file) {
       events++;
       if (e.type === "assistant" && Array.isArray(e.message?.content)) {
         for (const call of e.message.content) {
-          if (call?.type === "tool_use" && call.name === "AskUserQuestion" && typeof call.id === "string" && call.id) asks.add(call.id);
+          if (call?.type === "tool_use" && call.name === "AskUserQuestion" && typeof call.id === "string" && call.id) {
+            const questions = Array.isArray(call.input?.questions) ? call.input.questions : [];
+            asks.set(call.id, questions.map(q => safeLabel(q?.header)));
+          }
         }
       }
       let denial = e.type === "permission_denied" || (e.type === "system" && e.subtype === "permission_denied");
@@ -330,7 +336,19 @@ function sessionEvidence(file) {
       completeness: !visible ? "unavailable" : code === "ok" && final ? "outer-session" : "partial",
       asks: visible ? asks.size : null,
       permissionDenials: Array.isArray(final?.permission_denials) ? final.permission_denials.length : visible && !final ? denied.size : null },
+    // Only tool names and question headers leave the runner; inputs and question text can hold private context.
+    deniedTools: Array.isArray(final?.permission_denials)
+      ? final.permission_denials.map(d => /^[A-Za-z0-9_.:-]{1,80}$/.test(d?.tool_name) ? d.tool_name : "other") : [],
+    askHeaders: visible ? [...asks.values()].flat() : [],
   };
+}
+
+const safeLabel = v => typeof v === "string" && /^[\p{L}\p{N} _.\/-]{1,24}$/u.test(v) ? v : "other";
+
+// Denied tool names and asked question headers of the outer session, for the job summary; not part of the record.
+export function sessionNotes(streamFile) {
+  const { deniedTools, askHeaders } = sessionEvidence(streamFile);
+  return { deniedTools, askHeaders };
 }
 
 export function buildRecord(config) {

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { buildRecord, recordBytes, recordPath, routerEvidenceReady, validateRecord } from "../live-kpi.mjs";
+import { buildRecord, recordBytes, recordPath, routerEvidenceReady, sessionNotes, summaryMarkdown, validateRecord } from "../live-kpi.mjs";
 import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
 
 const privateText = "SECRET-private-toolkit-content";
@@ -182,4 +182,21 @@ test("publisher accepts only a closed schema and the expected artifact identity"
     { ...record, router: { ...record.router, note: privateText } }, { ...record, interactions: { ...record.interactions, scope: privateText } }]) {
     assert.throws(() => validateRecord(invalid, identity), /^Error: Invalid KPI record or identity$/);
   }
+});
+
+test("the job summary names denied tools and asked headers but never their inputs or text", t => {
+  const { input, stream } = fixture(t);
+  const ask = (id, ...headers) => ({ type: "assistant", message: { content: [{ type: "tool_use", name: "AskUserQuestion", id,
+    input: { questions: headers.map(header => ({ header, question: privateText, options: [{ label: privateText }] })) } }] } });
+  stream(ask("a1", "Scope", "Tests"), ask("a2", "Scope", privateText + "!"),
+    { type: "result", total_cost_usd: 1, permission_denials: [{ tool_name: "Bash", tool_input: { command: privateText } },
+      { tool_name: "Bash" }, { tool_name: "Write", tool_input: { file_path: privateText } }, { tool_name: privateText + " x" }] });
+  const notes = sessionNotes(input.streamFile);
+  assert.deepEqual(notes, { deniedTools: ["Bash", "Bash", "Write", "other"], askHeaders: ["Scope", "Tests", "Scope", "other"] });
+  const record = buildRecord(input);
+  assert.equal(record.interactions.asks, 2);
+  const table = summaryMarkdown("t", [{ chain: "10x", providerMode: "claude", record }], notes);
+  assert.match(table, /\| 2 \| 4 \|\n\nDenied tools: `Bash` ×2, `Write` ×1, `other` ×1\n\nAsked questions: `Scope` ×2, `Tests` ×1, `other` ×1\n/);
+  assert.doesNotMatch(table, /SECRET/);
+  assert.doesNotMatch(summaryMarkdown("t", []), /Denied tools|Asked questions/);
 });

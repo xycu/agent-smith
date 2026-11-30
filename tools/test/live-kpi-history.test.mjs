@@ -92,6 +92,20 @@ test("a dispatch filter limits the expected artifacts to the selected configurat
   assert.throws(() => gitRemote(["show", `${ref}:${a.records.openspec.key}`]));
 });
 
+test("a lone artifact extracted without its folder is published under its own identity only", t => {
+  const { base, gitRemote, attempt } = setup(t);
+  const a = attempt("1");
+  // download-artifact v8 writes a single pattern match directly into the download path.
+  const flat = path.join(base, "flat");
+  fs.mkdirSync(flat);
+  fs.copyFileSync(a.records["10x"].file, path.join(flat, "record.json"));
+  const args = { ...a.args, artifacts: flat };
+  assert.match(runSummary({ ...args, chain: "both" }), /\| 10x \| claude \| fail \| setup \|[\s\S]*\| openspec \| claude \| missing or rejected \|/);
+  assert.deepEqual(publishHistory({ ...args, chain: "both" }), [a.records.openspec.name]);
+  assert.equal(gitRemote(["show", `${ref}:${a.records["10x"].key}`]) + "\n", a.records["10x"].data);
+  assert.deepEqual(publishHistory({ ...args, chain: "openspec", providerMode: "claude" }), [a.records.openspec.name]);
+});
+
 test("the run summary lists every selected configuration and marks a missing artifact", t => {
   const { attempt } = setup(t);
   const { args, records } = attempt("1");
