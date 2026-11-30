@@ -1,0 +1,242 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
+import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
+import { liveRunDirectory, runLockPath } from "../skills/10x-pipeline/scripts/run-lock.mjs";
+import { copyFixture, fixtureId, fixtureRunRoot, seedFixture } from "./live-kpi-fixture.mjs";
+import { buildRecord, recordBytes, routerEvidenceReady } from "./live-kpi.mjs";
+
+const plugin = path.resolve(import.meta.dirname, "..");
+const scripts = path.join(plugin, "skills/10x-pipeline/scripts");
+const skills = ["10x-plan", "10x-plan-review", "10x-goal-implement", "10x-impl-review"];
+const versions = { claude: "2.1.311", codex: "0.172.0", openspec: "2.0.0" };
+const configs = ["10x", "openspec"].flatMap(chain => ["claude", "codex", "split"].map(providerMode => ({ chain, providerMode })));
+
+const chainChoices = ["both", "10x", "openspec"];
+const modeChoices = ["cadence", "all", "claude", "codex", "split"];
+
+// The chain and provider-mode filters narrow a dispatched matrix; schedules keep both defaults.
+export function configsFor(cadence, chain = "both", providerMode = "cadence") {
+  if (!["weekly", "monthly"].includes(cadence)) throw new Error("invalid cadence");
+  if (!chainChoices.includes(chain) || !modeChoices.includes(providerMode)) throw new Error("invalid filter");
+  const mode = providerMode === "cadence" ? (cadence === "weekly" ? "claude" : "all") : providerMode;
+  return configs.filter(c => (chain === "both" || c.chain === chain) && (mode === "all" || c.providerMode === mode));
+}
+
+export function selectCadence(event, schedule, dispatch) {
+  if (event === "workflow_dispatch" && ["weekly", "monthly"].includes(dispatch)) return dispatch;
+  if (event === "schedule" && schedule === "17 4 * * 1") return "weekly";
+  if (event === "schedule" && schedule === "43 5 1 * *") return "monthly";
+  throw new Error("unsupported live KPI trigger");
+}
+
+export function selectFilters(event, chain, providerMode) {
+  if (event === "schedule") return { chain: "both", providerMode: "cadence" };
+  if (event === "workflow_dispatch" && chainChoices.includes(chain) && modeChoices.includes(providerMode)) return { chain, providerMode };
+  throw new Error("unsupported live KPI filter");
+}
+
+function command(executable, args, cwd, env, timeout = 60000) {
+  const result = spawnSync(executable, args, { cwd, env, timeout, killSignal: "SIGKILL", encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"], maxBuffer: 8 * 1024 * 1024 });
+  if (result.error || result.status !== 0) throw new Error("fixture command failed");
+  return result.stdout;
+}
+
+function localEnv(home) {
+  return {
+    HOME: home, PATH: process.env.PATH, TMPDIR: os.tmpdir(), LANG: "C.UTF-8",
+    XDG_CONFIG_HOME: path.join(home, ".config"), XDG_CACHE_HOME: path.join(home, ".cache"),
+    XDG_DATA_HOME: path.join(home, ".local/share"), CODEX_HOME: path.join(home, ".codex"),
+    CLAUDE_CONFIG_DIR: path.join(home, ".claude"), GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: os.devNull,
+    GIT_TERMINAL_PROMPT: "0", GIT_ALLOW_PROTOCOL: "file", CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "2",
+    OPENSPEC_TELEMETRY: "0", DO_NOT_TRACK: "1", OPENSPEC_NO_UPDATE_CHECK: "1",
+  };
+}
+
+function prepareToolkit(chain, routedCodex, source, env, toolkit, toolkitRef) {
+  if (chain === "openspec") {
+    command("openspec", ["config", "set", "profile", "custom"], source, env);
+    command("openspec", ["config", "set", "workflows", '["propose","apply","verify"]'], source, env);
+    command("openspec", ["init", "--tools", "claude,codex", "--profile", "custom"], source, env);
+    for (const name of ["openspec-propose", "openspec-apply-change", "openspec-verify-change"]) {
+      const link = path.join(source, ".claude/skills", name);
+      const target = path.join(source, ".agents/skills", name);
+      if (path.isAbsolute(fs.readlinkSync(link)) || fs.realpathSync(link) !== target ||
+          !fs.lstatSync(path.join(target, "SKILL.md")).isFile()) throw new Error("invalid OpenSpec installation");
+    }
+    return null;
+  }
+  if (!/^[0-9a-f]{40}$/.test(toolkitRef) || command("git", ["rev-parse", "HEAD"], toolkit, env).trim() !== toolkitRef) {
+    throw new Error("invalid toolkit pin");
+  }
+  for (const name of skills) {
+    const sourceSkill = path.join(toolkit, "skills", name);
+    if (fs.realpathSync(sourceSkill) !== sourceSkill || !fs.lstatSync(path.join(sourceSkill, "SKILL.md")).isFile()) {
+      throw new Error("invalid private skill");
+    }
+    for (const dest of [".claude/skills", ...(routedCodex ? [".agents/skills"] : [])]) {
+      fs.cpSync(sourceSkill, path.join(env.HOME, dest, name), { recursive: true, filter: file => {
+        const stat = fs.lstatSync(file);
+        if (!(stat.isFile() || stat.isDirectory())) throw new Error("invalid toolkit entry");
+        return true;
+      } });
+    }
+  }
+  return toolkitRef;
+}
+
+function configureCodex(source, env) {
+  const expected = path.join(source, ".claude/worktrees", `agent-smith-${fixtureId}`);
+  fs.mkdirSync(path.join(env.CODEX_HOME, "rules"), { recursive: true });
+  fs.writeFileSync(path.join(env.CODEX_HOME, "config.toml"), [
+    'approval_policy = "never"', 'default_permissions = "kpi"',
+    "[permissions.kpi]", 'extends = ":workspace"',
+    ...[source, expected].map(cwd => `[projects.${JSON.stringify(cwd)}]\ntrust_level = "trusted"`), "",
+  ].join("\n"));
+  fs.copyFileSync(path.join(plugin, ".codex/rules/project.rules"), path.join(env.CODEX_HOME, "rules/project.rules"));
+}
+
+function signalGroup(pid, signal) {
+  try { process.kill(-pid, signal); return true; }
+  catch (error) { if (error.code === "ESRCH") return false; throw error; }
+}
+
+async function groupHasExited(pid, ms) {
+  const end = performance.now() + ms;
+  while (signalGroup(pid, 0)) {
+    if (performance.now() >= end) return false;
+    await sleep(100);
+  }
+  return true;
+}
+
+async function launch(args, cwd, env, scratch, result) {
+  const stream = path.join(scratch, "claude.jsonl");
+  const stdout = fs.openSync(stream, "wx", 0o600);
+  let stderr;
+  try {
+    stderr = fs.openSync(path.join(scratch, "claude.stderr"), "wx", 0o600);
+    const start = performance.now();
+    const child = spawn("claude", args, { cwd, env, detached: true, stdio: ["ignore", stdout, stderr] });
+    let timedOut = false;
+    const deadline = setTimeout(() => {
+      timedOut = true;
+      if (child.pid) signalGroup(child.pid, "SIGTERM");
+    }, 150 * 60000);
+    const killDeadline = setTimeout(() => { if (child.pid) signalGroup(child.pid, "SIGKILL"); }, 150 * 60000 + 5000);
+    let exit, giveUp;
+    try {
+      exit = await new Promise((resolve, reject) => {
+        child.once("error", reject);
+        child.once("exit", resolve);
+        giveUp = setTimeout(() => resolve("unsettled"), 150 * 60000 + 10000);
+      });
+    } finally { clearTimeout(deadline); clearTimeout(killDeadline); clearTimeout(giveUp); }
+    result.hostElapsedMs = Math.round(performance.now() - start);
+    if (exit === "unsettled") {
+      result.failureStage = "unsettled";
+      child.unref();
+      return;
+    }
+    result.exitCode = exit;
+    result.failureStage = timedOut ? "timeout" : exit === 0 ? null : "host";
+    if (!await groupHasExited(child.pid, 3000)) {
+      signalGroup(child.pid, "SIGTERM");
+      if (!await groupHasExited(child.pid, 2000)) signalGroup(child.pid, "SIGKILL");
+      if (!await groupHasExited(child.pid, 5000)) { result.failureStage = "unsettled"; return; }
+      result.failureStage ??= "host";
+    }
+    result.streamFile = stream;
+  } finally {
+    fs.closeSync(stdout);
+    if (stderr !== undefined) fs.closeSync(stderr);
+  }
+}
+
+export async function measure({ chain, providerMode, runId, runAttempt, sourceCommit, directory, output, toolkit, toolkitRef, setupOK, dryRun = false }) {
+  if (!configs.some(c => c.chain === chain && c.providerMode === providerMode)) throw new Error("invalid configuration");
+  const result = { chain, providerMode, runId, runAttempt, sourceCommit, versions: { claude: null, codex: null, openspec: null },
+    toolkitCommit: null, runRoot: null, streamFile: null, status: null, hostElapsedMs: null, exitCode: null,
+    failureStage: "setup", acceptance: null };
+  try {
+    if (!setupOK) throw new Error("external setup failed");
+    const source = copyFixture(chain, directory);
+    const home = path.join(directory, "home");
+    fs.mkdirSync(home, { mode: 0o700 });
+    const env = localEnv(home);
+    const routedCodex = providerMode !== "claude";
+    for (const name of ["claude", ...(routedCodex ? ["codex"] : []), ...(chain === "openspec" ? ["openspec"] : [])]) {
+      const version = /^(?:codex-cli )?(\d+\.\d+\.\d+)(?: \(Claude Code\))?$/.exec(command(name, ["--version"], source, env).trim())?.[1];
+      if (!version) throw new Error("invalid CLI version");
+      result.versions[name] = version;
+      if (version !== versions[name]) throw new Error("unexpected CLI version");
+    }
+    result.toolkitCommit = prepareToolkit(chain, routedCodex, source, env, toolkit, toolkitRef);
+    if (routedCodex) configureCodex(source, env);
+    seedFixture(directory);
+    command(process.execPath, ["--test"], source, env);
+    result.failureStage = "launch";
+    if (!process.env.ANTHROPIC_API_KEY || (routedCodex && !process.env.CODEX_API_KEY)) throw new Error("missing model credentials");
+    const prompt = `/agent-smith:${chain}-pipeline ${fixtureId} "Collapse repeated dashes in slugify and keep baseline tests green" --rigor lean --provider-mode ${providerMode} --archive false --pr-comment false` +
+      (chain === "10x" ? " --chrome false" : "");
+    // A dry run proves setup and credentials, then stops before the billed model launch.
+    if (dryRun) result.failureStage = "dry-run";
+    else await launch(["-p", "--plugin-dir", plugin, "--permission-mode", "auto", "--output-format", "stream-json", "--verbose", prompt],
+      source, { ...env, ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, ...(routedCodex ? { CODEX_API_KEY: process.env.CODEX_API_KEY } : {}) }, directory, result);
+    if (!dryRun && result.failureStage !== "unsettled") {
+      const root = fixtureRunRoot(directory);
+      const dir = liveRunDirectory(root, fixtureId, chain);
+      if (fs.lstatSync(runLockPath(dir), { throwIfNoEntry: false }) || fs.lstatSync(runLockPath(dir) + ".takeover", { throwIfNoEntry: false })) {
+        result.failureStage = "unsettled";
+      } else {
+        result.runRoot = root;
+        try {
+          if (!routerEvidenceReady(root, chain)) throw new Error("invalid router input");
+          const report = fs.lstatSync(path.join(dir, "report.md"), { throwIfNoEntry: false });
+          if (report && !report.isFile()) throw new Error("invalid report");
+          const raw = command(process.execPath, [path.join(scripts, "route.mjs"), "status", fixtureId, "--chain", chain, "--report"], root, env);
+          // A non-object sentinel makes unparsable output read as malformed status, not as missing status.
+          if (raw) result.status = false;
+          result.status = JSON.parse(raw);
+          if (result.status.change !== fixtureId) throw new Error("missing status");
+        } catch { result.failureStage ??= "status"; }
+        try {
+          command(process.execPath, ["--test"], root, env, 120000);
+          command(process.execPath, [path.join(plugin, "fixtures/live-kpi/acceptance.mjs"), root], root, env);
+          result.acceptance = "pass";
+        } catch { result.acceptance = "fail"; result.failureStage ??= "acceptance"; }
+      }
+    }
+  } catch { result.failureStage ??= "status"; }
+  const record = buildRecord(result);
+  const target = output ?? path.join(fs.mkdtempSync(path.join(fs.realpathSync(process.env.RUNNER_TEMP), "kpi-artifact-")), "record.json");
+  fs.writeFileSync(target, recordBytes(record), { flag: "wx", mode: 0o600 });
+  if (!output) fs.appendFileSync(process.env.GITHUB_OUTPUT, `record=${target}\n`);
+  if (dryRun) return result.failureStage === "dry-run";
+  return result.failureStage === null && record.router.action === "done" && result.acceptance === "pass" &&
+    record.evidence.meta === "ok" && record.evidence.log === "ok" && record.evidence.status === "ok";
+}
+
+if (isEntryPoint(import.meta.url)) {
+  try {
+    if (process.argv[2] === "select") {
+      const cadence = selectCadence(process.env.GITHUB_EVENT_NAME, process.env.KPI_SCHEDULE, process.env.KPI_DISPATCH);
+      const { chain, providerMode } = selectFilters(process.env.GITHUB_EVENT_NAME, process.env.KPI_DISPATCH_CHAIN, process.env.KPI_DISPATCH_MODE);
+      const include = configsFor(cadence, chain, providerMode);
+      if (!include.length) throw new Error("empty matrix");
+      fs.appendFileSync(process.env.GITHUB_OUTPUT,
+        `cadence=${cadence}\nchain=${chain}\nproviderMode=${providerMode}\nmatrix=${JSON.stringify({ include })}\n`);
+    } else if (process.argv[2] === "measure") {
+      const dir = fs.realpathSync(process.env.RUNNER_TEMP);
+      const success = await measure({ chain: process.env.KPI_CHAIN, providerMode: process.env.KPI_MODE,
+        runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT, sourceCommit: process.env.GITHUB_SHA,
+        directory: fs.mkdtempSync(path.join(dir, "kpi-fixture-")),
+        toolkit: path.join(path.dirname(plugin), "toolkit"), toolkitRef: process.env.KPI_TOOLKIT_REF,
+        setupOK: process.env.KPI_SETUP_OK === "true", dryRun: process.env.KPI_DRY_RUN === "true" });
+      if (!success) process.exitCode = 1;
+    } else throw new Error("invalid command");
+  } catch { console.error("KPI measurement failed."); process.exitCode = 1; }
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "factors": {
+    "ambiguity": { "score": 2, "evidence": "change.md fixes the outcome (fixture, two boilerplates, weekly/monthly CI, KPI JSON) but research.md open questions 2 to 6 (Codex auth and headless trust, plugin load on CI, bare-origin prepare-run, spend guard) each have more than one reasonable answer." },
+    "novelty": { "score": 2, "evidence": "research.md: a schedule-triggered workflow mirrors ci.yml and release.yml, but an on-disk fixture template tree has no precedent (test builders generate projects in code, helpers.mjs:63) and a private-repo toolkit checkout is new." },
+    "coupling": { "score": 2, "evidence": "research.md Architecture Insights: the KPI script reads run.jsonl, meta.json, status --report JSON and the stream-json result, touching router-owned formats and CI, tools/ and the kpi-history branch, while routing code stays untouched." },
+    "discovery": { "score": 1, "evidence": "research.md sections 1 to 7 already locate the relevant files (route.mjs:264-312, usage.mjs:43-50, prepare-run.mjs:64-100, workflow-pins.mjs); remaining gaps are experiments, not search." },
+    "volume": { "score": 3, "evidence": "change.md fixture: base project plus two overlays (10x context/ with a seeded change, openspec/ with config, spec and change) is more than 10 files, plus the workflow, the copy script, the tools/ KPI script and its tests." },
+    "verification": { "score": 3, "evidence": "research.md section 7 and Open Questions 3 and 4: the real check needs live Anthropic and OpenAI keys on GitHub-hosted runners, nondeterministic model output and external services, with no existing harness for it." }
+  },
+  "unknowns": [
+    "How Codex authenticates headless (codex login with API key or a pre-seeded CODEX_HOME) and how the project is trusted without interaction (research.md Open Question 2).",
+    "Whether claude -p --plugin-dir on ubuntu-latest with ANTHROPIC_API_KEY runs the loop, keeps git worktree add working and captures per-step usage (research.md Open Question 4).",
+    "Whether a local bare repo as origin satisfies prepare-run and leaves open-pr.mjs a clean skip (research.md Open Question 3).",
+    "The spend guard per run: job timeout, step budget or a cost check read from the stream (research.md Open Question 6).",
+    "Structure and token-cost of the private toolkit repository checkout and its install path in the scratch project (change.md 10x toolkit section)."
+  ],
+  "confidence": "medium"
+}
