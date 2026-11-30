@@ -100,7 +100,7 @@ test("a lone artifact extracted without its folder is published under its own id
   fs.mkdirSync(flat);
   fs.copyFileSync(a.records["10x"].file, path.join(flat, "record.json"));
   const args = { ...a.args, artifacts: flat };
-  assert.match(runSummary({ ...args, chain: "both" }), /\| 10x \| claude \| fail \| setup \|[\s\S]*\| openspec \| claude \| missing or rejected \|/);
+  assert.match(runSummary({ ...args, chain: "both" }), /\| 10x \| claude \| default \/ default \| fail \| setup \|[\s\S]*\| openspec \| claude \| — \| missing or rejected \|/);
   assert.deepEqual(publishHistory({ ...args, chain: "both" }), [a.records.openspec.name]);
   assert.equal(gitRemote(["show", `${ref}:${a.records["10x"].key}`]) + "\n", a.records["10x"].data);
   assert.deepEqual(publishHistory({ ...args, chain: "openspec", providerMode: "claude" }), [a.records.openspec.name]);
@@ -113,8 +113,8 @@ test("the run summary lists every selected configuration and marks a missing art
   removeTree(records.openspec.folder);
   const table = runSummary(args);
   assert.match(table, /^### Live KPI run 12345 attempt 1 \(weekly\)\n/);
-  assert.match(table, /\n\| 10x \| claude \| dry run \| dry-run \|/);
-  assert.match(table, /\n\| openspec \| claude \| missing or rejected \|/);
+  assert.match(table, /\n\| 10x \| claude \| default \/ default \| dry run \| dry-run \|/);
+  assert.match(table, /\n\| openspec \| claude \| — \| missing or rejected \|/);
   assert.equal(table.trim().split("\n").length, 6);
 });
 
