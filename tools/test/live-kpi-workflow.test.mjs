@@ -173,7 +173,9 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
   cleanGit(["-c", "user.name=fixture", "-c", "user.email=test@example.invalid", "commit", "-m", "test: seed skills"]);
   const toolkitRef = cleanGit(["rev-parse", "HEAD"]).trim();
   fs.writeFileSync(path.join(bin, "claude"), `#!${process.execPath}\n(${fakeClaude.toString()})();\n`, { mode: 0o755 });
-  fs.writeFileSync(path.join(bin, "codex"), '#!/bin/sh\ntest "$1" = --version && test -z "$CODEX_API_KEY" && echo "codex-cli 0.172.0"\n', { mode: 0o755 });
+  // The setup sandbox probe runs its command unless a broken-sandbox marker exists; neither call sees the key.
+  fs.writeFileSync(path.join(bin, "codex"), '#!/bin/sh\ntest -z "$CODEX_API_KEY" || exit 9\nif test "$1" = sandbox; then test -e "$(dirname "$0")/broken-sandbox" && exit 1; shift 2; exec "$@"; fi\n'
+    + 'test "$1" = --version && echo "codex-cli 0.172.0"\n', { mode: 0o755 });
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 3072,
     publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
   const env = { PATH: bin + path.delimiter + process.env.PATH, ANTHROPIC_API_KEY: "fake-claude", CODEX_API_KEY: "fake-codex",
@@ -224,6 +226,14 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
     assert.equal(await measure(bad), false);
     const badRecord = validateRecord(JSON.parse(fs.readFileSync(badOutput, "utf8")), bad);
     assert.deepEqual([badRecord.failureStage, badRecord.hostModel], ["setup", null]);
+    // A Codex sandbox that cannot start fails setup, before any model launch.
+    fs.writeFileSync(path.join(bin, "broken-sandbox"), "");
+    const boxOutput = path.join(fs.mkdtempSync(path.join(base, "artifact-")), "record.json");
+    const box = { chain: "10x", providerMode: "split", runId: "4", runAttempt: "1", sourceCommit: "b".repeat(40),
+      directory: fs.mkdtempSync(path.join(base, "scratch-")), output: boxOutput, toolkit, toolkitRef, setupOK: true, dryRun: true };
+    assert.equal(await measure(box), false);
+    assert.equal(validateRecord(JSON.parse(fs.readFileSync(boxOutput, "utf8")), box).failureStage, "setup");
+    fs.unlinkSync(path.join(bin, "broken-sandbox"));
     // A dry run passes setup and the credential check, then stops before the launch; missing keys still fail it.
     fs.writeFileSync(path.join(bin, "dry-run"), "");
     for (const [index, [key, expectPass]] of [["fake-claude", true], ["", false]].entries()) {

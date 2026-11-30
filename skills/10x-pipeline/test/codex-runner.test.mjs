@@ -921,6 +921,16 @@ test("a preflight refusal names the grant and the denied gitdir path from Codex'
   assert.ok(reason.endsWith(`No model launched. Gitdir grant: policy-profile on ${grantPaths(w).join(", ")}. Codex output: ${denied}`), reason);
 });
 
+test("a preflight refusal states the sandbox exit status and a bounded tail of its stdout", () => {
+  const w = grantFixture("policy-profile");
+  assert.match(refusal(w), /before retrying\. Preflight exit: code 1\. No model launched\. /);
+  setMode(w, { preflightFailure: true, preflightStdout: "bwrap: setting up uid map: Permission denied\n".repeat(40) });
+  const reason = execute(w).json.reason;
+  assert.match(reason, /Gitdir grant: policy-profile on .*\. Preflight stdout: .*uid map: Permission denied$/);
+  const tail = reason.slice(reason.indexOf(" Preflight stdout: ") + " Preflight stdout: ".length);
+  assert.ok(Buffer.byteLength(tail) <= 512 && reason.length <= 2048, reason.length);
+});
+
 test("a refusal without a grant states why and names codex.permissions, with no empty output label", () => {
   const cases = [
     ["no permissions profile name", () => grantFixture()],

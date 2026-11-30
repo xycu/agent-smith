@@ -315,7 +315,11 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
       refuse(`Codex cannot verify ${required.skill ?? "the required toolkit"} for ${required.template}${required.openspec ? " and OpenSpec CLI 2.0.0" : ""} inside its sandbox. No model launched.`);
     }
     if (preflight.error || preflight.streamError || preflight.code !== 0) {
-      refuse("Codex permission preflight cannot verify required Git capability. Check the existing default configuration or selected optional profile, managed requirements, outer host permissions and native sandbox support. The native sandbox can force legacy sandbox_mode configuration to read-only, preventing proof of permission parity with exec. Resolve the unavailable or inconsistent preflight before retrying. No model launched." + detail());
+      const output = sanitizedTail(Buffer.from(proofText).subarray(-STDERR_TAIL));
+      // How the sandbox ended: one that cannot start may explain itself only on stdout or through its exit status.
+      const exit = preflight.error ?? preflight.streamError ?? (preflight.signal ? `signal ${preflight.signal}` : `code ${preflight.code}`);
+      refuse(`Codex permission preflight cannot verify required Git capability. Check the existing default configuration or selected optional profile, managed requirements, outer host permissions and native sandbox support. The native sandbox can force legacy sandbox_mode configuration to read-only, preventing proof of permission parity with exec. Resolve the unavailable or inconsistent preflight before retrying. Preflight exit: ${exit}. No model launched.` + detail()
+        + (output ? ` Preflight stdout: ${output}` : ""));
     }
     let proof;
     try { proof = JSON.parse(proofText.trim()); } catch { refuse("Codex sandbox returned no verifiable permission proof. Upgrade to a CLI with supported sandbox preflight."); }
