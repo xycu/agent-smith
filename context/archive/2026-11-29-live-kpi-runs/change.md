@@ -1,10 +1,10 @@
 ---
 change_id: live-kpi-runs
 title: Scheduled live runs on a tiny fixture project that record speed, token and interactivity KPIs
-status: impl_reviewed
+status: archived
 created: 2026-11-29
-updated: 2026-11-29
-archived_at: null
+updated: 2026-11-30
+archived_at: 2026-11-30T22:42:00Z
 ---
 
 ## Notes
