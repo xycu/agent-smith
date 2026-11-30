@@ -76,18 +76,22 @@ jobs:
         if: matrix.chain == '10x'
         env:
           REPOSITORY: ${{ secrets.KPI_10X_TOOLKIT_REPOSITORY }}
-          REVISION: ${{ secrets.KPI_10X_TOOLKIT_REF }}
         run: |
-          [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$REVISION" =~ ^[0-9a-f]{40}$ ]]
-      - name: Check out pinned toolkit
+          [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+      - name: Check out toolkit main
         if: matrix.chain == '10x'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: ${{ secrets.KPI_10X_TOOLKIT_REPOSITORY }}
-          ref: ${{ secrets.KPI_10X_TOOLKIT_REF }}
+          ref: main
           token: ${{ secrets.KPI_10X_TOOLKIT_TOKEN }}
           path: toolkit
           persist-credentials: false
+      # Each 10x job records the main commit it checked out; a push during the run can give jobs different commits.
+      - name: Resolve toolkit commit
+        id: toolkit
+        if: matrix.chain == '10x'
+        run: echo "commit=$(git -C toolkit rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Install pinned CLIs
         run: |
           packages=(@anthropic-ai/claude-code@2.1.311)
@@ -101,7 +105,7 @@ jobs:
         continue-on-error: true
         env:
           KPI_SETUP_OK: ${{ job.status == 'success' }}
-          KPI_TOOLKIT_REF: ${{ matrix.chain == '10x' && secrets.KPI_10X_TOOLKIT_REF || '' }}
+          KPI_TOOLKIT_REF: ${{ matrix.chain == '10x' && steps.toolkit.outputs.commit || '' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CODEX_API_KEY: ${{ matrix.providerMode != 'claude' && secrets.OPENAI_API_KEY || '' }}
         run: node plugin/tools/live-kpi-run.mjs measure

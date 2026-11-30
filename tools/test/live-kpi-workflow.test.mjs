@@ -59,10 +59,13 @@ test("only the default branch with explicit enablement can run both exact schedu
   assert.doesNotMatch(history, /secrets\.|needs.measure.result == 'success'/);
   const steps = model.split(/^      - /m).slice(1);
   for (const step of steps) {
-    if (step.includes("secrets.KPI_10X_TOOLKIT_TOKEN")) assert.match(step, /^name: Check out pinned toolkit[\s\S]*persist-credentials: false/);
+    if (step.includes("secrets.KPI_10X_TOOLKIT_TOKEN")) assert.match(step, /^name: Check out toolkit main[\s\S]*ref: main[\s\S]*persist-credentials: false/);
     if (/secrets\.(ANTHROPIC_API_KEY|OPENAI_API_KEY)/.test(step)) assert.match(step, /^name: Measure fixture and extract record/);
   }
   assert.match(model, /matrix.providerMode != 'claude' && secrets.OPENAI_API_KEY/);
+  assert.doesNotMatch(workflow, /KPI_10X_TOOLKIT_REF/);
+  assert.match(model, /id: toolkit\n\s+if: matrix.chain == '10x'\n\s+run: echo "commit=\$\(git -C toolkit rev-parse HEAD\)" >> "\$GITHUB_OUTPUT"/);
+  assert.match(model, /KPI_TOOLKIT_REF: \$\{\{ matrix.chain == '10x' && steps.toolkit.outputs.commit \|\| '' \}\}/);
   assert.match(model, /id: measurement\n\s+if: \$\{\{ !cancelled\(\) \}\}\n\s+continue-on-error: true/);
   assert.match(model, /Upload validated KPI[\s\S]*!cancelled\(\) && steps.measurement.outputs.record != ''[\s\S]*uses: actions\/upload-artifact@[\s\S]*path: \$\{\{ steps.measurement.outputs.record \}\}[\s\S]*steps.measurement.outcome != 'success'/);
   assert.match(history, /actions\/download-artifact@[\s\S]*pattern: kpi-\$\{\{ github.run_id \}\}-\$\{\{ github.run_attempt \}\}-\*[\s\S]*run: node tools\/live-kpi-history.mjs/);
