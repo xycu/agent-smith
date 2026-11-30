@@ -41,7 +41,7 @@ Every sandboxed Node write is synchronous, so the proof and reasons survive. Ski
 | Phase | What it delivers | Key risk |
 | --- | --- | --- |
 | 1. Synchronous sandbox writes | Stash draft applied, guard and failure-reason tests | Stash drift (none seen) |
-| 2. Host-side skill discovery | Split toolkit module, host discovery before the sandbox, updated tests | Fake cannot show the Linux loss; ordering is the proof |
+| 2. Host-side skill discovery | Split toolkit module, host discovery before the sandbox, updated tests | Fake cannot show the Linux loss; ordering is the proof. Every fake-based test now reaches host discovery, so the fake serves it by default and logs it apart |
 | 3. Documentation and decision record | ADR-024 amendment, REFERENCE.md, test index | Missing a doc that still says "inside the sandbox" |
 
 **Prerequisites:** Node 24+, the stash `stash@{0}` present.

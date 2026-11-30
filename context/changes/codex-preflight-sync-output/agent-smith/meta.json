@@ -49,7 +49,7 @@
   },
   "startCommit": "3988feba30f9ab24513b740b392044c2a470b88a",
   "rigor": {
-    "level": "standard",
-    "by": "goal plain"
+    "level": "thorough",
+    "by": "hot paths skills/10x-pipeline/scripts/run-codex.mjs, skills/10x-pipeline/test/codex-helpers.mjs, skills/10x-pipeline/test/codex-runner.test.mjs"
   }
 }

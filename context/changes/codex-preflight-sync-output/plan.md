@@ -55,7 +55,7 @@ Apply the stash's defect 1 fix and guard it.
 
 **Intent**: Bring the draft into the worktree without touching the shared stash stack.
 
-**Contract**: Run `git stash show -p stash@{0} | git apply` (verify the message first with `git stash list`; never `stash pop` or `drop`). Afterwards: the probe proof is written with `fs.writeSync(1, …)`; the generated header imports `writeSync`, installs a `process.on("uncaughtException")` handler that writes the stack to fd 2 and exits 1, and its catch writes the reason to fd 2 and the marker to fd 1; the toolkit refusal appends `detail()`; the fake sandbox forwards the probe's stderr.
+**Contract**: Pin the draft by its commit, not its position: check `git rev-parse stash@{0}` prints `4aa1f1a5f0e44f8e2bad454e5353e69fafd92de4` (and `git stash list` shows the message), then run `git stash show -p 4aa1f1a5f0e44f8e2bad454e5353e69fafd92de4 | git apply`; never `stash pop` or `drop`. If another stash was pushed meanwhile, the SHA still names the draft. Afterwards: the probe proof is written with `fs.writeSync(1, …)`; the generated header imports `writeSync`, installs a `process.on("uncaughtException")` handler that writes the stack to fd 2 and exits 1, and its catch writes the reason to fd 2 and the marker to fd 1; the toolkit refusal appends `detail()`; the fake sandbox forwards the probe's stderr.
 
 #### 2. Strengthen the guard test
 
@@ -63,7 +63,7 @@ Apply the stash's defect 1 fix and guard it.
 
 **Intent**: Keep the draft's "the sandboxed permission probe writes only synchronously" test, and add a behavioral check that the probe's proof still reaches the runner (the normal preflight tests cover this) plus one for a failing probe's reason.
 
-**Contract**: The static test scans `PERMISSION_PROBE` and the generated header for `process.stdout.write`, `process.stderr.write` and `console.`. A new test makes the probe throw (set `checkToolkit` with a wrong OpenSpec CLI version, or an uncaught Git failure) and asserts the refusal text contains `Codex output:` with the reason, proving stderr reaches `detail()`.
+**Contract**: The static test scans `PERMISSION_PROBE` and the generated header for `process.stdout.write`, `process.stderr.write` and `console.`. A new test uses the OpenSpec chain with `checkToolkit` and a fake `openspec` that prints `1.0.0` (the case the existing discovery test already sets up), and asserts the refusal text matches `Codex output: .*OpenSpec 2.0.0 is required`, proving the probe's synchronous stderr reaches `detail()`. This is the one reason that still comes from the sandbox after Phase 2, so the test survives it; the draft's skill-discovery `Codex output:` assertion is rewritten in Phase 2 when discovery leaves the sandbox.
 
 ### Success Criteria:
 
@@ -76,7 +76,7 @@ Apply the stash's defect 1 fix and guard it.
 
 - None for this phase; the hosted-runner check is in Phase 3.
 
-**Implementation Note**: Commit this phase before starting Phase 2 (Conventional Commit, `fix(codex-preflight-sync-output): ...`).
+**Implementation Note**: Row 1.1 is a precondition, not an end-state check: run its `git apply --check` before the `git apply`, because afterwards the patch is already applied and `--check` fails. Tick 1.1 on the strength of that pre-check plus a clean `git apply`. Commit this phase before starting Phase 2 (Conventional Commit, `fix(codex-preflight-sync-output): ...`).
 
 ---
 
@@ -102,7 +102,7 @@ Move the `codex app-server` skill discovery out of the sandbox and run it on the
 
 **Intent**: Run skill discovery on the host after `configArgs`, before creating the probe, and shrink the generated probe header to the OpenSpec check.
 
-**Contract**: When `required.skill` is set, `await proveCodexSkill({ skill: required.skill, profile: action.profile, cwd: ROOT, env: codexChildEnv() })`; on failure `refuse("Codex cannot verify <skill> for <template> … No model launched." + " Codex output: " + sanitizedTail(error.message))`, with the OpenSpec suffix text unchanged where it applies. The header calls `proveOpenspecCli()` only when `required.openspec`, keeping the marker and synchronous stderr reason from Phase 1; its refusal keeps the existing wording ("inside its sandbox") because that check still runs there. Discovery runs while the shared run lock is held and has its own 10 s timeout; it needs no cancel hook.
+**Contract**: When `required.skill` is set, `await proveCodexSkill({ skill: required.skill, profile: action.profile, cwd: ROOT, env: codexChildEnv() })`; on failure `refuse("Codex cannot verify <skill> for <template> … No model launched." + " Codex output: " + sanitizedTail(error.message))`, with the OpenSpec suffix text unchanged where it applies. The header calls `proveOpenspecCli()` only when `required.openspec`, keeping the marker and synchronous stderr reason from Phase 1. The marker refusal at `:314-316` now covers the OpenSpec CLI only, so reword it to "Codex cannot verify OpenSpec CLI 2.0.0 for <template> inside its sandbox" (drop the skill name; "inside its sandbox" stays true for that check). Discovery runs while the shared run lock is held and has its own 10 s timeout and kill in `proveCodexSkill`; it needs no cancel hook, but right after it add `if (cancelled) refuse(\`Execution cancelled by ${cancelled} during skill discovery.\`)`, so a signal received during discovery launches no sandbox.
 
 #### 3. Fake and tests
 
@@ -110,7 +110,13 @@ Move the `codex app-server` skill discovery out of the sandbox and run it on the
 
 **Intent**: Prove discovery is host-side, ordered before the sandbox, and fails closed with a reason.
 
-**Contract**: Update "Codex discovers the retained executor skill and required OpenSpec CLI …" and its oversized-discovery check to call `proveCodexSkill` with `cwd` and `env`. New assertions in that test: the recorded `app-server` call for `skills/list` has no `sandbox` ancestor (it is a top-level fake call) and precedes the `sandbox` call; a wrong discovered skill refuses with `Codex output: … Codex cannot discover required skill <name>`, and then the calls log holds no `sandbox` and no `exec` call; the OpenSpec 1.0.0 case still refuses (via the sandbox marker) and its reason reaches the refusal through stderr. Keep one assertion that the discovery env is `codexChildEnv()` (no GitHub tokens), using the fake's recorded `server-env.json`.
+**Contract**: Host discovery now runs for every action whose dispatch carries a skill, and the default first step of both chains does (`plan` has `10x-plan`, `os-propose` has `openspec-propose`), so every test that launches through the fake reaches it, not only the discovery test. The fake must therefore serve discovery by default and keep its logs apart:
+
+- In the fake's `app-server` branch, answer `skills/list` with one enabled row for each skill name a dispatch can require (every `skill` in both `policy.json` files plus `10x-e2e` and `10x-tdd`) unless `mode.discoveredSkill` is set, in which case only that name. `codexFixture` writes the fixture's `SKILL.md` so the `isFile` check passes.
+- Log every `initialize`, `initialized` and `skills/list` request, with the process `args`, `cwd` and `seenEnv`, to a new `discovery-calls.jsonl`, and add a `discoveryCalls(fixture)` helper beside `metadataCalls`. Never append them to `metadata-calls.jsonl` (tests assert `metadataCalls(...)` equals `[]`) or to `calls.jsonl` (tests assert `calls(...).map(c => c.args[0])` equals `["sandbox"]`).
+- The sandbox branch's `calls.jsonl` entry gains `discoveries`, the line count of `discovery-calls.jsonl` when the sandbox call starts, so ordering is provable without a shared clock.
+
+Update "Codex discovers the retained executor skill and required OpenSpec CLI …" and its oversized-discovery check to call `proveCodexSkill` with `cwd` and `env`. New assertions in that test: the discovery log has an entry whose `cwd` is the run root and the sandbox call's `discoveries` is above zero (discovery ran on the host, first); a wrong discovered skill refuses with `Codex output: … Codex cannot discover required skill <name>`, and then the calls log holds no `sandbox` and no `exec` call; the OpenSpec 1.0.0 case still refuses (via the sandbox marker) and its reason reaches the refusal through stderr. Keep one assertion that the discovery entry's `env` holds no GitHub token (`codexChildEnv()`); do not use `server-env.json`, which the metadata server overwrites. Before ticking row 2.1, also run once every other test file that imports `codex-helpers.mjs` (`accounting-readers`, `claude-runner`, `codex-chain`, `codex-usage`, `prompt-handoff`, `run-lock`, `run-state`); tick row 2.2 only when those pass too, because row 2.2 names two of them.
 
 ### Success Criteria:
 
@@ -119,7 +125,7 @@ Move the `codex app-server` skill discovery out of the sandbox and run it on the
 - Codex runner tests pass with the host-side ordering, refusal and env assertions: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
 - Process-contention tests that share `codex-helpers.mjs` pass: `node --test skills/10x-pipeline/test/codex-chain.test.mjs skills/10x-pipeline/test/run-lock.test.mjs`
 - No leftover `proveCodexToolkit` reference: `! grep -rn proveCodexToolkit skills tools docs`
-- The module-order and recursive-delete guards pass: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs`
+- The recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs`
 
 #### Manual Verification:
 
@@ -151,7 +157,7 @@ Record the chosen option, fix the docs that describe the old behavior.
 
 **Intent**: Describe the split preflight and the synchronous-output contract where the permission probe is described, and correct any text that places discovery inside the sandbox.
 
-**Contract**: In the "Before launching, a model-free native sandbox probe …" paragraph and the Git-capability and timeout refusal paragraph (around lines 44-48), state that skill discovery runs on the host first and refuses with ` Codex output: <reason>` and that sandboxed Node output is synchronous. Also check lines 34 and 40 (toolkit discovery wording) and update them if they imply nesting. Per `context/foundation/lessons.md`, grep `docs/` and the skills for the old behavior ("inside its sandbox", "toolkit") and fix every hit.
+**Contract**: In the "Before launching, a model-free native sandbox probe …" paragraph and the Git-capability and timeout refusal paragraph (around lines 44-48), state that skill discovery runs on the host first and refuses with ` Codex output: <reason>` and that sandboxed Node output is synchronous. Also check lines 34 and 40 (toolkit discovery wording) and update them if they imply nesting. Per `context/foundation/lessons.md`, grep `docs/` and the skills for the old behavior ("inside its sandbox", "toolkit") and fix every hit. Today no REFERENCE.md text describes discovery or the OpenSpec CLI proof at all (the grep finds only installation-prerequisite wording), so the removal grep of row 3.2 passes vacuously: the edit is an addition. The new sentence must contain the phrase "skill discovery runs on the host", and the implementer confirms it with `grep -c "skill discovery runs on the host" docs/REFERENCE.md` before ticking row 3.2.
 
 #### 3. Test index
 
