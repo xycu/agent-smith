@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "chain": "10x",
+  "providerMode": "claude",
+  "host": "claude",
+  "hostModel": "sonnet",
+  "hostEffort": "medium",
+  "requestedRigor": "lean",
+  "sourceCommit": "4c83ecc0d33527a81e5ba672cc39e205cbbce174",
+  "runId": "46529201796",
+  "runAttempt": "1",
+  "versions": {
+    "claude": "2.1.311",
+    "codex": null,
+    "openspec": null
+  },
+  "toolkitRevisionSha256": "41b81ba707b9a0bc052b665843b971f033810090493f04cc8b8b056c1561f96c",
+  "hostElapsedMs": 225810,
+  "exitCode": 0,
+  "failureStage": null,
+  "acceptance": "pass",
+  "evidence": {
+    "meta": "ok",
+    "log": "ok",
+    "status": "ok",
+    "stream": "ok"
+  },
+  "router": {
+    "action": "done",
+    "haltReason": null,
+    "ownerHalt": false
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "plan",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 54029,
+      "tokens": 165047,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 2,
+      "step": "plan-review",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 61048,
+      "tokens": 199395,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 3,
+      "step": "implement",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 39516,
+      "tokens": 74716,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 4,
+      "step": "impl-review",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 46822,
+      "tokens": 108575,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    }
+  ],
+  "tokens": {
+    "total": 547733,
+    "measuredSteps": 4,
+    "executedSteps": 4,
+    "coverage": {
+      "verified": 0,
+      "transcript": 4,
+      "unavailable": 0,
+      "legacy": 0,
+      "missing": 0
+    }
+  },
+  "retries": {
+    "neutralReruns": 0,
+    "failureRetries": 0,
+    "requestedFailureBumps": 0,
+    "executionRetryDispatches": 0,
+    "rollbacks": 0,
+    "skipped": 0
+  },
+  "costs": {
+    "claudeSessionUsd": 0.9898326999999999,
+    "allProvidersActualUsd": 0.9898326999999999,
+    "routingEstimateUsd": null,
+    "pricedSteps": null,
+    "stepsWithFigures": null
+  },
+  "session": {
+    "durationMs": 225106,
+    "turns": 32,
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "tokens": 2130139,
+        "usd": 0.9898326999999999
+      }
+    ]
+  },
+  "interactions": {
+    "scope": "claude-stream",
+    "childVisibility": "partial",
+    "completeness": "outer-session",
+    "asks": 0,
+    "permissionDenials": 1
+  }
+}
