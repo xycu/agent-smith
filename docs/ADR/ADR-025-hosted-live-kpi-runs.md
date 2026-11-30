@@ -22,4 +22,10 @@ A paid run is too costly to repeat for missing evidence, and the record alone ca
 
 The bundle is gzip-compressed and sealed with a fresh AES-256-GCM key, which is wrapped with RSA-OAEP-SHA256. The run identity is authenticated data, so a bundle cannot pass for another run. Provider key values are replaced before encryption. Only the owner's private key, which never reaches GitHub, opens it with `tools/live-kpi-diagnostics.mjs decrypt`, which writes into a new folder and rejects any path that would leave it. A missing or weak key, or a failure while building the bundle, leaves the record and the measurement's result unchanged; the job summary states the diagnostics status. The history job never reads the bundle.
 
+## Amendment 2 — orchestrator model and effort
+
+The outer `claude -p` session that runs the pipeline loop is the largest cost of a run. The first paid 10x/claude run spent about three quarters of its total on the default Opus orchestrator. A dispatch can now set `host_model` (`opus` or `sonnet`) and `host_effort` (`low` to `max`), which become the session's `--model` and `--effort` flags. `default`, and every schedule, keeps the CLI default. Any other value fails the job at setup, before a model launch.
+
+Records move to `schemaVersion: 2`. They name the orchestrator as `hostModel` and `hostEffort` (`null` for the CLI default), and `session.models` lists each Claude model of the session with its tokens and cost, taken from the CLI's final result event. Model names keep a bounded `claude-…` format; other entries are dropped. Both job summaries show the orchestrator, and history rows of different orchestrators stay comparable by these fields. The history job validates only the records of its own run, so earlier version 1 records stay as they are.
+
 [Workflow](../../.github/workflows/live-kpi.yml) · [Owner setup](../../README.md#scheduled-live-kpi-runs) · [CI runner boundary](ADR-020-ci-on-self-hosted-truenas-runners.md)

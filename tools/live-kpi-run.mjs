@@ -6,7 +6,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
 import { liveRunDirectory, runLockPath } from "../skills/10x-pipeline/scripts/run-lock.mjs";
 import { copyFixture, fixtureId, fixtureRunRoot, seedFixture } from "./live-kpi-fixture.mjs";
-import { buildRecord, recordBytes, recordDetails, routerEvidenceReady, sessionNotes, summaryMarkdown } from "./live-kpi.mjs";
+import { HOST_EFFORTS, HOST_MODELS, buildRecord, recordBytes, recordDetails, routerEvidenceReady, sessionNotes, summaryMarkdown } from "./live-kpi.mjs";
 import { collectFiles, encryptBundle, publicKeyProblem, redact } from "./live-kpi-diagnostics.mjs";
 
 const plugin = path.resolve(import.meta.dirname, "..");
@@ -193,14 +193,16 @@ function diagnosticsBundle(result, directory, publicKey, identity) {
 }
 
 export async function measure({ chain, providerMode, runId, runAttempt, sourceCommit, directory, output, toolkit, toolkitRef, setupOK,
-  dryRun = false, diagnosticsKey = process.env.KPI_DIAGNOSTICS_PUBLIC_KEY, diagnosticsOutput }) {
+  dryRun = false, hostModel = null, hostEffort = null, diagnosticsKey = process.env.KPI_DIAGNOSTICS_PUBLIC_KEY, diagnosticsOutput }) {
   if (!configs.some(c => c.chain === chain && c.providerMode === providerMode)) throw new Error("invalid configuration");
   trace = [];
   const result = { chain, providerMode, runId, runAttempt, sourceCommit, versions: { claude: null, codex: null, openspec: null },
     toolkitCommit: null, runRoot: null, streamFile: null, status: null, hostElapsedMs: null, exitCode: null,
-    failureStage: "setup", acceptance: null };
+    failureStage: "setup", acceptance: null,
+    hostModel: HOST_MODELS.includes(hostModel) ? hostModel : null, hostEffort: HOST_EFFORTS.includes(hostEffort) ? hostEffort : null };
   try {
     if (!setupOK) throw new Error("external setup failed");
+    if ((hostModel ?? null) !== result.hostModel || (hostEffort ?? null) !== result.hostEffort) throw new Error("invalid host model or effort");
     trace.push({ where: "start", node: process.version, platform: `${process.platform} ${process.arch}`, dryRun });
     const source = copyFixture(chain, directory);
     const home = path.join(directory, "home");
@@ -224,7 +226,8 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
     // A dry run proves setup and credentials, then stops before the billed model launch.
     if (dryRun) result.failureStage = "dry-run";
     // --debug takes an optional filter value, so a flag must follow it, never the prompt.
-    else await launch(["-p", "--plugin-dir", plugin, "--permission-mode", "auto", "--output-format", "stream-json", "--debug", "--verbose", prompt],
+    else await launch(["-p", "--plugin-dir", plugin, "--permission-mode", "auto", "--output-format", "stream-json", "--debug", "--verbose",
+      ...(result.hostModel ? ["--model", result.hostModel] : []), ...(result.hostEffort ? ["--effort", result.hostEffort] : []), prompt],
       source, { ...env, ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, ...(routedCodex ? { CODEX_API_KEY: process.env.CODEX_API_KEY } : {}) }, directory, result);
     if (!dryRun && result.failureStage !== "unsettled") {
       const root = fixtureRunRoot(directory);
@@ -295,7 +298,10 @@ if (isEntryPoint(import.meta.url)) {
         runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT, sourceCommit: process.env.GITHUB_SHA,
         directory: fs.mkdtempSync(path.join(dir, "kpi-fixture-")),
         toolkit: path.join(path.dirname(plugin), "toolkit"), toolkitRef: process.env.KPI_TOOLKIT_REF,
-        setupOK: process.env.KPI_SETUP_OK === "true", dryRun: process.env.KPI_DRY_RUN === "true" });
+        setupOK: process.env.KPI_SETUP_OK === "true", dryRun: process.env.KPI_DRY_RUN === "true",
+        // "default" and an empty value keep the CLI default.
+        hostModel: [undefined, "", "default"].includes(process.env.KPI_HOST_MODEL) ? null : process.env.KPI_HOST_MODEL,
+        hostEffort: [undefined, "", "default"].includes(process.env.KPI_HOST_EFFORT) ? null : process.env.KPI_HOST_EFFORT });
       if (!success) process.exitCode = 1;
     } else throw new Error("invalid command");
   } catch { console.error("KPI measurement failed."); process.exitCode = 1; }

@@ -24,6 +24,18 @@ on:
         required: true
         default: cadence
         options: [cadence, all, claude, codex, split]
+      host_model:
+        description: Orchestrator model of the outer claude -p session (default keeps the CLI default)
+        type: choice
+        required: false
+        default: default
+        options: [default, opus, sonnet]
+      host_effort:
+        description: Orchestrator effort of the outer claude -p session (default keeps the CLI default)
+        type: choice
+        required: false
+        default: default
+        options: [default, low, medium, high, xhigh, max]
       dry_run:
         description: Dry run (setup and credential checks only, no model launch, no history)
         type: boolean
@@ -111,6 +123,8 @@ jobs:
         env:
           KPI_SETUP_OK: ${{ job.status == 'success' }}
           KPI_DRY_RUN: ${{ inputs.dry_run == true }}
+          KPI_HOST_MODEL: ${{ inputs.host_model }}
+          KPI_HOST_EFFORT: ${{ inputs.host_effort }}
           KPI_TOOLKIT_REF: ${{ matrix.chain == '10x' && steps.toolkit.outputs.commit || '' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CODEX_API_KEY: ${{ matrix.providerMode != 'claude' && secrets.OPENAI_API_KEY || '' }}
