@@ -72,18 +72,18 @@ function prepareToolkit(chain, routedCodex, source, env, toolkit, toolkitRef) {
   if (!/^[0-9a-f]{40}$/.test(toolkitRef) || command("git", ["rev-parse", "HEAD"], toolkit, env).trim() !== toolkitRef) {
     throw new Error("invalid toolkit pin");
   }
-  for (const name of skills) {
-    const sourceSkill = path.join(toolkit, "skills", name);
+  // The toolkit ships a Claude variant under .claude/skills and an agent-neutral one under .ai/skills.
+  const variants = [[".claude/skills", ".claude/skills"], ...(routedCodex ? [[".ai/skills", ".agents/skills"]] : [])];
+  for (const name of skills) for (const [from, dest] of variants) {
+    const sourceSkill = path.join(toolkit, from, name);
     if (fs.realpathSync(sourceSkill) !== sourceSkill || !fs.lstatSync(path.join(sourceSkill, "SKILL.md")).isFile()) {
       throw new Error("invalid private skill");
     }
-    for (const dest of [".claude/skills", ...(routedCodex ? [".agents/skills"] : [])]) {
-      fs.cpSync(sourceSkill, path.join(env.HOME, dest, name), { recursive: true, filter: file => {
-        const stat = fs.lstatSync(file);
-        if (!(stat.isFile() || stat.isDirectory())) throw new Error("invalid toolkit entry");
-        return true;
-      } });
-    }
+    fs.cpSync(sourceSkill, path.join(env.HOME, dest, name), { recursive: true, filter: file => {
+      const stat = fs.lstatSync(file);
+      if (!(stat.isFile() || stat.isDirectory())) throw new Error("invalid toolkit entry");
+      return true;
+    } });
   }
   return toolkitRef;
 }
