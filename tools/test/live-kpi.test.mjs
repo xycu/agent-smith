@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { buildRecord, recordBytes, recordPath, routerEvidenceReady, sessionNotes, summaryMarkdown, validateRecord } from "../live-kpi.mjs";
+import { buildRecord, recordBytes, recordDetails, recordPath, routerEvidenceReady, sessionNotes, summaryMarkdown, validateRecord } from "../live-kpi.mjs";
 import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
 
 const privateText = "SECRET-private-toolkit-content";
@@ -198,5 +198,11 @@ test("the job summary names denied tools and asked headers but never their input
   const table = summaryMarkdown("t", [{ chain: "10x", providerMode: "claude", record }], notes);
   assert.match(table, /\| 2 \| 4 \|\n\nDenied tools: `Bash` ×2, `Write` ×1, `other` ×1\n\nAsked questions: `Scope` ×2, `Tests` ×1, `other` ×1\n/);
   assert.doesNotMatch(table, /SECRET/);
+  assert.match(table, / \| \$1\.0000 \| /);
+  const details = recordDetails(record);
+  assert.match(details, /^#### Run\n\n- Versions: /m);
+  assert.match(details, /- Costs: Claude session \$1\.0000, /);
+  assert.match(details, /- Interactions: [a-z-]+, asks 2, denials 4\n/);
+  assert.doesNotMatch(details, /SECRET/);
   assert.doesNotMatch(summaryMarkdown("t", []), /Denied tools|Asked questions/);
 });

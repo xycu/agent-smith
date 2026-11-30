@@ -181,6 +181,26 @@ On a fresh GitHub-hosted runner the fixture must pass `node --test` before launc
 
 Each configuration uploads one validated `record.json`. Inspect its router outcome, acceptance result, step walls and token coverage together. A partial token subtotal covers only the reported steps. Claude's result-event cost covers its host session. Separately billed Codex step processes and routing-rate estimates have their own scopes. A separate hosted job appends the artifact bytes to `runs/<run-id>/<attempt>/<chain>-<provider-mode>.json` on `kpi-history`. Failed configurations can still supply records. The publisher flags gaps from loss or cancellation and preserves successfully uploaded artifacts when history publication fails. [Hosted KPI decision](docs/ADR/ADR-025-hosted-live-kpi-runs.md)
 
+Each measurement job summary also lists every step with its provider, model, effort, wall time, tokens and token source, and the run's versions, evidence, router outcome, token coverage, costs, retries and interactions.
+
+The repository is public, so raw evidence leaves the runner only encrypted. To keep it, create an RSA keypair once on your own machine and keep the private key there:
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out kpi-diagnostics.pem
+```
+
+```bash
+openssl pkey -in kpi-diagnostics.pem -pubout -out kpi-diagnostics.pub.pem
+```
+
+Paste the content of `kpi-diagnostics.pub.pem` into the repository variable `KPI_DIAGNOSTICS_PUBLIC_KEY` (Variables tab; a public key is not a secret). Each measurement then uploads `kpi-diag-<run>-<attempt>-<chain>-<mode>` for 14 days. It holds the command trace with caught errors, the host stream and stderr from a `--debug` launch, the Claude and Codex session transcripts and debug logs, the router run folder, and the fixture's Git log, status and diff. API key values are replaced before encryption. Download the artifact, unzip it and decrypt it into a new folder:
+
+```bash
+node tools/live-kpi-diagnostics.mjs decrypt diagnostics.json kpi-diagnostics.pem kpi-diag-out
+```
+
+Without the variable, or with a key under 3072 bits, the job summary says so and the measurement runs as before.
+
 ## 📚 More
 
 - [`docs/REFERENCE.md`](docs/REFERENCE.md): every rule, threshold and edge case.
