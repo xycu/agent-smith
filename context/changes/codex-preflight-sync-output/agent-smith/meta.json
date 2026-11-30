@@ -51,5 +51,17 @@
   "rigor": {
     "level": "thorough",
     "by": "hot paths skills/10x-pipeline/scripts/run-codex.mjs, skills/10x-pipeline/test/codex-helpers.mjs, skills/10x-pipeline/test/codex-runner.test.mjs"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "impl review APPROVED",
+    "manualPending": [
+      "2.5 A live codex/split run on the GitHub-hosted runner either passes preflight or names the real cause of any remaining refusal in its \"Codex output:\" text",
+      "3.6 After the branch is merged, a live Live KPI codex and split dispatch passes preflight on the hosted runner, or its refusal names the real cause"
+    ],
+    "manualNotProved": [
+      "2.5 A live codex/split run on the GitHub-hosted runner either passes preflight or names the real cause of any remaining refusal in its \"Codex output:\" text — not proved: needs a live codex/split run on the GitHub-hosted runner; an unattended step may not push, dispatch or post to external services, and no local test or command can show what the hosted runner prints",
+      "3.6 After the branch is merged, a live Live KPI codex and split dispatch passes preflight on the hosted runner, or its refusal names the real cause — not proved: needs the branch merged and a live Live KPI codex and split dispatch on the hosted runner; an external service, not runnable here"
+    ]
   }
 }
