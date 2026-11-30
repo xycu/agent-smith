@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "chain": "10x",
+  "providerMode": "codex",
+  "host": "claude",
+  "hostModel": "sonnet",
+  "hostEffort": "medium",
+  "requestedRigor": "lean",
+  "sourceCommit": "9851ef2ce5873d7b0fda8d1a1369bf8106edced7",
+  "runId": "46443955589",
+  "runAttempt": "1",
+  "versions": {
+    "claude": "2.1.311",
+    "codex": "0.172.0",
+    "openspec": null
+  },
+  "toolkitRevisionSha256": "41b81ba707b9a0bc052b665843b971f033810090493f04cc8b8b056c1561f96c",
+  "hostElapsedMs": 61494,
+  "exitCode": 0,
+  "failureStage": "acceptance",
+  "acceptance": "fail",
+  "evidence": {
+    "meta": "ok",
+    "log": "ok",
+    "status": "ok",
+    "stream": "ok"
+  },
+  "router": {
+    "action": null,
+    "haltReason": null,
+    "ownerHalt": null
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "plan",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "pending",
+      "wallMs": null,
+      "tokens": null,
+      "tokenScope": "legacy",
+      "routingUsd": null
+    }
+  ],
+  "tokens": {
+    "total": null,
+    "measuredSteps": 0,
+    "executedSteps": 1,
+    "coverage": {
+      "verified": 0,
+      "transcript": 0,
+      "unavailable": 0,
+      "legacy": 0,
+      "missing": 1
+    }
+  },
+  "retries": {
+    "neutralReruns": 1,
+    "failureRetries": 0,
+    "requestedFailureBumps": 0,
+    "executionRetryDispatches": 0,
+    "rollbacks": 0,
+    "skipped": 0
+  },
+  "costs": {
+    "claudeSessionUsd": 0.2297315,
+    "allProvidersActualUsd": null,
+    "routingEstimateUsd": null,
+    "pricedSteps": null,
+    "stepsWithFigures": null
+  },
+  "session": {
+    "durationMs": 60902,
+    "turns": 14,
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "tokens": 526636,
+        "usd": 0.2297315
+      }
+    ]
+  },
+  "interactions": {
+    "scope": "claude-stream",
+    "childVisibility": "partial",
+    "completeness": "outer-session",
+    "asks": 0,
+    "permissionDenials": 0
+  }
+}
