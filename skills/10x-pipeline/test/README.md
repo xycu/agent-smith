@@ -138,5 +138,5 @@ CI calls `tools/test-shards.mjs <index>/<total>` to select files by longest-firs
 | `workflow-pins.test.mjs` | `tools/workflow-pins.mjs` and its run on this repository: every remote action is pinned to a 40-hex SHA with a version comment, so a tag reference fails the suite. To bump an action, replace the SHA and the version comment together |
 | `live-kpi-fixture.test.mjs` | Chain-specific slug fixtures, baseline and independent acceptance, real worktree setup and filesystem-only terminal publication |
 | `live-kpi.test.mjs` | KPI extraction and validation, evidence coverage, retry and interaction counts, bounded public output |
-| `live-kpi-workflow.test.mjs` | Schedules, dispatch filters, dry run, matrix and job permissions, fake host launch, credential scope, fixture acceptance and failure artifacts |
-| `live-kpi-history.test.mjs` | Independent Git history, exact artifact bytes, dispatch-filtered expectations, collisions, missing or rejected artifacts and concurrent append retry |
+| `live-kpi-workflow.test.mjs` | Schedules, dispatch filters, dry run, matrix and job permissions, fake host launch, credential scope, fixture acceptance, failure artifacts and the job summary row |
+| `live-kpi-history.test.mjs` | Independent Git history, exact artifact bytes, dispatch-filtered expectations, collisions, missing or rejected artifacts, the run summary table and concurrent append retry |

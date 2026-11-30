@@ -3,7 +3,7 @@ import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { configsFor } from "./live-kpi-run.mjs";
-import { recordBytes, recordPath, validateRecord } from "./live-kpi.mjs";
+import { recordBytes, recordPath, summaryMarkdown, validateRecord } from "./live-kpi.mjs";
 import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
 import { removeTree } from "../skills/10x-pipeline/scripts/remove-tree.mjs";
 
@@ -26,6 +26,16 @@ function artifactBytes(folder, expected) {
     if (record.sourceCommit !== expected.sourceCommit || !data.equals(Buffer.from(recordBytes(record)))) throw new Error("invalid artifact encoding");
     return data;
   } finally { fs.closeSync(fd); }
+}
+
+// The run table lists every selected configuration; an artifact that fails validation shows as missing or rejected.
+export function runSummary({ artifacts, cadence, chain, providerMode, runId, runAttempt, sourceCommit }) {
+  return summaryMarkdown(`Live KPI run ${runId} attempt ${runAttempt} (${cadence})`, configsFor(cadence, chain, providerMode).map(c => {
+    const identity = { chain: c.chain, providerMode: c.providerMode, runId, runAttempt, sourceCommit };
+    let record = null;
+    try { record = JSON.parse(artifactBytes(path.join(artifacts, `kpi-${runId}-${runAttempt}-${c.chain}-${c.providerMode}`), identity).toString("utf8")); } catch {}
+    return { ...c, record };
+  }));
 }
 
 // A dedicated bare Git directory and index append only fixed data paths. No artifact or history file is executed.
@@ -106,11 +116,13 @@ export function publishHistory({ artifacts, cadence, chain, providerMode, runId,
 
 if (isEntryPoint(import.meta.url)) {
   try {
-    const errors = publishHistory({
-      artifacts: process.argv[2], cadence: process.argv[3], chain: process.argv[4], providerMode: process.argv[5], runId: process.env.GITHUB_RUN_ID,
-      runAttempt: process.env.GITHUB_RUN_ATTEMPT, remote: `https://github.com/${process.env.GITHUB_REPOSITORY}.git`,
-      sourceCommit: process.env.GITHUB_SHA, token: process.env.KPI_HISTORY_TOKEN,
-    });
+    const run = { artifacts: process.argv[2], cadence: process.argv[3], chain: process.argv[4], providerMode: process.argv[5],
+      runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT, sourceCommit: process.env.GITHUB_SHA };
+    // The summary is written first, so a failed push still leaves the run table.
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, runSummary(run)); } catch { console.error("KPI run summary failed."); }
+    }
+    const errors = publishHistory({ ...run, remote: `https://github.com/${process.env.GITHUB_REPOSITORY}.git`, token: process.env.KPI_HISTORY_TOKEN });
     if (errors.length) {
       console.error("Missing or rejected configurations:", errors.join(", "));
       process.exitCode = 1;
