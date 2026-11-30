@@ -28,4 +28,8 @@ The outer `claude -p` session that runs the pipeline loop is the largest cost of
 
 Records move to `schemaVersion: 2`. They name the orchestrator as `hostModel` and `hostEffort` (`null` for the CLI default), and `session.models` lists each Claude model of the session with its tokens and cost, taken from the CLI's final result event. Model names keep a bounded `claude-…` format; other entries are dropped. Both job summaries show the orchestrator, and history rows of different orchestrators stay comparable by these fields. The history job validates only the records of its own run, so earlier version 1 records stay as they are.
 
+## Amendment 3 — Sonnet/medium orchestrator by default
+
+Three paid 10x/claude runs on 2026-11-30, all with router `done` and acceptance `pass`, compared the orchestrator. The CLI default (Opus) cost $2.02 (run 46383332065). Sonnet at medium effort cost $1.01 (run 46432868791) and finished in fewer turns. Sonnet at low effort cost $1.39 (run 46433878665): it took more turns and added two `manual-verify` steps. Schedules and a dispatch without changed inputs now run the orchestrator on Sonnet at medium effort. A dispatch can still choose another model, effort or `default`. One run per setup is a small sample. Records name the orchestrator, so history shows any change in pass rate.
+
 [Workflow](../../.github/workflows/live-kpi.yml) · [Owner setup](../../README.md#scheduled-live-kpi-runs) · [CI runner boundary](ADR-020-ci-on-self-hosted-truenas-runners.md)
