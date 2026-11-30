@@ -24,6 +24,11 @@ on:
         required: true
         default: cadence
         options: [cadence, all, claude, codex, split]
+      dry_run:
+        description: Dry run (setup and credential checks only, no model launch, no history)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -105,6 +110,7 @@ jobs:
         continue-on-error: true
         env:
           KPI_SETUP_OK: ${{ job.status == 'success' }}
+          KPI_DRY_RUN: ${{ inputs.dry_run == true }}
           KPI_TOOLKIT_REF: ${{ matrix.chain == '10x' && steps.toolkit.outputs.commit || '' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CODEX_API_KEY: ${{ matrix.providerMode != 'claude' && secrets.OPENAI_API_KEY || '' }}
@@ -122,7 +128,7 @@ jobs:
 
   history:
     needs: [select, measure]
-    if: ${{ !cancelled() && vars.KPI_RUNS_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.select.result == 'success' }}
+    if: ${{ !cancelled() && vars.KPI_RUNS_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.select.result == 'success' && inputs.dry_run != true }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

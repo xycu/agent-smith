@@ -12,7 +12,7 @@ const MODES = ["claude", "codex", "split"];
 const SCOPES = ["verified", "transcript", "legacy", "unavailable"];
 const SOURCES = ["ok", "missing", "malformed", "mismatch", "unsafe", "limit", "truncated"];
 const HALTS = ["owner", "budget", "retry-limit", "neutral-limit", "review", "unclassified"];
-const FAILURES = ["setup", "launch", "timeout", "unsettled", "status", "acceptance", "host"];
+const FAILURES = ["setup", "launch", "timeout", "unsettled", "status", "acceptance", "host", "dry-run"];
 const STEPS = { "10x": Object.keys(policy.steps), openspec: Object.keys(openspec.steps) };
 const MODELS = { claude: policy.ladder.map(r => r.model), openai: codex.ladder.map(r => r.model) };
 const EFFORTS = [...new Set([...policy.ladder, ...codex.ladder].map(r => r.effort))];

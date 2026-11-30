@@ -25,6 +25,7 @@ test("only the default branch with explicit enablement can run both exact schedu
   }
   assert.match(on, /chain:\n[\s\S]*?default: both\n\s+options: \[both, 10x, openspec\]/);
   assert.match(on, /provider_mode:\n[\s\S]*?default: cadence\n\s+options: \[cadence, all, claude, codex, split\]/);
+  assert.match(on, /dry_run:\n[\s\S]*?type: boolean\n\s+required: false\n\s+default: false\n/);
   const ids = (...args) => configsFor(...args).map(c => c.chain + "-" + c.providerMode);
   assert.deepEqual(ids("weekly", "both", "cadence"), [expected[0], expected[3]]);
   assert.deepEqual(ids("weekly", "10x", "all"), expected.slice(0, 3));
@@ -56,6 +57,9 @@ test("only the default branch with explicit enablement can run both exact schedu
   assert.match(workflow, /\npermissions:\n  contents: read/);
   assert.doesNotMatch(select + model, /contents: write/);
   assert.match(history, /needs: \[select, measure\][\s\S]*!cancelled\(\)[\s\S]*contents: write/);
+  // A dry run uploads its record for inspection but never appends to kpi-history.
+  assert.ok(history.match(/^    if: (.*)$/m)[1].endsWith("&& inputs.dry_run != true }}"));
+  assert.match(model, /KPI_DRY_RUN: \$\{\{ inputs.dry_run == true \}\}/);
   assert.doesNotMatch(history, /secrets\.|needs.measure.result == 'success'/);
   const steps = model.split(/^      - /m).slice(1);
   for (const step of steps) {
@@ -88,6 +92,7 @@ function fakeClaude() {
     console.log("2.1.311 (Claude Code)");
     return;
   }
+  assert.equal(fs.existsSync(path.join(__dirname, "dry-run")), false, "a dry run launched the host");
   const args = process.argv.slice(2);
   assert.equal(args[0], "-p");
   const plugin = args[args.indexOf("--plugin-dir") + 1];
@@ -177,6 +182,21 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
       assert.ok(record.hostElapsedMs >= 0);
       assert.equal(bytes.includes(toolkitRef), false);
       assert.doesNotMatch(bytes, /private-marker|fake-codex|fake-claude|sentinel/);
+    }
+    // A dry run passes setup and the credential check, then stops before the launch; missing keys still fail it.
+    fs.writeFileSync(path.join(bin, "dry-run"), "");
+    for (const [index, [key, expectPass]] of [["fake-claude", true], ["", false]].entries()) {
+      process.env.ANTHROPIC_API_KEY = key;
+      const directory = fs.mkdtempSync(path.join(base, "scratch-"));
+      const output = path.join(fs.mkdtempSync(path.join(base, "artifact-")), "record.json");
+      const config = { chain: "10x", providerMode: "split", runId: "2", runAttempt: String(index + 1), sourceCommit: "b".repeat(40),
+        directory, output, toolkit, toolkitRef, setupOK: true, dryRun: true };
+      assert.equal(await measure(config), expectPass);
+      const record = validateRecord(JSON.parse(fs.readFileSync(output, "utf8")), config);
+      assert.equal(record.failureStage, expectPass ? "dry-run" : "launch");
+      assert.equal(record.hostElapsedMs, null);
+      assert.equal(record.router.action, null);
+      assert.equal(record.versions.codex, "0.172.0");
     }
   } finally {
     for (const [key, value] of Object.entries(old)) if (value === undefined) delete process.env[key]; else process.env[key] = value;

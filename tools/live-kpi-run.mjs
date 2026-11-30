@@ -156,7 +156,7 @@ async function launch(args, cwd, env, scratch, result) {
   }
 }
 
-export async function measure({ chain, providerMode, runId, runAttempt, sourceCommit, directory, output, toolkit, toolkitRef, setupOK }) {
+export async function measure({ chain, providerMode, runId, runAttempt, sourceCommit, directory, output, toolkit, toolkitRef, setupOK, dryRun = false }) {
   if (!configs.some(c => c.chain === chain && c.providerMode === providerMode)) throw new Error("invalid configuration");
   const result = { chain, providerMode, runId, runAttempt, sourceCommit, versions: { claude: null, codex: null, openspec: null },
     toolkitCommit: null, runRoot: null, streamFile: null, status: null, hostElapsedMs: null, exitCode: null,
@@ -182,9 +182,11 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
     if (!process.env.ANTHROPIC_API_KEY || (routedCodex && !process.env.CODEX_API_KEY)) throw new Error("missing model credentials");
     const prompt = `/agent-smith:${chain}-pipeline ${fixtureId} "Collapse repeated dashes in slugify and keep baseline tests green" --rigor lean --provider-mode ${providerMode} --archive false --pr-comment false` +
       (chain === "10x" ? " --chrome false" : "");
-    await launch(["-p", "--plugin-dir", plugin, "--permission-mode", "auto", "--output-format", "stream-json", "--verbose", prompt],
+    // A dry run proves setup and credentials, then stops before the billed model launch.
+    if (dryRun) result.failureStage = "dry-run";
+    else await launch(["-p", "--plugin-dir", plugin, "--permission-mode", "auto", "--output-format", "stream-json", "--verbose", prompt],
       source, { ...env, ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, ...(routedCodex ? { CODEX_API_KEY: process.env.CODEX_API_KEY } : {}) }, directory, result);
-    if (result.failureStage !== "unsettled") {
+    if (!dryRun && result.failureStage !== "unsettled") {
       const root = fixtureRunRoot(directory);
       const dir = liveRunDirectory(root, fixtureId, chain);
       if (fs.lstatSync(runLockPath(dir), { throwIfNoEntry: false }) || fs.lstatSync(runLockPath(dir) + ".takeover", { throwIfNoEntry: false })) {
@@ -213,6 +215,7 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
   const target = output ?? path.join(fs.mkdtempSync(path.join(fs.realpathSync(process.env.RUNNER_TEMP), "kpi-artifact-")), "record.json");
   fs.writeFileSync(target, recordBytes(record), { flag: "wx", mode: 0o600 });
   if (!output) fs.appendFileSync(process.env.GITHUB_OUTPUT, `record=${target}\n`);
+  if (dryRun) return result.failureStage === "dry-run";
   return result.failureStage === null && record.router.action === "done" && result.acceptance === "pass" &&
     record.evidence.meta === "ok" && record.evidence.log === "ok" && record.evidence.status === "ok";
 }
@@ -232,7 +235,7 @@ if (isEntryPoint(import.meta.url)) {
         runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT, sourceCommit: process.env.GITHUB_SHA,
         directory: fs.mkdtempSync(path.join(dir, "kpi-fixture-")),
         toolkit: path.join(path.dirname(plugin), "toolkit"), toolkitRef: process.env.KPI_TOOLKIT_REF,
-        setupOK: process.env.KPI_SETUP_OK === "true" });
+        setupOK: process.env.KPI_SETUP_OK === "true", dryRun: process.env.KPI_DRY_RUN === "true" });
       if (!success) process.exitCode = 1;
     } else throw new Error("invalid command");
   } catch { console.error("KPI measurement failed."); process.exitCode = 1; }
