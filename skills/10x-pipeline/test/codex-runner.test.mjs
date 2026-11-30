@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import {
   cleanupAll, run, writeOverride, writeResult, readLogEntries, writeLog, writeMetaFile, entry,
-  planText, gitInit, commitFiles, git,
+  planText, gitInit, commitFiles, git, gitEnv,
 } from "./helpers.mjs";
 import { writePlan, writeReview } from "./ahead.mjs";
 import { codexChildEnv } from "../scripts/run-codex.mjs";
@@ -920,6 +920,38 @@ test("the grant holds exactly gitdir, objects, refs and logs, drops logs when ab
 
   const control = grantFixture("policy-profile", { mainName: "main\x01repo" });
   assertNoGrant(control, execute(control));
+});
+
+test("the permission probe writes only the granted dirs and passes with a read-only common root", { skip: process.getuid?.() === 0 || process.platform === "win32" }, () => {
+  const w = grantFixture("policy-profile");
+  const common = commonDir(w);
+  const probe = path.join(w.project.base, "permission-probe.mjs");
+  fs.writeFileSync(probe, PERMISSION_PROBE);
+  const runProbe = () => spawnSync(process.execPath, [probe, w.project.root, fs.mkdtempSync(path.join(w.project.base, "probe-"))],
+    { cwd: w.project.root, env: gitEnv(w.project), encoding: "utf8", timeout: 30000 });
+  const modes = new Map([common, ...["objects", "logs"].map(name => path.join(common, name))].map(dir => [dir, fs.statSync(dir).mode & 0o7777]));
+  const readOnly = dir => fs.chmodSync(dir, modes.get(dir) & ~0o222);
+  const restore = dir => { if (fs.existsSync(dir)) fs.chmodSync(dir, modes.get(dir)); };
+  try {
+    readOnly(common);
+    const ok = runProbe();
+    assert.equal(ok.status, 0, ok.stderr);
+    const proof = JSON.parse(ok.stdout);
+    assert.match(proof.commit, /^[0-9a-f]{40,}$/);
+    assert.equal(proof.commonDir, common);
+    // With the root still read-only, each granted dir is still proved.
+    for (const name of ["objects", "logs"]) {
+      const dir = path.join(common, name);
+      readOnly(dir);
+      try { assert.notEqual(runProbe().status, 0, `${name} is still proved`); } finally { restore(dir); }
+    }
+    // Removing logs needs a writable root; an absent logs is skipped.
+    restore(common);
+    removeTree(path.join(common, "logs"));
+    readOnly(common);
+    const noLogs = runProbe();
+    assert.equal(noLogs.status, 0, noLogs.stderr);
+  } finally { for (const dir of modes.keys()) restore(dir); }
 });
 
 test("a legacy pending entry and action without permissions still match and resolve the name from config", () => {

@@ -213,10 +213,10 @@ None. No policy key, envelope field or on-disk format changes. `preflight.grant`
 
 #### Automated
 
-- [ ] 1.1 Probe regression test passes: `node --test --test-name-pattern="permission probe" skills/10x-pipeline/test/codex-runner.test.mjs`
-- [ ] 1.2 Covering test file passes: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
-- [ ] 1.3 The probe source no longer lists the bare common root: `grep -n "const dirs" skills/10x-pipeline/scripts/permission-probe.mjs` shows no standalone `common,` entry
-- [ ] 1.4 Recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs`
+- [x] 1.1 Probe regression test passes: `node --test --test-name-pattern="permission probe" skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 1.2 Covering test file passes: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 1.3 The probe source no longer lists the bare common root: `grep -n "const dirs" skills/10x-pipeline/scripts/permission-probe.mjs` shows no standalone `common,` entry
+- [x] 1.4 Recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs`
 
 ### Phase 2: OpenSpec CLI proof avoids pipe stdio
 
