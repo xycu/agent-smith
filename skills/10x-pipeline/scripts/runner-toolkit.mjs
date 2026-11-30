@@ -1,17 +1,23 @@
-// This probe runs inside the selected Codex sandbox, with the execution's cwd, config and PATH.
+// Two toolkit checks that run in different places. proveOpenspecCli runs inside the sandboxed permission probe, so it
+// proves the CLI on the sandbox's PATH. proveCodexSkill runs on the host before that probe, with exec's profile, cwd and
+// env: a nested app-server cannot start inside the Linux sandbox (read-only CODEX_HOME, no nested user namespace).
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, execFileSync } from "node:child_process";
 
-export async function proveCodexToolkit({ skill, openspec, profile }) {
-  if (openspec && execFileSync("openspec", ["--version"], { timeout: 5000, encoding: "utf8" }).trim() !== "2.0.0") {
+export function proveOpenspecCli() {
+  if (execFileSync("openspec", ["--version"], { timeout: 5000, encoding: "utf8" }).trim() !== "2.0.0") {
     throw new Error("OpenSpec 2.0.0 is required in the execution environment.");
   }
-  if (!skill) return;
-  const root = fs.realpathSync(process.cwd());
+}
+
+export async function proveCodexSkill({ skill, profile, cwd, env }) {
+  const root = fs.realpathSync(cwd);
   const config = profile ? ["-c", `profile=${JSON.stringify(profile)}`] : [];
-  const child = spawn("codex", [...config, "app-server", "--stdio"], { stdio: ["pipe", "pipe", "ignore"] });
+  const child = spawn("codex", [...config, "app-server", "--stdio"], { cwd, env, stdio: ["pipe", "pipe", "ignore"] });
   const closed = new Promise((resolve, reject) => { child.once("error", reject); child.once("close", resolve); });
+  // Awaited in finally; an early spawn error (no codex on PATH) must not crash the host runner as an unhandled rejection.
+  closed.catch(() => {});
   const timeout = setTimeout(() => child.kill("SIGKILL"), 10000);
   child.stdin.on("error", () => {});
   const send = (message) => child.stdin.write(JSON.stringify(message) + "\n");
@@ -44,7 +50,6 @@ export async function proveCodexToolkit({ skill, openspec, profile }) {
   } finally {
     child.stdin.end();
     child.kill();
-    await closed;
-    clearTimeout(timeout);
+    try { await closed; } finally { clearTimeout(timeout); }
   }
 }

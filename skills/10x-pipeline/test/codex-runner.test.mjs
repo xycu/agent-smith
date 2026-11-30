@@ -14,7 +14,7 @@ import { codexChildEnv } from "../scripts/run-codex.mjs";
 import { PERMISSION_PROBE } from "../scripts/permission-probe.mjs";
 import { removeTree } from "../scripts/remove-tree.mjs";
 import { writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { codexFixture, execute, calls, metadataCalls, setMode, startRunner, waitForFile, runnerLeftovers } from "./codex-helpers.mjs";
+import { codexFixture, execute, calls, metadataCalls, discoveryCalls, setMode, startRunner, waitForFile, runnerLeftovers } from "./codex-helpers.mjs";
 
 after(cleanupAll);
 const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
@@ -692,7 +692,7 @@ test("Codex rechecks policy, skill, template and advisor after preflight", () =>
   }
 });
 
-test("Codex discovers the retained executor skill and required OpenSpec CLI inside its sandbox before exec", () => {
+test("Codex discovers the retained executor skill on the host and the required OpenSpec CLI inside its sandbox before exec", () => {
   for (const chain of ["10x", "openspec"]) {
     const w = codexFixture(chain);
     const required = chain === "10x" ? "10x-e2e" : "openspec-propose";
@@ -705,20 +705,21 @@ test("Codex discovers the retained executor skill and required OpenSpec CLI insi
     }
     gitInit(w.project);
     commitFiles(w.project, ["README.md"]);
-    fs.writeFileSync(path.join(w.fixture, "SKILL.md"), "# Fixture skill");
     const cli = path.join(w.fixture, "bin/openspec");
     fs.writeFileSync(cli, "#!/bin/sh\necho 2.0.0\n", { mode: 0o755 });
     setMode(w, { checkToolkit: true, discoveredSkill: "wrong" });
     const missing = execute(w, action);
     assert.equal(missing.json.launched, false);
     assert.match(missing.json.reason, new RegExp(required));
-    // The probe's own reason reaches the refusal through synchronous stderr.
+    // Host discovery refuses with its own reason and starts neither the sandbox nor a model.
     assert.match(missing.json.reason, new RegExp(`Codex output: .*Codex cannot discover required skill ${required}`));
+    assert.deepEqual(calls(w.fixture), []);
+    assert.deepEqual(runnerLeftovers(w), []);
     if (chain === "10x") {
       setMode(w, { oversizedDiscovery: true });
       const module = new URL("../scripts/runner-toolkit.mjs", import.meta.url);
       const probe = spawnSync(process.execPath, ["--input-type=module", "-e",
-        `import { proveCodexToolkit } from ${JSON.stringify(module.href)}; await proveCodexToolkit({ skill: "10x-e2e" });`],
+        `import { proveCodexSkill } from ${JSON.stringify(module.href)}; await proveCodexSkill({ skill: "10x-e2e", cwd: process.cwd(), env: process.env });`],
       { cwd: w.project.root, env: w.env, encoding: "utf8", timeout: 10000 });
       assert.equal(probe.status, 1, probe.error?.message);
       assert.match(probe.stderr, /discovery exceeded its output limit/);
@@ -726,12 +727,19 @@ test("Codex discovers the retained executor skill and required OpenSpec CLI insi
     setMode(w, { checkToolkit: true, discoveredSkill: required });
     if (chain === "openspec") {
       fs.writeFileSync(cli, "#!/bin/sh\necho 1.0.0\n");
-      assert.equal(execute(w, action).json.launched, false);
+      const old = execute(w, action);
+      assert.equal(old.json.launched, false);
+      assert.match(old.json.reason, /Codex cannot verify OpenSpec CLI 2\.0\.0 for .* inside its sandbox/);
+      assert.match(old.json.reason, /Codex output: .*OpenSpec 2\.0\.0 is required/);
       fs.writeFileSync(cli, "#!/bin/sh\necho 2.0.0\n");
     }
+    const before = discoveryCalls(w.fixture).length;
     const ok = execute(w, action);
     assert.equal(ok.json.completed, true, ok.json.reason);
     assert.equal(calls(w.fixture).filter(c => c.args[0] === "exec").length, 1);
+    const discovered = discoveryCalls(w.fixture).slice(before);
+    assert.ok(discovered.some(c => c.method === "skills/list" && c.cwd === w.project.root), "discovery ran on the host in the run root");
+    assert.ok(calls(w.fixture).filter(c => c.args[0] === "sandbox").at(-1).discoveries > before, "discovery ran before the sandbox");
   }
 });
 
@@ -763,7 +771,7 @@ test("codexChildEnv drops GitHub token variables in any case and keeps the rest"
 });
 
 for (const chain of ["10x", "openspec"]) {
-  test(`${chain}: probe, exec and metadata server start without GitHub tokens`, () => {
+  test(`${chain}: discovery, probe, exec and metadata server start without GitHub tokens`, () => {
     const tokens = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"];
     const w = codexFixture(chain);
     Object.assign(w.env, Object.fromEntries(tokens.map(name => [name, "secret"])), { CODEX_TEST_KEEP: "kept" });
@@ -771,8 +779,10 @@ for (const chain of ["10x", "openspec"]) {
     assert.equal(result.json.completed, true, result.stdout + result.stderr);
     const records = calls(w.fixture);
     assert.deepEqual(records.map(call => call.args[0]), ["sandbox", "exec"]);
+    const discovery = discoveryCalls(w.fixture);
+    assert.ok(discovery.length > 0, "host discovery ran");
     const server = JSON.parse(fs.readFileSync(path.join(w.fixture, "server-env.json"), "utf8"));
-    for (const seen of [...records.map(call => call.env), server]) {
+    for (const seen of [...records.map(call => call.env), server, ...discovery.map(call => call.env)]) {
       for (const name of tokens) assert.equal(Object.hasOwn(seen, name), false, name);
       assert.equal(seen.CODEX_TEST_KEEP, "kept");
     }

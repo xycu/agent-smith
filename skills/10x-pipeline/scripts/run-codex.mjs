@@ -10,6 +10,7 @@ import {
 } from "./state.mjs";
 import { validateAction, readResult } from "./runner-dispatch.mjs";
 import { PERMISSION_PROBE } from "./permission-probe.mjs";
+import { proveCodexSkill } from "./runner-toolkit.mjs";
 import { removeTree } from "./remove-tree.mjs";
 import { collectCodexUsage, CODEX_USAGE_LIMITS } from "./codex-usage.mjs";
 import { codexChildEnv, codexProfileArgs } from "./codex-startup.mjs";
@@ -285,17 +286,27 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
     const required = validateAction(action, id, chain, "openai");
     const { grant, why } = gitdirGrant(action.permissions ?? null);
     const args = configArgs(action, grant);
+    // Skill discovery runs on the host with exec's profile, cwd and env: a nested app-server cannot start inside the
+    // Linux sandbox. It never depended on the filesystem grant, which the sandboxed Git proof below still proves.
+    if (required.skill) {
+      try { await proveCodexSkill({ skill: required.skill, profile: action.profile, cwd: ROOT, env: codexChildEnv() }); }
+      catch (error) {
+        const output = sanitizedTail(Buffer.from(failureReason(error)).subarray(-STDERR_TAIL));
+        refuse(`Codex cannot verify ${required.skill} for ${required.template}. No model launched.` + (output ? ` Codex output: ${output}` : ""));
+      }
+      if (cancelled) refuse(`Execution cancelled by ${cancelled} during skill discovery.`);
+    }
     const tempRoot = fs.realpathSync(os.tmpdir());
     temp = fs.mkdtempSync(path.join(tempRoot, "agent-smith-codex-"));
     const probe = path.join(temp, "permission-probe.mjs");
     // Writes are synchronous: on Linux, Codex's seccomp filter drops a sandboxed Node child's async stdout and stderr
     // when they are the socketpair Node's spawn gives it, so the proof and every failure would vanish.
-    fs.writeFileSync(probe, `import { proveCodexToolkit } from ${JSON.stringify(new URL("./runner-toolkit.mjs", import.meta.url).href)};
+    fs.writeFileSync(probe, `import { proveOpenspecCli } from ${JSON.stringify(new URL("./runner-toolkit.mjs", import.meta.url).href)};
 import { writeSync } from "node:fs";
 process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ?? error) + "\\n"); process.exit(1); });
 `
-      + `try { await proveCodexToolkit(${JSON.stringify({ skill: required.skill ?? null, openspec: required.openspec, profile: action.profile })}); } catch (error) { writeSync(2, String(error?.message ?? error) + "\\n"); writeSync(1, JSON.stringify({ toolkitUnavailable: true })); process.exit(1); }
-`
+      + (required.openspec ? `try { proveOpenspecCli(); } catch (error) { writeSync(2, String(error?.message ?? error) + "\\n"); writeSync(1, JSON.stringify({ toolkitUnavailable: true })); process.exit(1); }
+` : "")
       + PERMISSION_PROBE, { mode: 0o600 });
     let proofText = "";
     let stderrTail = Buffer.alloc(0);
@@ -316,7 +327,7 @@ process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ??
     if (preflightExpired) refuse("Codex permission preflight timed out. Resolve pending Git hooks, signing or approvals before retrying. No model launched." + detail());
     if (cancelled) refuse(`Execution cancelled by ${cancelled} during permission preflight.`);
     if (preflight.code !== 0 && proofText.trim() === '{"toolkitUnavailable":true}') {
-      refuse(`Codex cannot verify ${required.skill ?? "the required toolkit"} for ${required.template}${required.openspec ? " and OpenSpec CLI 2.0.0" : ""} inside its sandbox. No model launched.` + detail());
+      refuse(`Codex cannot verify OpenSpec CLI 2.0.0 for ${required.template} inside its sandbox. No model launched.` + detail());
     }
     if (preflight.error || preflight.streamError || preflight.code !== 0) {
       const output = sanitizedTail(Buffer.from(proofText).subarray(-STDERR_TAIL));

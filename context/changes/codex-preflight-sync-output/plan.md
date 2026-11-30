@@ -223,17 +223,17 @@ None. No policy key, run state or action field changes. The refusal text of the 
 
 #### Automated
 
-- [x] 1.1 The stash applies cleanly to the worktree: `git stash show -p stash@{0} | git apply --check`
-- [x] 1.2 Codex runner tests pass, including the synchronous-write guard and the failure-reason test: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 1.1 The stash applies cleanly to the worktree: `git stash show -p stash@{0} | git apply --check` — c901ad8f
+- [x] 1.2 Codex runner tests pass, including the synchronous-write guard and the failure-reason test: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — c901ad8f
 
 ### Phase 2: Host-side skill discovery
 
 #### Automated
 
-- [ ] 2.1 Codex runner tests pass with the host-side ordering, refusal and env assertions: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
-- [ ] 2.2 Process-contention tests that share `codex-helpers.mjs` pass: `node --test skills/10x-pipeline/test/codex-chain.test.mjs skills/10x-pipeline/test/run-lock.test.mjs`
-- [ ] 2.3 No leftover `proveCodexToolkit` reference: `! grep -rn proveCodexToolkit skills tools docs`
-- [ ] 2.4 The recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs`
+- [x] 2.1 Codex runner tests pass with the host-side ordering, refusal and env assertions: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 2.2 Process-contention tests that share `codex-helpers.mjs` pass: `node --test skills/10x-pipeline/test/codex-chain.test.mjs skills/10x-pipeline/test/run-lock.test.mjs`
+- [x] 2.3 No leftover `proveCodexToolkit` reference: `! grep -rn proveCodexToolkit skills tools docs`
+- [x] 2.4 The recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs`
 
 #### Manual
 
