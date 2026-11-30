@@ -114,8 +114,10 @@ function fakeClaude() {
   const root = path.join(source, ".claude/worktrees/agent-smith-" + id);
   const expected = ["10x-goal-implement", "10x-impl-review", "10x-plan", "10x-plan-review"];
   assert.deepEqual(fs.readdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills")).sort(), expected);
+  for (const name of expected) assert.equal(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills", name, "SKILL.md"), "utf8"), "private-marker claude");
   if (mode === "split") {
     assert.deepEqual(fs.readdirSync(path.join(process.env.HOME, ".agents/skills")).sort(), expected);
+    for (const name of expected) assert.equal(fs.readFileSync(path.join(process.env.HOME, ".agents/skills", name, "SKILL.md"), "utf8"), "private-marker ai");
     const config = fs.readFileSync(path.join(process.env.CODEX_HOME, "config.toml"), "utf8");
     for (const cwd of [source, root]) assert.ok(config.includes("[projects." + JSON.stringify(cwd) + ']\ntrust_level = "trusted"'));
     assert.ok(config.includes('approval_policy = "never"') && config.includes('extends = ":workspace"'));
@@ -144,15 +146,16 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
   const bin = path.join(base, "bin");
   const toolkit = path.join(base, "toolkit");
   fs.mkdirSync(bin);
-  for (const name of [...tools, "private-extra"]) {
-    const dir = path.join(toolkit, "skills", name);
+  // The real toolkit layout: a Claude variant and an agent-neutral variant of each skill.
+  for (const variant of ["claude", "ai"]) for (const name of [...tools, "private-extra"]) {
+    const dir = path.join(toolkit, "." + variant, "skills", name);
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, "SKILL.md"), "private-marker");
+    fs.writeFileSync(path.join(dir, "SKILL.md"), "private-marker " + variant);
   }
   const cleanGit = args => execFileSync("git", args, { cwd: toolkit, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
     env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1" } });
   cleanGit(["init", "--initial-branch=main", "--template="]);
-  cleanGit(["add", "--", "skills"]);
+  cleanGit(["add", "--", ".claude", ".ai"]);
   cleanGit(["-c", "user.name=fixture", "-c", "user.email=test@example.invalid", "commit", "-m", "test: seed skills"]);
   const toolkitRef = cleanGit(["rev-parse", "HEAD"]).trim();
   fs.writeFileSync(path.join(bin, "claude"), `#!${process.execPath}\n(${fakeClaude.toString()})();\n`, { mode: 0o755 });
