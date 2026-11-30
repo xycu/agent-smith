@@ -19,11 +19,16 @@ const chainChoices = ["both", "10x", "openspec"];
 const modeChoices = ["cadence", "all", "claude", "codex", "split"];
 
 // The chain and provider-mode filters narrow a dispatched matrix; schedules keep both defaults.
-export function configsFor(cadence, chain = "both", providerMode = "cadence") {
+// Without codexEnabled only the claude mode runs, and asking for an OpenAI-routed mode fails (ADR-025 Amendment 6).
+export function configsFor(cadence, chain = "both", providerMode = "cadence", codexEnabled = true) {
   if (!["weekly", "monthly"].includes(cadence)) throw new Error("invalid cadence");
   if (!chainChoices.includes(chain) || !modeChoices.includes(providerMode)) throw new Error("invalid filter");
+  if (!codexEnabled && ["codex", "split"].includes(providerMode)) {
+    throw new Error("the codex and split modes are parked: set the repository variable KPI_CODEX_ENABLED to true (issue #314)");
+  }
   const mode = providerMode === "cadence" ? (cadence === "weekly" ? "claude" : "all") : providerMode;
-  return configs.filter(c => (chain === "both" || c.chain === chain) && (mode === "all" || c.providerMode === mode));
+  return configs.filter(c => (chain === "both" || c.chain === chain) && (mode === "all" || c.providerMode === mode)
+    && (codexEnabled || c.providerMode === "claude"));
 }
 
 export function selectCadence(event, schedule, dispatch) {
@@ -218,8 +223,11 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
     result.toolkitCommit = prepareToolkit(chain, routedCodex, source, env, toolkit, toolkitRef);
     if (routedCodex) {
       configureCodex(source, env);
-      // The same native sandbox as run-codex's permission preflight, with no model: a dry run proves it starts on this runner.
-      command("codex", ["sandbox", "--", process.execPath, "-e", "process.stdout.write('sandbox ok')"], source, env);
+      // The same native sandbox as run-codex's permission preflight, with no model: a dry run proves it runs a Node command
+      // and returns its output. The write is synchronous, as in that preflight (ADR-025 Amendment 5).
+      if (command("codex", ["sandbox", "--", process.execPath, "-e", "require('fs').writeSync(1, 'sandbox ok')"], source, env) !== "sandbox ok") {
+        throw new Error("codex sandbox returned no command output");
+      }
     }
     seedFixture(directory);
     command(process.execPath, ["--test"], source, env);
@@ -292,7 +300,7 @@ if (isEntryPoint(import.meta.url)) {
     if (process.argv[2] === "select") {
       const cadence = selectCadence(process.env.GITHUB_EVENT_NAME, process.env.KPI_SCHEDULE, process.env.KPI_DISPATCH);
       const { chain, providerMode } = selectFilters(process.env.GITHUB_EVENT_NAME, process.env.KPI_DISPATCH_CHAIN, process.env.KPI_DISPATCH_MODE);
-      const include = configsFor(cadence, chain, providerMode);
+      const include = configsFor(cadence, chain, providerMode, process.env.KPI_CODEX_ENABLED === "true");
       if (!include.length) throw new Error("empty matrix");
       fs.appendFileSync(process.env.GITHUB_OUTPUT,
         `cadence=${cadence}\nchain=${chain}\nproviderMode=${providerMode}\nmatrix=${JSON.stringify({ include })}\n`);
