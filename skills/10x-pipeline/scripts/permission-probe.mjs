@@ -1,6 +1,8 @@
 // Native sandbox uses the same config selection and cwd. Legacy sandbox_mode can be forced read-only, so failure
 // cannot establish exec's effective permissions. Exec retains its hooks and execpolicy, which this filesystem proof
 // does not exercise. Probe files have invalid ref names and are removed immediately. Commit proof uses an unrelated repo.
+// The write proof covers exactly the gitdir grant (gitdir, common objects, refs, refs/heads and logs when present), never
+// the common dir root of a linked worktree, which the grant leaves read-only so hooks and config stay denied.
 export const PERMISSION_PROBE = `
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +13,7 @@ const [root, scratch] = process.argv.slice(2);
 const git = (args, cwd = root) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const gitDir = fs.realpathSync(git(["rev-parse", "--path-format=absolute", "--git-dir"]));
 const common = fs.realpathSync(git(["rev-parse", "--path-format=absolute", "--git-common-dir"]));
-const dirs = [...new Set([gitDir, common, path.join(common, "objects"), path.join(common, "refs"), path.join(common, "refs/heads")])];
+const dirs = [...new Set([gitDir, path.join(common, "objects"), path.join(common, "refs"), path.join(common, "refs/heads"), ...(fs.existsSync(path.join(common, "logs")) ? [path.join(common, "logs")] : [])])];
 for (const dir of dirs) {
   const file = path.join(fs.realpathSync(dir), ".agent-smith-probe-" + crypto.randomUUID());
   let fd;

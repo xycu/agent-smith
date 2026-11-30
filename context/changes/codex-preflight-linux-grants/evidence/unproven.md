@@ -1,0 +1,2 @@
+- 3.6 — needs a live Live KPI workflow dispatch on the hosted runner (codex mode); dispatching, pushing or calling gh is forbidden unattended (the Bash hook also blocks gh), and no local test covers a hosted run. The ADR-024 amendment cites earlier hosted probe runs (46464322977, 46464492609, 46464653499), not a passing Live KPI dispatch of the final code, so they do not prove the row
+- 3.7 — needs a live Live KPI workflow dispatch on the hosted runner (split mode); same reason
