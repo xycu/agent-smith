@@ -16,4 +16,10 @@ A separate hosted job has `contents: write` and receives KPI artifacts with no m
 
 An independent `kpi-history` branch stores the uploaded bytes by workflow run ID, attempt, chain and provider mode. The publisher creates commits from the fetched tip, uses a non-force push to that branch alone, and retries a concurrent update against the new tip. Repeating the same append preserves identical entries. A different payload at an occupied key is a conflict. A failed push leaves uploaded artifacts available. Re-running all jobs creates a separate attempt for the complete matrix.
 
+## Amendment 1 — encrypted diagnostics
+
+A paid run is too costly to repeat for missing evidence, and the record alone cannot explain gaps such as Claude steps without token figures. When the owner sets the repository variable `KPI_DIAGNOSTICS_PUBLIC_KEY` to an RSA public key of 3072 bits or more, each measurement job also uploads one encrypted diagnostics artifact for 14 days. It holds the command trace with caught errors, the host stream and stderr of a `--debug` launch, the disposable home's Claude and Codex transcripts and logs, the router run folder and the fixture's Git state. This replaces "remain on the disposable runner" above for these files, and only in encrypted form.
+
+The bundle is gzip-compressed and sealed with a fresh AES-256-GCM key, which is wrapped with RSA-OAEP-SHA256. The run identity is authenticated data, so a bundle cannot pass for another run. Provider key values are replaced before encryption. Only the owner's private key, which never reaches GitHub, opens it with `tools/live-kpi-diagnostics.mjs decrypt`, which writes into a new folder and rejects any path that would leave it. A missing or weak key, or a failure while building the bundle, leaves the record and the measurement's result unchanged; the job summary states the diagnostics status. The history job never reads the bundle.
+
 [Workflow](../../.github/workflows/live-kpi.yml) · [Owner setup](../../README.md#scheduled-live-kpi-runs) · [CI runner boundary](ADR-020-ci-on-self-hosted-truenas-runners.md)

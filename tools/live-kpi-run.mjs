@@ -6,7 +6,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
 import { liveRunDirectory, runLockPath } from "../skills/10x-pipeline/scripts/run-lock.mjs";
 import { copyFixture, fixtureId, fixtureRunRoot, seedFixture } from "./live-kpi-fixture.mjs";
-import { buildRecord, recordBytes, routerEvidenceReady, sessionNotes, summaryMarkdown } from "./live-kpi.mjs";
+import { buildRecord, recordBytes, recordDetails, routerEvidenceReady, sessionNotes, summaryMarkdown } from "./live-kpi.mjs";
+import { collectFiles, encryptBundle, publicKeyProblem, redact } from "./live-kpi-diagnostics.mjs";
 
 const plugin = path.resolve(import.meta.dirname, "..");
 const scripts = path.join(plugin, "skills/10x-pipeline/scripts");
@@ -38,9 +39,17 @@ export function selectFilters(event, chain, providerMode) {
   throw new Error("unsupported live KPI filter");
 }
 
+// Every command of a measurement, with output tails and caught errors, for the encrypted diagnostics bundle only.
+let trace = null;
+const tail = text => typeof text === "string" && text.length > 16384 ? "…" + text.slice(-16384) : text ?? null;
+const note = (where, error) => trace?.push({ where, error: String(error?.stack ?? error) });
+
 function command(executable, args, cwd, env, timeout = 60000) {
+  const start = performance.now();
   const result = spawnSync(executable, args, { cwd, env, timeout, killSignal: "SIGKILL", encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"], maxBuffer: 8 * 1024 * 1024 });
+  trace?.push({ executable, args, cwd, status: result.status, signal: result.signal, ms: Math.round(performance.now() - start),
+    error: result.error ? String(result.error) : null, stdout: tail(result.stdout), stderr: tail(result.stderr) });
   if (result.error || result.status !== 0) throw new Error("fixture command failed");
   return result.stdout;
 }
@@ -156,13 +165,43 @@ async function launch(args, cwd, env, scratch, result) {
   }
 }
 
-export async function measure({ chain, providerMode, runId, runAttempt, sourceCommit, directory, output, toolkit, toolkitRef, setupOK, dryRun = false }) {
+function diagnosticsBundle(result, directory, publicKey, identity) {
+  const home = path.join(directory, "home");
+  const sources = [
+    { name: "trace.json", data: JSON.stringify(trace, null, 2) + "\n" },
+    { name: "result.json", data: JSON.stringify(result, null, 2) + "\n" },
+    { name: "claude.jsonl", path: path.join(directory, "claude.jsonl") },
+    { name: "claude.stderr", path: path.join(directory, "claude.stderr") },
+    ...(process.env.RUNNER_TEMP ? [{ name: "install.log", path: path.join(process.env.RUNNER_TEMP, "kpi-install.log") }] : []),
+    // The token collectors read these session transcripts; debug logs show what the host did between them.
+    { name: "claude-home/projects", dir: path.join(home, ".claude/projects") },
+    { name: "claude-home/debug", dir: path.join(home, ".claude/debug") },
+    { name: "codex-home/sessions", dir: path.join(home, ".codex/sessions") },
+    { name: "codex-home/log", dir: path.join(home, ".codex/log") },
+    { name: "codex-home/config.toml", path: path.join(home, ".codex/config.toml") },
+  ];
+  try {
+    const root = fixtureRunRoot(directory);
+    sources.push({ name: "change", dir: path.dirname(liveRunDirectory(root, fixtureId, result.chain)) });
+    const git = args => { try { return command("git", args, root, localEnv(home)); } catch (error) { return `failed: ${error.message}\n`; } };
+    sources.push({ name: "git/log.txt", data: git(["log", "--oneline", "--decorate", "-n", "50", "--all"]) },
+      { name: "git/status.txt", data: git(["status", "--porcelain=v1", "--branch"]) },
+      { name: "git/diff.patch", data: git(["diff", "main...HEAD"]) });
+  } catch (error) { note("diagnostics worktree", error); }
+  const files = redact(collectFiles(sources), [process.env.ANTHROPIC_API_KEY, process.env.CODEX_API_KEY]);
+  return { count: files.size, text: encryptBundle(files, publicKey, identity) };
+}
+
+export async function measure({ chain, providerMode, runId, runAttempt, sourceCommit, directory, output, toolkit, toolkitRef, setupOK,
+  dryRun = false, diagnosticsKey = process.env.KPI_DIAGNOSTICS_PUBLIC_KEY, diagnosticsOutput }) {
   if (!configs.some(c => c.chain === chain && c.providerMode === providerMode)) throw new Error("invalid configuration");
+  trace = [];
   const result = { chain, providerMode, runId, runAttempt, sourceCommit, versions: { claude: null, codex: null, openspec: null },
     toolkitCommit: null, runRoot: null, streamFile: null, status: null, hostElapsedMs: null, exitCode: null,
     failureStage: "setup", acceptance: null };
   try {
     if (!setupOK) throw new Error("external setup failed");
+    trace.push({ where: "start", node: process.version, platform: `${process.platform} ${process.arch}`, dryRun });
     const source = copyFixture(chain, directory);
     const home = path.join(directory, "home");
     fs.mkdirSync(home, { mode: 0o700 });
@@ -184,7 +223,8 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
       (chain === "10x" ? " --chrome false" : "");
     // A dry run proves setup and credentials, then stops before the billed model launch.
     if (dryRun) result.failureStage = "dry-run";
-    else await launch(["-p", "--plugin-dir", plugin, "--permission-mode", "auto", "--output-format", "stream-json", "--verbose", prompt],
+    // --debug takes an optional filter value, so a flag must follow it, never the prompt.
+    else await launch(["-p", "--plugin-dir", plugin, "--permission-mode", "auto", "--output-format", "stream-json", "--debug", "--verbose", prompt],
       source, { ...env, ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, ...(routedCodex ? { CODEX_API_KEY: process.env.CODEX_API_KEY } : {}) }, directory, result);
     if (!dryRun && result.failureStage !== "unsettled") {
       const root = fixtureRunRoot(directory);
@@ -202,21 +242,38 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
           if (raw) result.status = false;
           result.status = JSON.parse(raw);
           if (result.status.change !== fixtureId) throw new Error("missing status");
-        } catch { result.failureStage ??= "status"; }
+        } catch (error) { note("status", error); result.failureStage ??= "status"; }
         try {
           command(process.execPath, ["--test"], root, env, 120000);
           command(process.execPath, [path.join(plugin, "fixtures/live-kpi/acceptance.mjs"), root], root, env);
           result.acceptance = "pass";
-        } catch { result.acceptance = "fail"; result.failureStage ??= "acceptance"; }
+        } catch (error) { note("acceptance", error); result.acceptance = "fail"; result.failureStage ??= "acceptance"; }
       }
     }
-  } catch { result.failureStage ??= "status"; }
+  } catch (error) { note(result.failureStage ?? "status", error); result.failureStage ??= "status"; }
   const record = buildRecord(result);
   const target = output ?? path.join(fs.mkdtempSync(path.join(fs.realpathSync(process.env.RUNNER_TEMP), "kpi-artifact-")), "record.json");
   fs.writeFileSync(target, recordBytes(record), { flag: "wx", mode: 0o600 });
   if (!output) fs.appendFileSync(process.env.GITHUB_OUTPUT, `record=${target}\n`);
+  // A diagnostics problem never changes the record or the measurement's outcome.
+  let diagnostics = "not configured (set the KPI_DIAGNOSTICS_PUBLIC_KEY variable)";
+  if (diagnosticsKey && (diagnosticsOutput || !output)) {
+    const problem = publicKeyProblem(diagnosticsKey);
+    if (problem) diagnostics = `skipped: KPI_DIAGNOSTICS_PUBLIC_KEY ${problem}`;
+    else {
+      try {
+        const bundle = diagnosticsBundle(result, directory, diagnosticsKey, { chain, providerMode, runId, runAttempt, sourceCommit });
+        const file = diagnosticsOutput ?? path.join(fs.mkdtempSync(path.join(fs.realpathSync(process.env.RUNNER_TEMP), "kpi-diagnostics-")), "diagnostics.json");
+        fs.writeFileSync(file, bundle.text, { flag: "wx", mode: 0o600 });
+        if (!diagnosticsOutput) fs.appendFileSync(process.env.GITHUB_OUTPUT, `diagnostics=${file}\n`);
+        diagnostics = `encrypted bundle of ${bundle.count} files uploaded as the kpi-diag artifact`;
+      } catch { diagnostics = "failed while building the bundle"; }
+    }
+  }
+  trace = null;
   if (!output && process.env.GITHUB_STEP_SUMMARY) {
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryMarkdown(`Live KPI: ${chain} / ${providerMode}`, [{ chain, providerMode, record }], sessionNotes(result.streamFile)));
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryMarkdown(`Live KPI: ${chain} / ${providerMode}`, [{ chain, providerMode, record }], sessionNotes(result.streamFile))
+      + recordDetails(record) + `Diagnostics: ${diagnostics}\n\n`);
   }
   if (dryRun) return result.failureStage === "dry-run";
   return result.failureStage === null && record.router.action === "done" && result.acceptance === "pass" &&

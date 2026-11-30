@@ -126,6 +126,7 @@ export function recordBytes(record) {
 }
 
 const cell = v => v === null || v === undefined ? "—" : String(v);
+const money = v => v === null || v === undefined ? "—" : "$" + v.toFixed(4);
 const duration = ms => ms === null ? "—" : ms < 60000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60000)}m ${Math.round(ms % 60000 / 1000)}s`;
 function verdict(r) {
   if (r.failureStage === "dry-run") return "dry run";
@@ -133,12 +134,33 @@ function verdict(r) {
 }
 
 // Every cell comes from a validated record or a fixed configuration name, so the table carries no private evidence.
+// Per-step and per-run detail for one job's summary. Every value is a closed-vocabulary or numeric record field.
+export function recordDetails(r) {
+  const steps = r.steps.map(s => `| ${s.n} | ${s.step} | ${s.provider} | ${s.model} | ${s.effort} | ${s.state} | ${duration(s.wallMs)} | ${cell(s.tokens)} | ${s.tokenScope} | ${money(s.routingUsd)} |`);
+  const pairs = o => Object.entries(o).map(([k, v]) => `${k} ${cell(v)}`).join(", ");
+  return [
+    ...(steps.length ? ["#### Steps", "", "| # | Step | Provider | Model | Effort | State | Wall | Tokens | Token source | Routing USD |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |", ...steps, ""] : []),
+    "#### Run", "",
+    `- Versions: ${pairs(r.versions)}`,
+    `- Evidence: ${pairs(r.evidence)}`,
+    `- Host: exit ${cell(r.exitCode)}, ${duration(r.hostElapsedMs)}; session ${cell(r.session.turns)} turns, ${duration(r.session.durationMs)}`,
+    `- Router: ${cell(r.router.action)}${r.router.haltReason ? `, halt ${r.router.haltReason}` : ""}${r.router.ownerHalt ? ", owner halt" : ""}`,
+    `- Tokens: ${r.tokens ? `total ${cell(r.tokens.total)}, measured ${r.tokens.measuredSteps} of ${r.tokens.executedSteps} steps; coverage ${pairs(r.tokens.coverage)}` : "—"}`,
+    `- Costs: Claude session ${money(r.costs.claudeSessionUsd)}, all providers ${money(r.costs.allProvidersActualUsd)}, routing estimate ${money(r.costs.routingEstimateUsd)} (${cell(r.costs.pricedSteps)} priced of ${cell(r.costs.stepsWithFigures)} with figures)`,
+    `- Retries: ${r.retries ? pairs(r.retries) : "—"}`,
+    `- Interactions: ${r.interactions.completeness}, asks ${cell(r.interactions.asks)}, denials ${cell(r.interactions.permissionDenials)}`,
+    `- Toolkit fingerprint: ${r.toolkitRevisionSha256 ? r.toolkitRevisionSha256.slice(0, 12) : "—"}`,
+    "", "",
+  ].join("\n");
+}
+
 export function summaryMarkdown(title, entries, { deniedTools = [], askHeaders = [] } = {}) {
   const head = ["Chain", "Mode", "Result", "Stage", "Router", "Acceptance", "Tokens", "Steps", "Host time", "Claude USD", "Asks", "Denials"];
   const rows = entries.map(({ chain, providerMode, record: r }) => !r
     ? [chain, providerMode, "missing or rejected", ...Array(head.length - 3).fill("—")]
     : [r.chain, r.providerMode, verdict(r), cell(r.failureStage), cell(r.router.haltReason ? `halt: ${r.router.haltReason}` : r.router.action),
-      cell(r.acceptance), cell(r.tokens?.total), r.steps.length, duration(r.hostElapsedMs), cell(r.costs.claudeSessionUsd),
+      cell(r.acceptance), cell(r.tokens?.total), r.steps.length, duration(r.hostElapsedMs), money(r.costs.claudeSessionUsd),
       cell(r.interactions.asks), cell(r.interactions.permissionDenials)]);
   const tally = names => Object.entries(Object.groupBy(names, name => name)).map(([name, list]) => `\`${name}\` ×${list.length}`).join(", ");
   const notes = [["Denied tools", deniedTools], ["Asked questions", askHeaders]].filter(([, names]) => names.length)

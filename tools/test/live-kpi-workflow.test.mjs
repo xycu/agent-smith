@@ -6,6 +6,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import test from "node:test";
 import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
 import { configsFor, measure, selectCadence, selectFilters } from "../live-kpi-run.mjs";
+import { decryptBundle } from "../live-kpi-diagnostics.mjs";
+import { generateKeyPairSync } from "node:crypto";
 import { validateRecord } from "../live-kpi.mjs";
 import { check } from "../workflow-pins.mjs";
 
@@ -72,6 +74,10 @@ test("only the default branch with explicit enablement can run both exact schedu
   assert.match(model, /KPI_TOOLKIT_REF: \$\{\{ matrix.chain == '10x' && steps.toolkit.outputs.commit \|\| '' \}\}/);
   assert.match(model, /id: measurement\n\s+if: \$\{\{ !cancelled\(\) \}\}\n\s+continue-on-error: true/);
   assert.match(model, /Upload validated KPI[\s\S]*!cancelled\(\) && steps.measurement.outputs.record != ''[\s\S]*uses: actions\/upload-artifact@[\s\S]*path: \$\{\{ steps.measurement.outputs.record \}\}[\s\S]*steps.measurement.outcome != 'success'/);
+  // The diagnostics key is a public variable; the bundle step uploads only the encrypted file and never reaches history.
+  assert.match(model, /KPI_DIAGNOSTICS_PUBLIC_KEY: \$\{\{ vars.KPI_DIAGNOSTICS_PUBLIC_KEY \}\}\n\s+run: node plugin\/tools\/live-kpi-run.mjs measure/);
+  assert.match(model, /Upload encrypted diagnostics\n\s+if: \$\{\{ !cancelled\(\) && steps.measurement.outputs.diagnostics != '' \}\}[\s\S]*name: kpi-diag-\$\{\{ github.run_id \}\}[\s\S]*path: \$\{\{ steps.measurement.outputs.diagnostics \}\}[\s\S]*retention-days: 14/);
+  assert.doesNotMatch(workflow, /KPI_DIAGNOSTICS_PRIVATE|secrets.KPI_DIAGNOSTICS/);
   assert.match(history, /actions\/download-artifact@[\s\S]*pattern: kpi-\$\{\{ github.run_id \}\}-\$\{\{ github.run_attempt \}\}-\*[\s\S]*run: node tools\/live-kpi-history.mjs/);
 });
 
@@ -100,7 +106,11 @@ function fakeClaude() {
   assert.equal(args[args.indexOf("--permission-mode") + 1], "auto");
   assert.equal(args[args.indexOf("--output-format") + 1], "stream-json");
   assert.ok(args.includes("--verbose"));
+  assert.match(args[args.indexOf("--debug") + 1], /^--/);
   const prompt = args.at(-1);
+  // Evidence the encrypted diagnostics bundle collects; the key value must be redacted before encryption.
+  fs.mkdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "debug"), { recursive: true });
+  fs.writeFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, "debug/session.txt"), "debug line " + process.env.ANTHROPIC_API_KEY);
   assert.match(prompt, /^\/agent-smith:10x-pipeline collapse-dashes /);
   assert.match(prompt, /--rigor lean --provider-mode (?:claude|split) --archive false --pr-comment false --chrome false$/);
   const mode = prompt.includes("--provider-mode split") ? "split" : "claude";
@@ -160,6 +170,8 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
   const toolkitRef = cleanGit(["rev-parse", "HEAD"]).trim();
   fs.writeFileSync(path.join(bin, "claude"), `#!${process.execPath}\n(${fakeClaude.toString()})();\n`, { mode: 0o755 });
   fs.writeFileSync(path.join(bin, "codex"), '#!/bin/sh\ntest "$1" = --version && test -z "$CODEX_API_KEY" && echo "codex-cli 0.172.0"\n', { mode: 0o755 });
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 3072,
+    publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
   const env = { PATH: bin + path.delimiter + process.env.PATH, ANTHROPIC_API_KEY: "fake-claude", CODEX_API_KEY: "fake-codex",
     GITHUB_TOKEN: "sentinel", GITHUB_ENV: "sentinel", GITHUB_OUTPUT: "sentinel", KPI_10X_TOOLKIT_TOKEN: "sentinel" };
   const old = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
@@ -170,10 +182,22 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
       const directory = fs.mkdtempSync(path.join(base, "scratch-"));
       const dest = fs.mkdtempSync(path.join(base, "artifact-"));
       const output = path.join(dest, "record.json");
+      const diagnostics = expectPass ? { diagnosticsKey: publicKey, diagnosticsOutput: path.join(base, "diagnostics.json") } : {};
       const config = { chain: "10x", providerMode, runId: "1", runAttempt: String(index + 1), sourceCommit: "b".repeat(40),
-        directory, output, toolkit, toolkitRef, setupOK: true };
+        directory, output, toolkit, toolkitRef, setupOK: true, ...diagnostics };
       const success = await measure(config);
       assert.deepEqual(fs.readdirSync(dest), ["record.json"]);
+      if (expectPass) {
+        const text = fs.readFileSync(diagnostics.diagnosticsOutput, "utf8");
+        assert.doesNotMatch(text, /private-marker|fake-codex|fake-claude|debug line/);
+        const { identity, files } = decryptBundle(text, privateKey);
+        assert.deepEqual(identity, { chain: "10x", providerMode, runId: "1", runAttempt: "1", sourceCommit: "b".repeat(40) });
+        assert.equal(files.get("claude-home/debug/session.txt").toString(), "debug line [redacted]");
+        const trace = JSON.parse(files.get("trace.json"));
+        assert.ok(trace.some(entry => entry.executable === "claude" || entry.executable?.endsWith("/claude") || entry.args?.includes("--version")));
+        for (const name of ["result.json", "claude.jsonl", "manifest.json", "git/log.txt", "change/agent-smith/run.jsonl"]) assert.ok(files.has(name), name);
+        for (const data of files.values()) assert.doesNotMatch(data.toString("latin1"), /fake-codex|fake-claude/);
+      }
       const bytes = fs.readFileSync(output, "utf8");
       const record = validateRecord(JSON.parse(bytes), config);
       assert.equal(success, expectPass, JSON.stringify(record));
