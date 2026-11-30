@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.19.0](https://github.com/xycu/agent-smith/compare/v1.18.3...v1.19.0) (2026-11-30)
+
+
+### Features
+
+* **live-kpi-runs:** choose the orchestrator model and effort per dispatch ([#309](https://github.com/xycu/agent-smith/issues/309)) ([9f29b36](https://github.com/xycu/agent-smith/commit/9f29b36adf631ee5a06d2bc709523411b2d0796e))
+* **live-kpi-runs:** KPI run summary tables and Node 24 artifact actions ([#305](https://github.com/xycu/agent-smith/issues/305)) ([da317e4](https://github.com/xycu/agent-smith/commit/da317e4c1a4a75c798e02bbe1d84e140f9b2520a))
+* **live-kpi-runs:** per-step job summary and encrypted diagnostics bundle ([#307](https://github.com/xycu/agent-smith/issues/307)) ([1e63d70](https://github.com/xycu/agent-smith/commit/1e63d70a9396c4380fd324bf76633a8f0b4d2953))
+* **live-kpi-runs:** Scheduled live runs on a tiny fixture project that record speed, token and interactivity KPIs ([#302](https://github.com/xycu/agent-smith/issues/302)) ([afa97a8](https://github.com/xycu/agent-smith/commit/afa97a84dab2d302d88870bcf3481482928d91af))
+
+
+### Bug Fixes
+
+* **claude-usage:** accept a step that ends with a SubagentHandback call ([#308](https://github.com/xycu/agent-smith/issues/308)) ([07dcce2](https://github.com/xycu/agent-smith/commit/07dcce2a1b3d909b4b44625d1d688e981ed37915))
+* **codex-preflight-linux-grants:** Fix Linux Codex preflight refusals on the gitdir probe and OpenSpec CLI proof ([#313](https://github.com/xycu/agent-smith/issues/313)) ([380ef60](https://github.com/xycu/agent-smith/commit/380ef603297d75fcc4051d0141025316d8a1f6c8))
+* **codex-preflight-sync-output:** Keep the Codex permission preflight's output on Linux ([#312](https://github.com/xycu/agent-smith/issues/312)) ([dc0648e](https://github.com/xycu/agent-smith/commit/dc0648e3538e100eb57b5ac128ba2f51fbf96f96))
+* **live-kpi-runs:** let the Codex sandbox start on hosted runners ([#311](https://github.com/xycu/agent-smith/issues/311)) ([9851ef2](https://github.com/xycu/agent-smith/commit/9851ef2ce5873d7b0fda8d1a1369bf8106edced7))
+* **live-kpi-runs:** publish a lone artifact and name denials and asks in the summary ([#306](https://github.com/xycu/agent-smith/issues/306)) ([000d30d](https://github.com/xycu/agent-smith/commit/000d30dada8e389328eae62881a78a6daeb5c5bc))
+* **live-kpi-runs:** read toolkit skills from .claude/skills and .ai/skills ([#303](https://github.com/xycu/agent-smith/issues/303)) ([817ed8c](https://github.com/xycu/agent-smith/commit/817ed8c35c4ec2178845a542dc14d86d2624c627))
+
 ## [1.18.3](https://github.com/xycu/agent-smith/compare/v1.18.2...v1.18.3) (2026-11-25)
 
 
