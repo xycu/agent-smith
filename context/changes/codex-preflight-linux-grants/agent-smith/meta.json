@@ -51,5 +51,17 @@
   "rigor": {
     "level": "standard",
     "by": "goal plain"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "impl review APPROVED",
+    "manualPending": [
+      "3.6 A live Live KPI dispatch on the hosted runner in codex mode passes the Codex permission preflight in both the 10x and OpenSpec chains, or names a real different cause",
+      "3.7 A live Live KPI dispatch in split mode passes the preflight in both chains, and an OpenSpec Codex step's own `openspec ... --json` commands keep their output"
+    ],
+    "manualNotProved": [
+      "3.6 A live Live KPI dispatch on the hosted runner in codex mode passes the Codex permission preflight in both the 10x and OpenSpec chains, or names a real different cause — not proved: needs a live Live KPI workflow dispatch on the hosted runner (codex mode); dispatching, pushing or calling gh is forbidden unattended (the Bash hook also blocks gh), and no local test covers a hosted",
+      "3.7 A live Live KPI dispatch in split mode passes the preflight in both chains, and an OpenSpec Codex step's own `openspec ... --json` commands keep their output — not proved: needs a live Live KPI workflow dispatch on the hosted runner (split mode); same reason"
+    ]
   }
 }
