@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
 import { buildRecord, recordBytes, recordPath } from "../live-kpi.mjs";
-import { publishHistory } from "../live-kpi-history.mjs";
+import { publishHistory, runSummary } from "../live-kpi-history.mjs";
 
 const ref = "refs/heads/kpi-history";
 function setup(t) {
@@ -90,6 +90,18 @@ test("a dispatch filter limits the expected artifacts to the selected configurat
   assert.deepEqual(publishHistory({ ...a.args, chain: "10x", providerMode: "claude" }), ["unexpected-artifact"]);
   assert.equal(gitRemote(["show", `${ref}:${a.records["10x"].key}`]) + "\n", a.records["10x"].data);
   assert.throws(() => gitRemote(["show", `${ref}:${a.records.openspec.key}`]));
+});
+
+test("the run summary lists every selected configuration and marks a missing artifact", t => {
+  const { attempt } = setup(t);
+  const { args, records } = attempt("1");
+  fs.writeFileSync(records["10x"].file, recordBytes({ ...JSON.parse(records["10x"].data), failureStage: "dry-run" }));
+  removeTree(records.openspec.folder);
+  const table = runSummary(args);
+  assert.match(table, /^### Live KPI run 12345 attempt 1 \(weekly\)\n/);
+  assert.match(table, /\n\| 10x \| claude \| dry run \| dry-run \|/);
+  assert.match(table, /\n\| openspec \| claude \| missing or rejected \|/);
+  assert.equal(table.trim().split("\n").length, 6);
 });
 
 test("concurrent non-fast-forward rejection retries against the new tip", t => {

@@ -125,6 +125,25 @@ export function recordBytes(record) {
   return JSON.stringify(validateRecord(record, record), null, 2) + "\n";
 }
 
+const cell = v => v === null || v === undefined ? "—" : String(v);
+const duration = ms => ms === null ? "—" : ms < 60000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60000)}m ${Math.round(ms % 60000 / 1000)}s`;
+function verdict(r) {
+  if (r.failureStage === "dry-run") return "dry run";
+  return r.failureStage === null && r.router.action === "done" && r.acceptance === "pass" ? "pass" : "fail";
+}
+
+// Every cell comes from a validated record or a fixed configuration name, so the table carries no private evidence.
+export function summaryMarkdown(title, entries) {
+  const head = ["Chain", "Mode", "Result", "Stage", "Router", "Acceptance", "Tokens", "Steps", "Host time", "Claude USD", "Asks", "Denials"];
+  const rows = entries.map(({ chain, providerMode, record: r }) => !r
+    ? [chain, providerMode, "missing or rejected", ...Array(head.length - 3).fill("—")]
+    : [r.chain, r.providerMode, verdict(r), cell(r.failureStage), cell(r.router.haltReason ? `halt: ${r.router.haltReason}` : r.router.action),
+      cell(r.acceptance), cell(r.tokens?.total), r.steps.length, duration(r.hostElapsedMs), cell(r.costs.claudeSessionUsd),
+      cell(r.interactions.asks), cell(r.interactions.permissionDenials)]);
+  return [`### ${title}`, "", `| ${head.join(" | ")} |`, `|${head.map(() => " --- |").join("")}`,
+    ...rows.map(row => `| ${row.join(" | ")} |`), "", ""].join("\n");
+}
+
 function readSource(root, file, maxBytes) {
   if (!root || !file) return { code: "missing" };
   try {

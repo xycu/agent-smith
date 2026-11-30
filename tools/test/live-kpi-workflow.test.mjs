@@ -209,8 +209,9 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
 test("setup failure hands upload exactly one fresh failure record and exits unsuccessfully", t => {
   const base = scratch(t);
   const output = path.join(base, "outputs");
+  const summary = path.join(base, "summary.md");
   const r = spawnSync(process.execPath, [path.join(plugin, "tools/live-kpi-run.mjs"), "measure"], {
-    encoding: "utf8", cwd: base, env: { PATH: process.env.PATH, RUNNER_TEMP: base, GITHUB_OUTPUT: output,
+    encoding: "utf8", cwd: base, env: { PATH: process.env.PATH, RUNNER_TEMP: base, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
       KPI_CHAIN: "openspec", KPI_MODE: "claude", GITHUB_RUN_ID: "9", GITHUB_RUN_ATTEMPT: "1", GITHUB_SHA: "d".repeat(40), KPI_SETUP_OK: "false" },
   });
   assert.equal(r.status, 1);
@@ -221,4 +222,7 @@ test("setup failure hands upload exactly one fresh failure record and exits unsu
   assert.equal(record.failureStage, "setup");
   assert.equal(record.hostElapsedMs, null);
   assert.equal(record.router.action, null);
+  const table = fs.readFileSync(summary, "utf8");
+  assert.match(table, /^### Live KPI: openspec \/ claude\n\n\| Chain \| Mode \| Result \|/);
+  assert.match(table, /\n\| openspec \| claude \| fail \| setup \| — \| — \| — \| 0 \| — \| — \| — \| — \|\n/);
 });

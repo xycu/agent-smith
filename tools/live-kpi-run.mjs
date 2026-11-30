@@ -6,7 +6,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
 import { liveRunDirectory, runLockPath } from "../skills/10x-pipeline/scripts/run-lock.mjs";
 import { copyFixture, fixtureId, fixtureRunRoot, seedFixture } from "./live-kpi-fixture.mjs";
-import { buildRecord, recordBytes, routerEvidenceReady } from "./live-kpi.mjs";
+import { buildRecord, recordBytes, routerEvidenceReady, summaryMarkdown } from "./live-kpi.mjs";
 
 const plugin = path.resolve(import.meta.dirname, "..");
 const scripts = path.join(plugin, "skills/10x-pipeline/scripts");
@@ -215,6 +215,9 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
   const target = output ?? path.join(fs.mkdtempSync(path.join(fs.realpathSync(process.env.RUNNER_TEMP), "kpi-artifact-")), "record.json");
   fs.writeFileSync(target, recordBytes(record), { flag: "wx", mode: 0o600 });
   if (!output) fs.appendFileSync(process.env.GITHUB_OUTPUT, `record=${target}\n`);
+  if (!output && process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryMarkdown(`Live KPI: ${chain} / ${providerMode}`, [{ chain, providerMode, record }]));
+  }
   if (dryRun) return result.failureStage === "dry-run";
   return result.failureStage === null && record.router.action === "done" && result.acceptance === "pass" &&
     record.evidence.meta === "ok" && record.evidence.log === "ok" && record.evidence.status === "ok";
