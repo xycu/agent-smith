@@ -28,12 +28,17 @@ function artifactBytes(folder, expected) {
   } finally { fs.closeSync(fd); }
 }
 
+// download-artifact v8 extracts a lone matching artifact straight into the path, without its named folder.
+// The identity check in artifactBytes still decides which configuration such a record belongs to.
+const flatLayout = artifacts => fs.readdirSync(artifacts).join("\n") === "record.json";
+const folderOf = (artifacts, name) => flatLayout(artifacts) ? artifacts : path.join(artifacts, name);
+
 // The run table lists every selected configuration; an artifact that fails validation shows as missing or rejected.
 export function runSummary({ artifacts, cadence, chain, providerMode, runId, runAttempt, sourceCommit }) {
   return summaryMarkdown(`Live KPI run ${runId} attempt ${runAttempt} (${cadence})`, configsFor(cadence, chain, providerMode).map(c => {
     const identity = { chain: c.chain, providerMode: c.providerMode, runId, runAttempt, sourceCommit };
     let record = null;
-    try { record = JSON.parse(artifactBytes(path.join(artifacts, `kpi-${runId}-${runAttempt}-${c.chain}-${c.providerMode}`), identity).toString("utf8")); } catch {}
+    try { record = JSON.parse(artifactBytes(folderOf(artifacts, `kpi-${runId}-${runAttempt}-${c.chain}-${c.providerMode}`), identity).toString("utf8")); } catch {}
     return { ...c, record };
   }));
 }
@@ -51,10 +56,10 @@ export function publishHistory({ artifacts, cadence, chain, providerMode, runId,
     const name = `kpi-${runId}-${runAttempt}-${chain}-${providerMode}`;
     expectedNames.add(name);
     try {
-      entries.push({ dest, name, data: artifactBytes(path.join(artifacts, name), identity) });
+      entries.push({ dest, name, data: artifactBytes(folderOf(artifacts, name), identity) });
     } catch { errors.add(name); }
   }
-  if (fs.readdirSync(artifacts).some(name => !expectedNames.has(name))) errors.add("unexpected-artifact");
+  if (!flatLayout(artifacts) && fs.readdirSync(artifacts).some(name => !expectedNames.has(name))) errors.add("unexpected-artifact");
   if (!entries.length) return [...errors];
   const bare = fs.mkdtempSync(path.join(os.tmpdir(), "kpi-history-"));
   const env = {
