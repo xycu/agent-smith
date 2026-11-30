@@ -58,11 +58,15 @@ test("Claude session, router cost, wall clocks and partial step coverage retain 
   const status = summary(input, [{ ...second, tokenScope: "unavailable", cost: null }, skipped,
     { ...first, tokenScope: "transcript", cost: 0.004 }], 180, 1, { transcript: 1, unavailable: 1, missing: 1 });
   status.cost = { currency: "USD", rate: "blended", usd: 0.004, priced: 1, withFigures: 1 };
-  stream(ask, ask, deny, { type: "result", duration_ms: 444, num_turns: 3, total_cost_usd: 1.01, permission_denials: [], result: privateText });
+  stream(ask, ask, deny, { type: "result", duration_ms: 444, num_turns: 3, total_cost_usd: 1.01, permission_denials: [], result: privateText,
+    modelUsage: { "claude-sonnet-5-5": { inputTokens: 10, outputTokens: 5, cacheReadInputTokens: 100, cacheCreationInputTokens: 20, costUSD: 1.01 },
+      [privateText]: { inputTokens: 1, costUSD: 9 } } });
   const record = buildRecord({ ...input, status, hostElapsedMs: 611, exitCode: 0, acceptance: "fail", failureStage: "acceptance" });
   assert.deepEqual(record.evidence, { meta: "ok", log: "ok", status: "ok", stream: "ok" });
   assert.equal(record.hostElapsedMs, 611);
-  assert.deepEqual(record.session, { durationMs: 444, turns: 3 });
+  assert.deepEqual(record.session, { durationMs: 444, turns: 3, models: [{ model: "claude-sonnet-5-5", tokens: 135, usd: 1.01 }] });
+  assert.equal(record.hostModel, null);
+  assert.match(recordDetails(record), /- Host: model CLI default, effort CLI default;.*\n- Session cost by model: claude-sonnet-5-5 135 tokens \$1\.0100\n/);
   assert.deepEqual(record.costs, { claudeSessionUsd: 1.01, allProvidersActualUsd: 1.01, routingEstimateUsd: 0.004, pricedSteps: 1, stepsWithFigures: 1 });
   assert.deepEqual(record.steps.map(s => [s.step, s.wallMs, s.tokens, s.tokenScope, s.routingUsd]),
     [["plan", 82, 180, "transcript", 0.004], ["plan-review", 82, null, "unavailable", null]]);
@@ -177,7 +181,7 @@ test("publisher accepts only a closed schema and the expected artifact identity"
   assert.equal(validateRecord(record, identity), record);
   assert.equal(recordPath(record), "runs/1901/2/10x-claude.json");
   for (const key of ["chain", "providerMode", "runId", "runAttempt"]) assert.throws(() => recordPath({ ...identity, [key]: "../1" }));
-  for (const invalid of [{ ...record, runId: "2" }, { ...record, providerMode: "split" }, { ...record, schemaVersion: 2 },
+  for (const invalid of [{ ...record, runId: "2" }, { ...record, providerMode: "split" }, { ...record, schemaVersion: 3 }, { ...record, hostModel: "haiku" }, { ...record, hostEffort: "none" },
     { ...record, sourceCommit: privateText }, { ...record, prompt: privateText },
     { ...record, router: { ...record.router, note: privateText } }, { ...record, interactions: { ...record.interactions, scope: privateText } }]) {
     assert.throws(() => validateRecord(invalid, identity), /^Error: Invalid KPI record or identity$/);

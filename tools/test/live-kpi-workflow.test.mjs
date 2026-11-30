@@ -114,6 +114,9 @@ function fakeClaude() {
   assert.match(prompt, /^\/agent-smith:10x-pipeline collapse-dashes /);
   assert.match(prompt, /--rigor lean --provider-mode (?:claude|split) --archive false --pr-comment false --chrome false$/);
   const mode = prompt.includes("--provider-mode split") ? "split" : "claude";
+  // The split run asks for a Sonnet orchestrator at medium effort; the claude run keeps the CLI default.
+  assert.equal(args.includes("--model") && args[args.indexOf("--model") + 1], mode === "split" && "sonnet");
+  assert.equal(args.includes("--effort") && args[args.indexOf("--effort") + 1], mode === "split" && "medium");
   assert.equal(process.env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH, "2");
   assert.equal(process.env.ANTHROPIC_API_KEY, "fake-claude");
   assert.equal(process.env.CODEX_API_KEY, mode === "split" ? "fake-codex" : undefined);
@@ -148,7 +151,8 @@ function fakeClaude() {
   }
   // The fixture tests and the independent behavioral acceptance both import this module after the host exits.
   fs.appendFileSync(path.join(root, "slugify.mjs"), '\nif (["ANTHROPIC_API_KEY","CODEX_API_KEY","KPI_10X_TOOLKIT_TOKEN","GITHUB_ENV","GITHUB_OUTPUT"].some(k => process.env[k])) throw Error("key reached fixture");\n');
-  console.log(JSON.stringify({ type: "result", subtype: "success", duration_ms: 17, total_cost_usd: 0.3, permission_denials: [] }));
+  console.log(JSON.stringify({ type: "result", subtype: "success", duration_ms: 17, total_cost_usd: 0.3, permission_denials: [],
+    modelUsage: { "claude-sonnet-5-5": { inputTokens: 7, outputTokens: 3, costUSD: 0.3 } } }));
 }
 
 test("fake host proves launch flags, scoped keys, worktree status, single artifacts and independent acceptance failure", async t => {
@@ -184,7 +188,8 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
       const output = path.join(dest, "record.json");
       const diagnostics = expectPass ? { diagnosticsKey: publicKey, diagnosticsOutput: path.join(base, "diagnostics.json") } : {};
       const config = { chain: "10x", providerMode, runId: "1", runAttempt: String(index + 1), sourceCommit: "b".repeat(40),
-        directory, output, toolkit, toolkitRef, setupOK: true, ...diagnostics };
+        directory, output, toolkit, toolkitRef, setupOK: true, ...diagnostics,
+        ...(providerMode === "split" ? { hostModel: "sonnet", hostEffort: "medium" } : {}) };
       const success = await measure(config);
       assert.deepEqual(fs.readdirSync(dest), ["record.json"]);
       if (expectPass) {
@@ -207,9 +212,18 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
       assert.equal(record.failureStage, expectPass ? null : "acceptance");
       assert.equal(record.versions.codex, providerMode === "split" ? "0.172.0" : null);
       assert.ok(record.hostElapsedMs >= 0);
+      assert.deepEqual([record.hostModel, record.hostEffort], providerMode === "split" ? ["sonnet", "medium"] : [null, null]);
+      assert.deepEqual(record.session.models, [{ model: "claude-sonnet-5-5", tokens: 10, usd: 0.3 }]);
       assert.equal(bytes.includes(toolkitRef), false);
       assert.doesNotMatch(bytes, /private-marker|fake-codex|fake-claude|sentinel/);
     }
+    // An unknown orchestrator model fails setup before anything is copied or launched.
+    const badOutput = path.join(fs.mkdtempSync(path.join(base, "artifact-")), "record.json");
+    const bad = { chain: "10x", providerMode: "claude", runId: "3", runAttempt: "1", sourceCommit: "b".repeat(40),
+      directory: fs.mkdtempSync(path.join(base, "scratch-")), output: badOutput, toolkit, toolkitRef, setupOK: true, hostModel: "haiku" };
+    assert.equal(await measure(bad), false);
+    const badRecord = validateRecord(JSON.parse(fs.readFileSync(badOutput, "utf8")), bad);
+    assert.deepEqual([badRecord.failureStage, badRecord.hostModel], ["setup", null]);
     // A dry run passes setup and the credential check, then stops before the launch; missing keys still fail it.
     fs.writeFileSync(path.join(bin, "dry-run"), "");
     for (const [index, [key, expectPass]] of [["fake-claude", true], ["", false]].entries()) {
@@ -247,6 +261,6 @@ test("setup failure hands upload exactly one fresh failure record and exits unsu
   assert.equal(record.hostElapsedMs, null);
   assert.equal(record.router.action, null);
   const table = fs.readFileSync(summary, "utf8");
-  assert.match(table, /^### Live KPI: openspec \/ claude\n\n\| Chain \| Mode \| Result \|/);
-  assert.match(table, /\n\| openspec \| claude \| fail \| setup \| — \| — \| — \| 0 \| — \| — \| — \| — \|\n/);
+  assert.match(table, /^### Live KPI: openspec \/ claude\n\n\| Chain \| Mode \| Orchestrator \| Result \|/);
+  assert.match(table, /\n\| openspec \| claude \| default \/ default \| fail \| setup \| — \| — \| — \| 0 \| — \| — \| — \| — \|\n/);
 });

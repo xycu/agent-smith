@@ -16,6 +16,9 @@ const FAILURES = ["setup", "launch", "timeout", "unsettled", "status", "acceptan
 const STEPS = { "10x": Object.keys(policy.steps), openspec: Object.keys(openspec.steps) };
 const MODELS = { claude: policy.ladder.map(r => r.model), openai: codex.ladder.map(r => r.model) };
 const EFFORTS = [...new Set([...policy.ladder, ...codex.ladder].map(r => r.effort))];
+// The outer claude -p session's --model alias and --effort; null keeps the CLI default.
+export const HOST_MODELS = ["opus", "sonnet"];
+export const HOST_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const object = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const integer = v => Number.isSafeInteger(v) && v >= 0;
 const usd = v => Number.isFinite(v) && v >= 0;
@@ -52,8 +55,8 @@ const stepShape = shape({
   tokens: nullable(integer), tokenScope: oneOf(SCOPES), routingUsd: nullable(usd),
 });
 const recordShape = shape({
-  schemaVersion: v => v === 1, chain: oneOf(CHAINS), providerMode: oneOf(MODES),
-  host: v => v === "claude", requestedRigor: v => v === "lean", sourceCommit: commit, runId: id, runAttempt: id,
+  schemaVersion: v => v === 2, chain: oneOf(CHAINS), providerMode: oneOf(MODES),
+  host: v => v === "claude", hostModel: nullable(oneOf(HOST_MODELS)), hostEffort: nullable(oneOf(HOST_EFFORTS)), requestedRigor: v => v === "lean", sourceCommit: commit, runId: id, runAttempt: id,
   versions: shape({ claude: nullable(version), codex: nullable(version), openspec: nullable(version) }),
   toolkitRevisionSha256: nullable(matches(/^[0-9a-f]{64}$/)),
   hostElapsedMs: nullable(integer), exitCode: nullable(v => integer(v) && v <= 255),
@@ -66,7 +69,8 @@ const recordShape = shape({
     routingEstimateUsd: nullable(usd), pricedSteps: nullable(integer), stepsWithFigures: nullable(integer) }),
   retries: nullable(shape({ neutralReruns: integer, failureRetries: integer, requestedFailureBumps: integer,
     executionRetryDispatches: integer, rollbacks: integer, skipped: integer })),
-  session: shape({ durationMs: nullable(integer), turns: nullable(integer) }),
+  session: shape({ durationMs: nullable(integer), turns: nullable(integer),
+    models: v => Array.isArray(v) && v.length <= 16 && v.every(shape({ model: matches(/^claude-[a-z0-9.-]{1,64}$/), tokens: integer, usd: nullable(usd) })) }),
   interactions: shape({ scope: v => v === "claude-stream", completeness: oneOf(["unavailable", "partial", "outer-session"]),
     childVisibility: v => v === "partial", asks: nullable(integer), permissionDenials: nullable(integer) }),
 });
@@ -116,7 +120,7 @@ export function validateRecord(record, expected) {
   if (!["ok", "truncated"].includes(record.evidence.stream)) {
     requireKpi(record.interactions.completeness === "unavailable" && record.interactions.asks === null
       && record.interactions.permissionDenials === null && record.session.durationMs === null
-      && record.session.turns === null && costs.claudeSessionUsd === null);
+      && record.session.turns === null && record.session.models.length === 0 && costs.claudeSessionUsd === null);
   }
   return record;
 }
@@ -144,7 +148,8 @@ export function recordDetails(r) {
     "#### Run", "",
     `- Versions: ${pairs(r.versions)}`,
     `- Evidence: ${pairs(r.evidence)}`,
-    `- Host: exit ${cell(r.exitCode)}, ${duration(r.hostElapsedMs)}; session ${cell(r.session.turns)} turns, ${duration(r.session.durationMs)}`,
+    `- Host: model ${r.hostModel ?? "CLI default"}, effort ${r.hostEffort ?? "CLI default"}; exit ${cell(r.exitCode)}, ${duration(r.hostElapsedMs)}; session ${cell(r.session.turns)} turns, ${duration(r.session.durationMs)}`,
+    `- Session cost by model: ${r.session.models.length ? r.session.models.map(m => `${m.model} ${m.tokens} tokens ${money(m.usd)}`).join("; ") : "—"}`,
     `- Router: ${cell(r.router.action)}${r.router.haltReason ? `, halt ${r.router.haltReason}` : ""}${r.router.ownerHalt ? ", owner halt" : ""}`,
     `- Tokens: ${r.tokens ? `total ${cell(r.tokens.total)}, measured ${r.tokens.measuredSteps} of ${r.tokens.executedSteps} steps; coverage ${pairs(r.tokens.coverage)}` : "—"}`,
     `- Costs: Claude session ${money(r.costs.claudeSessionUsd)}, all providers ${money(r.costs.allProvidersActualUsd)}, routing estimate ${money(r.costs.routingEstimateUsd)} (${cell(r.costs.pricedSteps)} priced of ${cell(r.costs.stepsWithFigures)} with figures)`,
@@ -156,10 +161,10 @@ export function recordDetails(r) {
 }
 
 export function summaryMarkdown(title, entries, { deniedTools = [], askHeaders = [] } = {}) {
-  const head = ["Chain", "Mode", "Result", "Stage", "Router", "Acceptance", "Tokens", "Steps", "Host time", "Claude USD", "Asks", "Denials"];
+  const head = ["Chain", "Mode", "Orchestrator", "Result", "Stage", "Router", "Acceptance", "Tokens", "Steps", "Host time", "Claude USD", "Asks", "Denials"];
   const rows = entries.map(({ chain, providerMode, record: r }) => !r
-    ? [chain, providerMode, "missing or rejected", ...Array(head.length - 3).fill("—")]
-    : [r.chain, r.providerMode, verdict(r), cell(r.failureStage), cell(r.router.haltReason ? `halt: ${r.router.haltReason}` : r.router.action),
+    ? [chain, providerMode, "—", "missing or rejected", ...Array(head.length - 4).fill("—")]
+    : [r.chain, r.providerMode, `${r.hostModel ?? "default"} / ${r.hostEffort ?? "default"}`, verdict(r), cell(r.failureStage), cell(r.router.haltReason ? `halt: ${r.router.haltReason}` : r.router.action),
       cell(r.acceptance), cell(r.tokens?.total), r.steps.length, duration(r.hostElapsedMs), money(r.costs.claudeSessionUsd),
       cell(r.interactions.asks), cell(r.interactions.permissionDenials)]);
   const tally = names => Object.entries(Object.groupBy(names, name => name)).map(([name, list]) => `\`${name}\` ×${list.length}`).join(", ");
@@ -353,7 +358,7 @@ function sessionEvidence(file) {
   const final = visible ? result : null;
   return {
     code, cost: as(final?.total_cost_usd, usd),
-    session: { durationMs: as(final?.duration_ms, integer), turns: as(final?.num_turns, integer) },
+    session: { durationMs: as(final?.duration_ms, integer), turns: as(final?.num_turns, integer), models: sessionModels(final?.modelUsage) },
     interactions: { scope: "claude-stream", childVisibility: "partial",
       completeness: !visible ? "unavailable" : code === "ok" && final ? "outer-session" : "partial",
       asks: visible ? asks.size : null,
@@ -363,6 +368,15 @@ function sessionEvidence(file) {
       ? final.permission_denials.map(d => /^[A-Za-z0-9_.:-]{1,80}$/.test(d?.tool_name) ? d.tool_name : "other") : [],
     askHeaders: visible ? [...asks.values()].flat() : [],
   };
+}
+
+// Per-model usage of the whole session (outer host and its subagents), as the CLI's result event reports it.
+function sessionModels(usage) {
+  if (!object(usage)) return [];
+  return Object.entries(usage).filter(([model, u]) => /^claude-[a-z0-9.-]{1,64}$/.test(model) && object(u)).slice(0, 16).map(([model, u]) => {
+    const tokens = ["inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"].reduce((a, k) => a + (integer(u[k]) ? u[k] : 0), 0);
+    return { model, tokens: integer(tokens) ? tokens : 0, usd: as(u.costUSD, usd) };
+  });
 }
 
 const safeLabel = v => typeof v === "string" && /^[\p{L}\p{N} _.\/-]{1,24}$/u.test(v) ? v : "other";
@@ -387,7 +401,8 @@ export function buildRecord(config) {
   const toolkitRevisionSha256 = config.chain === "10x" && commit(config.toolkitCommit)
     ? createHash("sha256").update("agent-smith/live-kpi/toolkit-v1\0" + config.toolkitCommit).digest("hex") : null;
   return validateRecord({
-    schemaVersion: 1, chain: config.chain, providerMode: config.providerMode, host: "claude", requestedRigor: "lean",
+    schemaVersion: 2, chain: config.chain, providerMode: config.providerMode, host: "claude",
+    hostModel: config.hostModel ?? null, hostEffort: config.hostEffort ?? null, requestedRigor: "lean",
     sourceCommit: config.sourceCommit, runId: config.runId, runAttempt: config.runAttempt,
     versions: Object.fromEntries(["claude", "codex", "openspec"].map(k => [k, as(config.versions?.[k], version)])),
     toolkitRevisionSha256, hostElapsedMs: config.hostElapsedMs ?? null, exitCode: config.exitCode ?? null,
