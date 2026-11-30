@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "factors": {
+    "ambiguity": { "score": 2, "evidence": "change.md fixes the outcome (proof and failure reason survive on Linux; live codex/split run passes or names the exit-1 cause), but research.md Open Question 1 leaves three options for where toolkit discovery runs (host before sandboxed Git proof, nested with scratch CODEX_HOME, or read skill from disk), each with a different ADR-024 trade-off." },
+    "novelty": { "score": 2, "evidence": "research.md: sync stdout writes adapt the existing probe pattern; moving discovery out of the Linux sandbox needs a new arrangement beside the existing host-side codex app-server at run-codex.mjs:105, with no precedent for a split preflight." },
+    "coupling": { "score": 2, "evidence": "research.md Code References: run-codex.mjs:250,290-326, permission-probe.mjs:34, runner-toolkit.mjs:13-43, init-permissions.mjs:34-43 and tools/live-kpi-run.mjs:220-223 share the preflight contract; ADR-024 same-config rule ties preflight to exec config selection." },
+    "discovery": { "score": 2, "evidence": "change.md names run-codex.mjs, the probe and the stash; research.md found further areas not named there: runner-toolkit.mjs, init-permissions.mjs, live-kpi-run.mjs setup probe, codex-helpers.mjs fake sandbox, and whether codex exec on Linux needs writable CODEX_HOME (Open Question 2)." },
+    "volume": { "score": 2, "evidence": "Expected edits in about 6 to 8 files: run-codex.mjs, permission-probe.mjs, runner-toolkit.mjs, codex-runner.test.mjs and possibly codex-helpers.mjs, docs/REFERENCE.md, ADR-024, with the stash draft as a base; a moderate amount of new code." },
+    "verification": { "score": 3, "evidence": "Regression tests can cover sync writes and refusal text with fakes (codex-helpers.mjs fake sandbox), but the real Linux seccomp loss and read-only CODEX_HOME are shown only on the GitHub-hosted runner (research.md Evidence runs), and done-when needs a live codex/split run, which is external and nondeterministic." }
+  },
+  "unknowns": [
+    "Which option for toolkit discovery placement (host before sandboxed Git proof, nested with scratch CODEX_HOME, or disk read) is chosen, and whether it satisfies ADR-024's same-config rule.",
+    "Whether codex exec on Linux needs a writable CODEX_HOME or nested namespaces for its own tool sandbox (research Open Question 2; no Linux exec run yet).",
+    "Whether the git stash 'run-codex preflight sync output' draft applies cleanly to the current branch HEAD 9851ef2c.",
+    "Whether a live codex/split run on the hosted runner will pass after the fix; this depends on external infrastructure not available to this step."
+  ],
+  "confidence": "medium"
+}

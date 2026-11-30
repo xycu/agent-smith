@@ -9,6 +9,14 @@ import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpe
 
 export const RUNNER = fileURLToPath(new URL("../scripts/run-codex.mjs", import.meta.url));
 const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
+// Every skill a dispatch of either chain can require, so the runner's host discovery passes by default.
+const SKILLS = new Set();
+for (const file of ["../policy.json", "../../openspec-pipeline/policy.json"]) {
+  JSON.parse(fs.readFileSync(new URL(file, import.meta.url), "utf8"), (key, value) => {
+    if (key === "skill" && typeof value === "string") SKILLS.add(value);
+    return value;
+  });
+}
 
 // Hand-authored 0.169.0 protocol records, never captured real-user telemetry.
 export function codexUsageRecords({ id = "root-fixture", rootId = id, turnId = `turn-${id}`,
@@ -51,12 +59,31 @@ const rootId = mode.threadId ?? "root-fixture";
 const rootTurnId = mode.rootTurnId ?? "turn-" + rootId;
 const archivedIds = new Set(Object.values(mode.pages?.true ?? {}).flatMap(page => (page.data ?? []).map(item => item.id)));
 const sourcePath = id => path.join(process.env.CODEX_HOME, archivedIds.has(id) ? "archived_sessions" : "sessions", id + ".jsonl");
+const discoveryLog = path.join(fixture, "discovery-calls.jsonl");
 if (args.includes("app-server")) {
   const readline = require("node:readline");
   let archivedLists = 0;
+  let discovery;
   fs.writeFileSync(path.join(fixture, "server-env.json"), JSON.stringify(seenEnv));
   readline.createInterface({ input: process.stdin }).on("line", line => {
     const request = JSON.parse(line);
+    // Host skill discovery initializes without experimentalApi and the metadata reader with it; their logs stay apart.
+    discovery ??= request.method === "initialize" && !request.params?.capabilities?.experimentalApi;
+    if (discovery) {
+      fs.appendFileSync(discoveryLog, JSON.stringify({ ...request, args, cwd: process.cwd(), env: seenEnv }) + "\\n");
+      if (request.id === undefined) return;
+      let result = {};
+      if (request.method === "skills/list") {
+        if (mode.oversizedDiscovery) {
+          process.stdout.write(" ".repeat(4 * 1024 * 1024 + 1));
+          return;
+        }
+        const names = mode.discoveredSkill ? [mode.discoveredSkill] : ${JSON.stringify([...SKILLS])};
+        result = { data: [{ cwd: process.cwd(), skills: names.map(name => ({ name, enabled: true, path: path.join(fixture, "SKILL.md") })) }] };
+      }
+      process.stdout.write(JSON.stringify({ id: request.id, result }) + "\\n");
+      return;
+    }
     fs.appendFileSync(path.join(fixture, "metadata-calls.jsonl"), JSON.stringify(request) + "\\n");
     if (request.id === undefined) return;
     if (mode.metadataFailure || (mode.usageMetadataFailure && request.method === "thread/read")) {
@@ -65,13 +92,6 @@ if (args.includes("app-server")) {
     }
     if (mode.usageMetadataHang && request.method === "thread/read") return;
     let result = {};
-    if (request.method === "skills/list") {
-      if (mode.oversizedDiscovery) {
-        process.stdout.write(" ".repeat(4 * 1024 * 1024 + 1));
-        return;
-      }
-      result = { data: [{ cwd: process.cwd(), skills: [{ name: mode.discoveredSkill, enabled: true, path: path.join(fixture, "SKILL.md") }] }] };
-    }
     if (request.method === "thread/list") {
       const pages = mode.pages?.[String(request.params.archived)];
       result = pages?.[request.params.cursor ?? "first"] ?? { data: [], nextCursor: null };
@@ -114,7 +134,9 @@ let input = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", chunk => input += chunk);
 process.stdin.on("end", async () => {
-  fs.appendFileSync(path.join(fixture, "calls.jsonl"), JSON.stringify({ args, input, cwd: process.cwd(), pid: process.pid, env: seenEnv }) + "\\n");
+  // A sandbox call records how many discovery requests preceded it, so ordering needs no shared clock.
+  const discoveries = args[0] === "sandbox" ? { discoveries: fs.existsSync(discoveryLog) ? fs.readFileSync(discoveryLog, "utf8").split("\\n").filter(Boolean).length : 0 } : {};
+  fs.appendFileSync(path.join(fixture, "calls.jsonl"), JSON.stringify({ args, input, cwd: process.cwd(), pid: process.pid, env: seenEnv, ...discoveries }) + "\\n");
   if (args[0] === "sandbox") {
     if (mode.preflightStderr) process.stderr.write(mode.preflightStderr);
     if (mode.preflightStdout) process.stdout.write(mode.preflightStdout);
@@ -123,6 +145,7 @@ process.stdin.on("end", async () => {
       const index = args.indexOf("--");
       const proof = require("node:child_process").spawnSync(args[index + 1], args.slice(index + 2), { timeout: 20000, encoding: "utf8" });
       process.stdout.write(proof.stdout ?? "");
+      process.stderr.write(proof.stderr ?? "");
       process.exitCode = proof.status ?? 1;
       return;
     }
@@ -226,7 +249,8 @@ export function codexFixture(chain = "10x", { profile = null, mode = {}, project
   fs.mkdirSync(tmp);
   fs.writeFileSync(path.join(bin, "codex"), FAKE, { mode: 0o755 });
   fs.writeFileSync(path.join(fixture, "mode.json"), JSON.stringify(mode));
-  const env = { ...gitEnv(project), TMPDIR: tmp, PATH: `${bin}${path.delimiter}${process.env.PATH}`, CODEX_FIXTURE: fixture, CODEX_HOME: path.join(fixture, "home") };
+  fs.writeFileSync(path.join(fixture, "SKILL.md"), "# Fixture skill");
+  const env ={ ...gitEnv(project), TMPDIR: tmp, PATH: `${bin}${path.delimiter}${process.env.PATH}`, CODEX_FIXTURE: fixture, CODEX_HOME: path.join(fixture, "home") };
   const first = run(project, ["init", project.id, "--goal", "fix typo", "--host", host, "--chain", chain], { env });
   if (first.json?.action !== "run") throw new Error(first.stdout + first.stderr);
   return { project, action: first.json, env, fixture, tmp, chain };
@@ -239,6 +263,12 @@ export function calls(fixture) {
 
 export function metadataCalls(fixture) {
   const file = path.join(fixture, "metadata-calls.jsonl");
+  return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];
+}
+
+// Host skill discovery requests, each with the app-server's args, cwd and token-like env names.
+export function discoveryCalls(fixture) {
+  const file = path.join(fixture, "discovery-calls.jsonl");
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];
 }
 

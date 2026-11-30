@@ -1,0 +1,2 @@
+- 2.5 — needs a live codex/split run on the GitHub-hosted runner; an unattended step may not push, dispatch or post to external services, and no local test or command can show what the hosted runner prints
+- 3.6 — needs the branch merged and a live Live KPI codex and split dispatch on the hosted runner; an external service, not runnable here
