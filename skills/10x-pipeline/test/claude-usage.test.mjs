@@ -737,6 +737,28 @@ test("transcript binds launch, return, tool IDs, membership and fresh message li
   }
 });
 
+// Claude Code 2.1.311 ends a subagent with a SubagentHandback call; the Agent result then points at that report.
+function handbackFixture({ handbackCall = true, stub = true } = {}) {
+  const f = transcriptFixture();
+  const rows = f.records.get("step-agent");
+  const end = rows[3];
+  if (handbackCall) end.message.content = [{ type: "tool_use", id: "handback-call", name: "SubagentHandback", input: { message: "report" } }];
+  rows.push({ ...rows[2], uuid: "handback-result", parentUuid: end.uuid, toolUseResult: undefined,
+    message: { role: "user", content: [{ type: "tool_result", tool_use_id: "handback-call", content: "Report delivered to your caller." }] } });
+  f.main[1].toolUseResult.content = [{ type: "text", text: stub
+    ? 'This agent\'s report was delivered to you as a message from "step-agent" (its SubagentHandback call). Read it there; it is not repeated here.\n'
+    : "a different final report" }];
+  f.write();
+  return f;
+}
+
+test("transcript verifies a step that ends with a SubagentHandback call and a pointer result", () => {
+  const measured = transcript(handbackFixture());
+  assert.equal(measured.usage.totalTokens, 151);
+  assert.equal(measured.usageEvidence.status, "transcript");
+  for (const options of [{ handbackCall: false }, { stub: false }]) unavailable(transcript(handbackFixture(options)), "snapshot-mismatch");
+});
+
 test("transcript binds the launch prompt time to the parent call and its first response", () => {
   for (const [agent, seconds] of [["step-agent", -1], ["step-agent", 11], ["leaf-agent", 2], ["leaf-agent", 6]]) {
     const f = transcriptFixture();

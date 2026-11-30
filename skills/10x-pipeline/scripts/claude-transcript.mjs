@@ -228,9 +228,12 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
       const time = instant(record.timestamp);
       const previous = calls.returns.get(block.tool_use_id);
       if (previous) previous.time = Math.min(previous.time, time);
+      const text = Array.isArray(result.content) ? textContent(result) : undefined;
       recordOnce(calls.returns, block.tool_use_id, { agentId: result.agentId, counts: values, ...agentCounters(result),
         total: result.totalTokens ?? values?.total, time: previous?.time ?? time,
-        text: Array.isArray(result.content) ? hash(textContent(result)) : undefined });
+        text: text === undefined ? undefined : hash(text),
+        // Claude Code 2.1.311 returns a pointer to the agent's SubagentHandback report instead of its final text.
+        handback: text !== undefined && pathId(result.agentId) && text.includes(`"${result.agentId}"`) && text.includes("SubagentHandback") });
     }
   }
   lines(main, record => inspectCalls(record, mainCalls, null, rootMeta.toolUseId), true);
@@ -292,6 +295,7 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
         const count = counters(msg.usage, transcriptBuckets);
         firstResponse = Math.min(firstResponse, node.time);
         node.text = hash(textContent(msg));
+        node.handback = Array.isArray(msg.content) && msg.content.some(block => block?.type === "tool_use" && block.name === "SubagentHandback");
         if (msg.model === "<synthetic>") {
           if (count.total !== 0) fail("unsupported-schema");
         } else {
@@ -330,7 +334,7 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
     const [end, last] = tips[0];
     const count = messages.get(last.message).count;
     if (!returned.background && (returned.total !== count.total || (returned.counts && !isDeepStrictEqual(count, returned.counts))
-        || (returned.text !== undefined && returned.text !== last.text))) fail("snapshot-mismatch");
+        || (returned.text !== undefined && returned.text !== last.text && !(returned.handback && last.handback)))) fail("snapshot-mismatch");
     const lineage = new Set();
     let up = end;
     while (up !== null) {
