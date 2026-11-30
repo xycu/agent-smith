@@ -198,26 +198,26 @@ The history branch is additive and consumers can key on schema version and run a
 
 #### Automated
 
-- [x] 1.1 Fixture tests prove both baselines pass `node --test`, the seeded acceptance fails before implementation, and each scratch repo contains exactly one chain's inputs. — 000afdcd
-- [x] 1.2 Fixture tests exercise real `prepare-run.mjs` for both chains and prove terminal publication pushes only to the bare origin and skips GitHub PR creation with a fail-on-call fake `gh`. — 000afdcd
+- [x] 1.1 Fixture tests prove both baselines pass `node --test`, the seeded acceptance fails before implementation, and each scratch repo contains exactly one chain's inputs. — afa97a84
+- [x] 1.2 Fixture tests exercise real `prepare-run.mjs` for both chains and prove terminal publication pushes only to the bare origin and skips GitHub PR creation with a fail-on-call fake `gh`. — afa97a84
 
 ### Phase 2: KPI extraction
 
 #### Automated
 
-- [x] 2.1 KPI tests verify wall time, scoped costs, coverage and retry, escalation, halt and interaction metrics from representative Claude, Codex and split evidence. — 1412541d
-- [x] 2.2 KPI tests verify a sanitized record for failure, missing or truncated evidence and distinguish measured zero, partial coverage and unknown values. — 1412541d
+- [x] 2.1 KPI tests verify wall time, scoped costs, coverage and retry, escalation, halt and interaction metrics from representative Claude, Codex and split evidence. — afa97a84
+- [x] 2.2 KPI tests verify a sanitized record for failure, missing or truncated evidence and distinguish measured zero, partial coverage and unknown values. — afa97a84
 
 ### Phase 3: Hosted workflow and history
 
 #### Automated
 
-- [x] 3.1 Local workflow checks prove the allowed events, both exact matrices, hosted runner and token separation, action pins, and KPI upload and publication wiring for a failed measurement job. — 99dc4f64
-- [x] 3.2 A fake host launch proves correct flags and credential scope, writes exactly one KPI for success and failure, and resolves status from the isolated worktree. — 99dc4f64
-- [x] 3.3 Bare-remote history tests prove initial creation, append, idempotency, collision rejection, and recovery from a concurrent non-fast-forward rejection without rewriting existing records. — 99dc4f64
+- [x] 3.1 Local workflow checks prove the allowed events, both exact matrices, hosted runner and token separation, action pins, and KPI upload and publication wiring for a failed measurement job. — afa97a84
+- [x] 3.2 A fake host launch proves correct flags and credential scope, writes exactly one KPI for success and failure, and resolves status from the isolated worktree. — afa97a84
+- [x] 3.3 Bare-remote history tests prove initial creation, append, idempotency, collision rejection, and recovery from a concurrent non-fast-forward rejection without rewriting existing records. — afa97a84
 
 #### Manual
 
-- [ ] 3.4 The owner provisions the pinned private toolkit and both provider credentials with verified spend stops, then dispatches weekly and monthly from the default branch on GitHub-hosted runners.
-- [ ] 3.5 Both dispatches exercise all selected configurations unattended with passing fixture acceptance, expected routing, visible usage coverage and no credential or private content in public outputs.
-- [ ] 3.6 Published KPI artifacts match the append-only `kpi-history` records byte for byte, and the first weekly and monthly scheduled executions choose their corresponding matrices.
+- [ ] 3.4 The owner provisions the pinned private toolkit and both provider credentials with verified spend stops, then dispatches weekly and monthly from the default branch on GitHub-hosted runners. — Partial: provisioned and dispatched from `main` on GitHub-hosted runners (claude runs 46383332065, 46432868791, 46433878665). The OpenAI key's organization blocks Codex (`codex_byok_restricted_by_api_credit_promo`), so `codex` and `split` are parked behind `KPI_CODEX_ENABLED` (#314, #315).
+- [ ] 3.5 Both dispatches exercise all selected configurations unattended with passing fixture acceptance, expected routing, visible usage coverage and no credential or private content in public outputs. — Partial: the `claude` mode passed unattended (router `done`, acceptance `pass`) in the three runs above. `codex` and `split` (runs 46474910235, 46474916266) passed the permission preflight, then failed at the first `codex exec` on the billing block. Owner archived with these parked (#314).
+- [ ] 3.6 Published KPI artifacts match the append-only `kpi-history` records byte for byte, and the first weekly and monthly scheduled executions choose their corresponding matrices. — Not proven live: history byte matching is enforced in `live-kpi-history.mjs` and its tests, and cron matrix selection by `selectCadence` tests. The owner chose not to wait for the first scheduled runs.
