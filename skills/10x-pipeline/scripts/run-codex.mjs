@@ -288,9 +288,13 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
     const tempRoot = fs.realpathSync(os.tmpdir());
     temp = fs.mkdtempSync(path.join(tempRoot, "agent-smith-codex-"));
     const probe = path.join(temp, "permission-probe.mjs");
+    // Writes are synchronous: on Linux, Codex's seccomp filter drops a sandboxed Node child's async stdout and stderr
+    // when they are the socketpair Node's spawn gives it, so the proof and every failure would vanish.
     fs.writeFileSync(probe, `import { proveCodexToolkit } from ${JSON.stringify(new URL("./runner-toolkit.mjs", import.meta.url).href)};
+import { writeSync } from "node:fs";
+process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ?? error) + "\\n"); process.exit(1); });
 `
-      + `try { await proveCodexToolkit(${JSON.stringify({ skill: required.skill ?? null, openspec: required.openspec, profile: action.profile })}); } catch { process.stdout.write(JSON.stringify({ toolkitUnavailable: true })); process.exit(1); }
+      + `try { await proveCodexToolkit(${JSON.stringify({ skill: required.skill ?? null, openspec: required.openspec, profile: action.profile })}); } catch (error) { writeSync(2, String(error?.message ?? error) + "\\n"); writeSync(1, JSON.stringify({ toolkitUnavailable: true })); process.exit(1); }
 `
       + PERMISSION_PROBE, { mode: 0o600 });
     let proofText = "";
@@ -312,7 +316,7 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
     if (preflightExpired) refuse("Codex permission preflight timed out. Resolve pending Git hooks, signing or approvals before retrying. No model launched." + detail());
     if (cancelled) refuse(`Execution cancelled by ${cancelled} during permission preflight.`);
     if (preflight.code !== 0 && proofText.trim() === '{"toolkitUnavailable":true}') {
-      refuse(`Codex cannot verify ${required.skill ?? "the required toolkit"} for ${required.template}${required.openspec ? " and OpenSpec CLI 2.0.0" : ""} inside its sandbox. No model launched.`);
+      refuse(`Codex cannot verify ${required.skill ?? "the required toolkit"} for ${required.template}${required.openspec ? " and OpenSpec CLI 2.0.0" : ""} inside its sandbox. No model launched.` + detail());
     }
     if (preflight.error || preflight.streamError || preflight.code !== 0) {
       const output = sanitizedTail(Buffer.from(proofText).subarray(-STDERR_TAIL));

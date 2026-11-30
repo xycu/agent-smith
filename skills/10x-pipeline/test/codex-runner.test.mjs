@@ -11,6 +11,7 @@ import {
 } from "./helpers.mjs";
 import { writePlan, writeReview } from "./ahead.mjs";
 import { codexChildEnv } from "../scripts/run-codex.mjs";
+import { PERMISSION_PROBE } from "../scripts/permission-probe.mjs";
 import { removeTree } from "../scripts/remove-tree.mjs";
 import { writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 import { codexFixture, execute, calls, metadataCalls, setMode, startRunner, waitForFile, runnerLeftovers } from "./codex-helpers.mjs";
@@ -711,6 +712,8 @@ test("Codex discovers the retained executor skill and required OpenSpec CLI insi
     const missing = execute(w, action);
     assert.equal(missing.json.launched, false);
     assert.match(missing.json.reason, new RegExp(required));
+    // The probe's own reason reaches the refusal through synchronous stderr.
+    assert.match(missing.json.reason, new RegExp(`Codex output: .*Codex cannot discover required skill ${required}`));
     if (chain === "10x") {
       setMode(w, { oversizedDiscovery: true });
       const module = new URL("../scripts/runner-toolkit.mjs", import.meta.url);
@@ -730,6 +733,24 @@ test("Codex discovers the retained executor skill and required OpenSpec CLI insi
     assert.equal(ok.json.completed, true, ok.json.reason);
     assert.equal(calls(w.fixture).filter(c => c.args[0] === "exec").length, 1);
   }
+});
+
+test("the sandboxed permission probe writes only synchronously", () => {
+  // On Linux, Codex's seccomp filter drops a sandboxed Node child's async writes to Node's socketpair stdio.
+  const sources = [PERMISSION_PROBE, fs.readFileSync(new URL("../scripts/run-codex.mjs", import.meta.url), "utf8").match(/fs\.writeFileSync\(probe, ([\s\S]*?)\+ PERMISSION_PROBE/)[1]];
+  for (const source of sources) assert.doesNotMatch(source, /process\.(stdout|stderr)\.write|console\./);
+});
+
+test("a failing sandboxed probe's reason reaches the refusal through its synchronous stderr", () => {
+  const w = codexFixture("openspec");
+  gitInit(w.project);
+  commitFiles(w.project, ["README.md"]);
+  fs.writeFileSync(path.join(w.fixture, "bin/openspec"), "#!/bin/sh\necho 1.0.0\n", { mode: 0o755 });
+  setMode(w, { checkToolkit: true });
+  const res = execute(w);
+  assert.equal(res.json.launched, false, res.stdout);
+  assert.match(res.json.reason, /Codex output: .*OpenSpec 2\.0\.0 is required/);
+  assert.equal(calls(w.fixture).some(c => c.args[0] === "exec"), false);
 });
 
 test("codexChildEnv drops GitHub token variables in any case and keeps the rest", () => {

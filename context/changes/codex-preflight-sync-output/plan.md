@@ -223,8 +223,8 @@ None. No policy key, run state or action field changes. The refusal text of the 
 
 #### Automated
 
-- [ ] 1.1 The stash applies cleanly to the worktree: `git stash show -p stash@{0} | git apply --check`
-- [ ] 1.2 Codex runner tests pass, including the synchronous-write guard and the failure-reason test: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 1.1 The stash applies cleanly to the worktree: `git stash show -p stash@{0} | git apply --check`
+- [x] 1.2 Codex runner tests pass, including the synchronous-write guard and the failure-reason test: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
 
 ### Phase 2: Host-side skill discovery
 

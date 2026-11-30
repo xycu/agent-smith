@@ -123,6 +123,7 @@ process.stdin.on("end", async () => {
       const index = args.indexOf("--");
       const proof = require("node:child_process").spawnSync(args[index + 1], args.slice(index + 2), { timeout: 20000, encoding: "utf8" });
       process.stdout.write(proof.stdout ?? "");
+      process.stderr.write(proof.stderr ?? "");
       process.exitCode = proof.status ?? 1;
       return;
     }
