@@ -243,10 +243,10 @@ None. No policy key, run state or action field changes. The refusal text of the 
 
 #### Automated
 
-- [x] 3.1 The ADR names option (a), the rejected options and both run IDs: `grep -c "46446025573\|46448866589" docs/ADR/ADR-024-openai-codex-support.md`
-- [x] 3.2 REFERENCE.md no longer places skill discovery inside the sandbox: `! grep -n "discover.*inside .*sandbox" docs/REFERENCE.md`
-- [x] 3.3 AGENTS.md size guard still passes: `node --test tools/test/agents-md-size.test.mjs`
-- [x] 3.4 Codex runner tests still pass after the doc edits: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 3.1 The ADR names option (a), the rejected options and both run IDs: `grep -c "46446025573\|46448866589" docs/ADR/ADR-024-openai-codex-support.md` — 1a6e308f
+- [x] 3.2 REFERENCE.md no longer places skill discovery inside the sandbox: `! grep -n "discover.*inside .*sandbox" docs/REFERENCE.md` — 1a6e308f
+- [x] 3.3 AGENTS.md size guard still passes: `node --test tools/test/agents-md-size.test.mjs` — 1a6e308f
+- [x] 3.4 Codex runner tests still pass after the doc edits: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — 1a6e308f
 
 #### Manual
 
