@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "chain": "openspec",
+  "providerMode": "codex",
+  "host": "claude",
+  "hostModel": "sonnet",
+  "hostEffort": "medium",
+  "requestedRigor": "lean",
+  "sourceCommit": "b640fd87bc8788d0ad79d102243d9baea9213df1",
+  "runId": "46437976050",
+  "runAttempt": "1",
+  "versions": {
+    "claude": "2.1.311",
+    "codex": "0.172.0",
+    "openspec": "2.0.0"
+  },
+  "toolkitRevisionSha256": null,
+  "hostElapsedMs": 44285,
+  "exitCode": 0,
+  "failureStage": "acceptance",
+  "acceptance": "fail",
+  "evidence": {
+    "meta": "ok",
+    "log": "ok",
+    "status": "ok",
+    "stream": "ok"
+  },
+  "router": {
+    "action": null,
+    "haltReason": null,
+    "ownerHalt": null
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "os-apply",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "rigor": "lean",
+      "state": "pending",
+      "wallMs": null,
+      "tokens": null,
+      "tokenScope": "legacy",
+      "routingUsd": null
+    }
+  ],
+  "tokens": {
+    "total": null,
+    "measuredSteps": 0,
+    "executedSteps": 1,
+    "coverage": {
+      "verified": 0,
+      "transcript": 0,
+      "unavailable": 0,
+      "legacy": 0,
+      "missing": 1
+    }
+  },
+  "retries": {
+    "neutralReruns": 1,
+    "failureRetries": 0,
+    "requestedFailureBumps": 0,
+    "executionRetryDispatches": 0,
+    "rollbacks": 0,
+    "skipped": 0
+  },
+  "costs": {
+    "claudeSessionUsd": 0.19276790000000002,
+    "allProvidersActualUsd": null,
+    "routingEstimateUsd": null,
+    "pricedSteps": null,
+    "stepsWithFigures": null
+  },
+  "session": {
+    "durationMs": 43733,
+    "turns": 16,
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "tokens": 614574,
+        "usd": 0.19276790000000002
+      }
+    ]
+  },
+  "interactions": {
+    "scope": "claude-stream",
+    "childVisibility": "partial",
+    "completeness": "outer-session",
+    "asks": 0,
+    "permissionDenials": 0
+  }
+}
