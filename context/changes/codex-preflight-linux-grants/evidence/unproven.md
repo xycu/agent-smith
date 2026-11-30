@@ -1,0 +1,2 @@
+- 3.6 — needs a live Live KPI workflow dispatch on the hosted runner (codex mode); dispatching or pushing an external service is forbidden unattended, and no local test covers a hosted run
+- 3.7 — needs a live Live KPI workflow dispatch on the hosted runner (split mode); same reason
