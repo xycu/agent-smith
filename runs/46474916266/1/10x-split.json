@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "chain": "10x",
+  "providerMode": "split",
+  "host": "claude",
+  "hostModel": "sonnet",
+  "hostEffort": "medium",
+  "requestedRigor": "lean",
+  "sourceCommit": "380ef603297d75fcc4051d0141025316d8a1f6c8",
+  "runId": "46474916266",
+  "runAttempt": "1",
+  "versions": {
+    "claude": "2.1.311",
+    "codex": "0.172.0",
+    "openspec": null
+  },
+  "toolkitRevisionSha256": "41b81ba707b9a0bc052b665843b971f033810090493f04cc8b8b056c1561f96c",
+  "hostElapsedMs": 71921,
+  "exitCode": 0,
+  "failureStage": "acceptance",
+  "acceptance": "fail",
+  "evidence": {
+    "meta": "ok",
+    "log": "ok",
+    "status": "ok",
+    "stream": "ok"
+  },
+  "router": {
+    "action": null,
+    "haltReason": null,
+    "ownerHalt": null
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "plan",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "failed",
+      "wallMs": 41050,
+      "tokens": null,
+      "tokenScope": "legacy",
+      "routingUsd": null
+    },
+    {
+      "n": 2,
+      "step": "plan",
+      "provider": "openai",
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "rigor": "standard",
+      "state": "pending",
+      "wallMs": null,
+      "tokens": null,
+      "tokenScope": "legacy",
+      "routingUsd": null
+    }
+  ],
+  "tokens": {
+    "total": null,
+    "measuredSteps": 0,
+    "executedSteps": 2,
+    "coverage": {
+      "verified": 0,
+      "transcript": 0,
+      "unavailable": 0,
+      "legacy": 0,
+      "missing": 2
+    }
+  },
+  "retries": {
+    "neutralReruns": 0,
+    "failureRetries": 1,
+    "requestedFailureBumps": 1,
+    "executionRetryDispatches": 0,
+    "rollbacks": 1,
+    "skipped": 0
+  },
+  "costs": {
+    "claudeSessionUsd": 0.2481884,
+    "allProvidersActualUsd": null,
+    "routingEstimateUsd": null,
+    "pricedSteps": null,
+    "stepsWithFigures": null
+  },
+  "session": {
+    "durationMs": 71427,
+    "turns": 14,
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "tokens": 540391,
+        "usd": 0.2481884
+      }
+    ]
+  },
+  "interactions": {
+    "scope": "claude-stream",
+    "childVisibility": "partial",
+    "completeness": "outer-session",
+    "asks": 0,
+    "permissionDenials": 0
+  }
+}
