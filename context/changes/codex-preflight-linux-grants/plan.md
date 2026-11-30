@@ -222,20 +222,20 @@ None. No policy key, envelope field or on-disk format changes. `preflight.grant`
 
 #### Automated
 
-- [x] 2.1 Spawn-options regression test passes: `node --test --test-name-pattern="OpenSpec CLI proof" skills/10x-pipeline/test/codex-runner.test.mjs`
-- [x] 2.2 Covering test file passes (existing OpenSpec refusal tests included): `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
-- [x] 2.3 No default-pipe `execFileSync("openspec"` remains: `grep -n 'execFileSync("openspec"' skills/10x-pipeline/scripts/runner-toolkit.mjs` prints nothing
-- [x] 2.4 The sync-writes guard still passes in the same file (test "the sandboxed permission probe writes only synchronously")
+- [x] 2.1 Spawn-options regression test passes: `node --test --test-name-pattern="OpenSpec CLI proof" skills/10x-pipeline/test/codex-runner.test.mjs` — e937e912
+- [x] 2.2 Covering test file passes (existing OpenSpec refusal tests included): `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — e937e912
+- [x] 2.3 No default-pipe `execFileSync("openspec"` remains: `grep -n 'execFileSync("openspec"' skills/10x-pipeline/scripts/runner-toolkit.mjs` prints nothing — e937e912
+- [x] 2.4 The sync-writes guard still passes in the same file (test "the sandboxed permission probe writes only synchronously") — e937e912
 
 ### Phase 3: Docs, ADR amendment and live acceptance
 
 #### Automated
 
-- [ ] 3.1 Docs mention the new probe set and spawn options: `grep -n "never into the common" docs/REFERENCE.md` and `grep -n "stdin ignored" docs/REFERENCE.md` each print a line
-- [ ] 3.2 ADR amendment present with all three evidence runs: `grep -c "46464322977\|46464492609\|46464653499" docs/ADR/ADR-024-openai-codex-support.md` prints at least 3
-- [ ] 3.3 AGENTS.md size guard passes: `node --test tools/test/agents-md-size.test.mjs`
-- [ ] 3.4 Skill-loop guard passes: `node --test skills/10x-pipeline/test/skill-loop.test.mjs`
-- [ ] 3.5 Covering test file still passes: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 3.1 Docs mention the new probe set and spawn options: `grep -n "never into the common" docs/REFERENCE.md` and `grep -n "stdin ignored" docs/REFERENCE.md` each print a line
+- [x] 3.2 ADR amendment present with all three evidence runs: `grep -c "46464322977\|46464492609\|46464653499" docs/ADR/ADR-024-openai-codex-support.md` prints at least 3
+- [x] 3.3 AGENTS.md size guard passes: `node --test tools/test/agents-md-size.test.mjs`
+- [x] 3.4 Skill-loop guard passes: `node --test skills/10x-pipeline/test/skill-loop.test.mjs`
+- [x] 3.5 Covering test file still passes: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
 
 #### Manual
 
