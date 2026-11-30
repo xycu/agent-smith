@@ -291,6 +291,8 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
     if (required.skill) {
       try { await proveCodexSkill({ skill: required.skill, profile: action.profile, cwd: ROOT, env: codexChildEnv() }); }
       catch (error) {
+        // A group signal (terminal Ctrl-C) also kills the discovery child; report the cancellation, not a missing skill.
+        if (cancelled) refuse(`Execution cancelled by ${cancelled} during skill discovery.`);
         const output = sanitizedTail(Buffer.from(failureReason(error)).subarray(-STDERR_TAIL));
         refuse(`Codex cannot verify ${required.skill} for ${required.template}. No model launched.` + (output ? ` Codex output: ${output}` : ""));
       }
