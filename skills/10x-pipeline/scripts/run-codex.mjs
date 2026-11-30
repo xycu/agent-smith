@@ -307,7 +307,7 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
 import { writeSync } from "node:fs";
 process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ?? error) + "\\n"); process.exit(1); });
 `
-      + (required.openspec ? `try { proveOpenspecCli(); } catch (error) { writeSync(2, String(error?.message ?? error) + "\\n"); writeSync(1, JSON.stringify({ toolkitUnavailable: true })); process.exit(1); }
+      + (required.openspec ? `try { proveOpenspecCli(process.argv[3]); } catch (error) { writeSync(2, String(error?.message ?? error) + "\\n"); writeSync(1, JSON.stringify({ toolkitUnavailable: true })); process.exit(1); }
 ` : "")
       + PERMISSION_PROBE, { mode: 0o600 });
     let proofText = "";

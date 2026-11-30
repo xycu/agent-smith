@@ -3,11 +3,20 @@
 // env: a nested app-server cannot start inside the Linux sandbox (read-only CODEX_HOME, no nested user namespace).
 import fs from "node:fs";
 import path from "node:path";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
-export function proveOpenspecCli() {
-  if (execFileSync("openspec", ["--version"], { timeout: 5000, encoding: "utf8" }).trim() !== "2.0.0") {
-    throw new Error("OpenSpec 2.0.0 is required in the execution environment.");
+// No pipe or socketpair: in Codex's Linux sandbox a stdin pipe fails the spawn with EPERM and a socketpair stdout drops
+// a Node child's output (hosted runs 46464322977, 46464492609, 46464653499), so output goes to a scratch file.
+export function proveOpenspecCli(scratch) {
+  const file = path.join(scratch, "openspec-version");
+  const fd = fs.openSync(file, "w", 0o600);
+  let result;
+  try { result = spawnSync("openspec", ["--version"], { timeout: 5000, stdio: ["ignore", fd, fd] }); }
+  finally { fs.closeSync(fd); }
+  if (result.error) throw result.error;
+  const output = fs.readFileSync(file, "utf8").trim();
+  if (result.status !== 0 || output !== "2.0.0") {
+    throw new Error("OpenSpec 2.0.0 is required in the execution environment." + (output ? ` openspec --version: ${output}` : ""));
   }
 }
 

@@ -749,6 +749,36 @@ test("the sandboxed permission probe writes only synchronously", () => {
   for (const source of sources) assert.doesNotMatch(source, /process\.(stdout|stderr)\.write|console\./);
 });
 
+test("the OpenSpec CLI proof gives openspec no stdin pipe and a regular-file stdout", { skip: process.platform === "win32" && "shebang script" }, () => {
+  // Codex's Linux sandbox refuses a stdin pipe (EPERM) and drops a Node child's socketpair output; macOS cannot
+  // reproduce that, so the spawn options are asserted from inside the child.
+  const base = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TMPDIR ?? "/tmp"), "openspec-proof-"));
+  try {
+    const bin = path.join(base, "bin");
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, "openspec"), `#!/usr/bin/env node
+const fs = require("node:fs");
+const [stdin, stdout] = [fs.fstatSync(0), fs.fstatSync(1)];
+fs.appendFileSync(process.env.OPENSPEC_RECORD, JSON.stringify({ stdinFifo: stdin.isFIFO(), stdinSocket: stdin.isSocket(), stdoutFile: stdout.isFile() }) + "\\n");
+console.log(process.env.OPENSPEC_VERSION);
+`, { mode: 0o755 });
+    const record = path.join(base, "record.jsonl");
+    const module = new URL("../scripts/runner-toolkit.mjs", import.meta.url);
+    const prove = (version) => {
+      const scratch = fs.mkdtempSync(path.join(base, "scratch-"));
+      return spawnSync(process.execPath, ["--input-type=module", "-e",
+        `import { proveOpenspecCli } from ${JSON.stringify(module.href)}; proveOpenspecCli(${JSON.stringify(scratch)});`],
+      { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, OPENSPEC_RECORD: record, OPENSPEC_VERSION: version }, encoding: "utf8", timeout: 10000 });
+    };
+    const ok = prove("2.0.0");
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.deepEqual(JSON.parse(fs.readFileSync(record, "utf8")), { stdinFifo: false, stdinSocket: false, stdoutFile: true });
+    const old = prove("1.0.0");
+    assert.equal(old.status, 1);
+    assert.match(old.stderr, /OpenSpec 2\.0\.0 is required/);
+  } finally { removeTree(base); }
+});
+
 test("a failing sandboxed probe's reason reaches the refusal through its synchronous stderr", () => {
   const w = codexFixture("openspec");
   gitInit(w.project);

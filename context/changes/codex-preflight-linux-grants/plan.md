@@ -213,19 +213,19 @@ None. No policy key, envelope field or on-disk format changes. `preflight.grant`
 
 #### Automated
 
-- [x] 1.1 Probe regression test passes: `node --test --test-name-pattern="permission probe" skills/10x-pipeline/test/codex-runner.test.mjs`
-- [x] 1.2 Covering test file passes: `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
-- [x] 1.3 The probe source no longer lists the bare common root: `grep -n "const dirs" skills/10x-pipeline/scripts/permission-probe.mjs` shows no standalone `common,` entry
-- [x] 1.4 Recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs`
+- [x] 1.1 Probe regression test passes: `node --test --test-name-pattern="permission probe" skills/10x-pipeline/test/codex-runner.test.mjs` — 4d77b0cd
+- [x] 1.2 Covering test file passes: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — 4d77b0cd
+- [x] 1.3 The probe source no longer lists the bare common root: `grep -n "const dirs" skills/10x-pipeline/scripts/permission-probe.mjs` shows no standalone `common,` entry — 4d77b0cd
+- [x] 1.4 Recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs` — 4d77b0cd
 
 ### Phase 2: OpenSpec CLI proof avoids pipe stdio
 
 #### Automated
 
-- [ ] 2.1 Spawn-options regression test passes: `node --test --test-name-pattern="OpenSpec CLI proof" skills/10x-pipeline/test/codex-runner.test.mjs`
-- [ ] 2.2 Covering test file passes (existing OpenSpec refusal tests included): `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
-- [ ] 2.3 No default-pipe `execFileSync("openspec"` remains: `grep -n 'execFileSync("openspec"' skills/10x-pipeline/scripts/runner-toolkit.mjs` prints nothing
-- [ ] 2.4 The sync-writes guard still passes in the same file (test "the sandboxed permission probe writes only synchronously")
+- [x] 2.1 Spawn-options regression test passes: `node --test --test-name-pattern="OpenSpec CLI proof" skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 2.2 Covering test file passes (existing OpenSpec refusal tests included): `node --test skills/10x-pipeline/test/codex-runner.test.mjs`
+- [x] 2.3 No default-pipe `execFileSync("openspec"` remains: `grep -n 'execFileSync("openspec"' skills/10x-pipeline/scripts/runner-toolkit.mjs` prints nothing
+- [x] 2.4 The sync-writes guard still passes in the same file (test "the sandboxed permission probe writes only synchronously")
 
 ### Phase 3: Docs, ADR amendment and live acceptance
 
