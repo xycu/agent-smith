@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "chain": "openspec",
+  "providerMode": "claude",
+  "host": "claude",
+  "hostModel": "sonnet",
+  "hostEffort": "medium",
+  "requestedRigor": "lean",
+  "sourceCommit": "9f29b36adf631ee5a06d2bc709523411b2d0796e",
+  "runId": "46435327718",
+  "runAttempt": "1",
+  "versions": {
+    "claude": "2.1.311",
+    "codex": null,
+    "openspec": "2.0.0"
+  },
+  "toolkitRevisionSha256": null,
+  "hostElapsedMs": 143633,
+  "exitCode": 0,
+  "failureStage": null,
+  "acceptance": "pass",
+  "evidence": {
+    "meta": "ok",
+    "log": "ok",
+    "status": "ok",
+    "stream": "ok"
+  },
+  "router": {
+    "action": "done",
+    "haltReason": null,
+    "ownerHalt": false
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "os-apply",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "high",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 60936,
+      "tokens": 146788,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 2,
+      "step": "os-verify",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "high",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 47701,
+      "tokens": 101363,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    }
+  ],
+  "tokens": {
+    "total": 248151,
+    "measuredSteps": 2,
+    "executedSteps": 2,
+    "coverage": {
+      "verified": 0,
+      "transcript": 2,
+      "unavailable": 0,
+      "legacy": 0,
+      "missing": 0
+    }
+  },
+  "retries": {
+    "neutralReruns": 0,
+    "failureRetries": 0,
+    "requestedFailureBumps": 0,
+    "executionRetryDispatches": 0,
+    "rollbacks": 0,
+    "skipped": 0
+  },
+  "costs": {
+    "claudeSessionUsd": 0.5314496,
+    "allProvidersActualUsd": 0.5314496,
+    "routingEstimateUsd": null,
+    "pricedSteps": null,
+    "stepsWithFigures": null
+  },
+  "session": {
+    "durationMs": 143072,
+    "turns": 18,
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "tokens": 1111059,
+        "usd": 0.5314496
+      }
+    ]
+  },
+  "interactions": {
+    "scope": "claude-stream",
+    "childVisibility": "partial",
+    "completeness": "outer-session",
+    "asks": 0,
+    "permissionDenials": 0
+  }
+}
