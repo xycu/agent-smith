@@ -116,6 +116,10 @@ jobs:
           if [[ "$KPI_CHAIN" = openspec ]]; then packages+=(@fission-ai/openspec@2.0.0); fi
           npm install --prefix "$RUNNER_TEMP/kpi-cli" --no-save --package-lock=false "${packages[@]}" >"$RUNNER_TEMP/kpi-install.log" 2>&1
           echo "$RUNNER_TEMP/kpi-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      # Codex's Linux sandbox (bubblewrap) needs unprivileged user namespaces, which the Ubuntu 24.04 image blocks through AppArmor.
+      - name: Allow user namespaces for the Codex sandbox
+        if: ${{ matrix.providerMode != 'claude' }}
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Measure fixture and extract record
         id: measurement
         if: ${{ !cancelled() }}

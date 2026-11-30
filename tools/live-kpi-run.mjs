@@ -216,7 +216,11 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
       if (version !== versions[name]) throw new Error("unexpected CLI version");
     }
     result.toolkitCommit = prepareToolkit(chain, routedCodex, source, env, toolkit, toolkitRef);
-    if (routedCodex) configureCodex(source, env);
+    if (routedCodex) {
+      configureCodex(source, env);
+      // The same native sandbox as run-codex's permission preflight, with no model: a dry run proves it starts on this runner.
+      command("codex", ["sandbox", "--", process.execPath, "-e", "process.stdout.write('sandbox ok')"], source, env);
+    }
     seedFixture(directory);
     command(process.execPath, ["--test"], source, env);
     result.failureStage = "launch";
