@@ -169,4 +169,4 @@ Existing readers keep the same evidence shape. Previous records lacking exact at
 
 #### Manual
 
-- [ ] 2.2 A live native Claude Desktop pipeline run records Claude token figures and retains its evidence file under `evidence/`.
+- [x] 2.2 A live native Claude Desktop pipeline run records Claude token figures and retains its evidence file under `evidence/`. — evidence: evidence/command-claude-desktop-transcript.md
