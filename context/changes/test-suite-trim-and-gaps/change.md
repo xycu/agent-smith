@@ -1,7 +1,7 @@
 ---
 change_id: test-suite-trim-and-gaps
 title: Trim slow and wording-pin tests and cover the untested router branches
-status: implemented
+status: impl_reviewed
 created: 2026-11-19
 updated: 2026-12-01
 archived_at: null
