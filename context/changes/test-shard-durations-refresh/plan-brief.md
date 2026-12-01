@@ -19,7 +19,7 @@ Each discovered test file has a fresh positive duration in seconds. The new guar
 | Decision | Choice | Why |
 | --- | --- | --- |
 | Timing coverage | Measure the entire post-trim suite, including the guard | All six shards use weights from the same workload. |
-| Guard | Add `tools/test/test-durations.test.mjs` and share the runner's file discovery | The test catches missing and stale keys using the inventory CI actually runs. |
+| Guard | Add `tools/test/test-durations.test.mjs`, share the runner's file discovery and test a pure comparison with synthetic inputs | The test catches missing and stale keys using the inventory CI actually runs, and its messages stay covered. |
 | Timing source | Use local Node 24 file summaries with coverage and two concurrent files | The runner emits one elapsed duration per file under the same coverage and concurrency settings as CI. |
 | CLI entry point | Keep `isEntryPoint` from `pr-common.mjs` and document it in the tools index | The shard runner already shares the helper with four Live KPI tools. |
 

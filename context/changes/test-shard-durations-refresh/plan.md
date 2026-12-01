@@ -53,7 +53,7 @@ Add the inventory check and refresh the full table from one post-trim timing pas
 
 **Intent** Catch a missing entry when a file is added and a stale entry when a file is removed or renamed.
 
-**Contract** Compare discovery and JSON keys in both directions. Report all mismatches in sorted order. For each missing file, name `tools/test-durations.json` and show the exact quoted repository-relative key with instructions to set its value to measured seconds. For each stale key, name the exact entry to remove. A key for a path outside the suite globs is stale even when that path exists. Retain the finite, positive value check.
+**Contract** Compare discovery and JSON keys in both directions. Report all mismatches in sorted order. For each missing file, name `tools/test-durations.json` and show the exact quoted repository-relative key with instructions to set its value to measured seconds. For each stale key, name the exact entry to remove. A key for a path outside the suite globs is stale even when that path exists. Retain the finite, positive value check. Put the comparison in a pure function of the discovered file list and the table, and test it in the same file with synthetic inputs: one missing key, one stale key, and one key for an existing file outside the suite globs, asserting the exact add and remove messages. A second test applies the function to the real discovery and table.
 
 #### 3. Replace the duration table from measurements
 
@@ -61,7 +61,7 @@ Add the inventory check and refresh the full table from one post-trim timing pas
 
 **Intent** Weight all files against the same post-trim workload, including every previously timed file.
 
-**Contract** Capture one successful file-scoped `test:summary` event from Node 24's `node:test` runner per discovered test file. Use process isolation, coverage, two concurrent files, `GH_LIVE=0`, and the repository's OpenSpec 2.0.0 CLI contract setup. Ignore the aggregate summary for timings and use it to check the run result. Normalize each summary path to its repository-relative suite key and convert milliseconds to positive seconds. Require an exact key match with one fresh sample per file before writing the sorted table. Record the revision, Node version, platform, timing method, and any expected environment skips with the verification evidence.
+**Contract** Capture one successful file-scoped `test:summary` event from Node 24's `node:test` runner per discovered test file. Use process isolation, coverage, two concurrent files, `GH_LIVE=0`, and the repository's OpenSpec 2.0.0 CLI contract setup. Ignore the aggregate summary for timings and use it to check the run result. Normalize each summary path to its repository-relative suite key and convert milliseconds to seconds rounded to one decimal with a 0.1 floor, as in the existing table, so no fast file records 0. Require an exact key match with one fresh sample per file before writing the sorted table. Record the revision, Node version, platform, timing method, and any expected environment skips with the verification evidence.
 
 #### 4. Update the tools index
 
@@ -69,11 +69,11 @@ Add the inventory check and refresh the full table from one post-trim timing pas
 
 **Intent** Explain how contributors maintain the table and why the shard tool imports the shipped helper.
 
-**Contract** Add a row for `test-durations.test.mjs`, update the existing shard-test row and timing provenance, and describe how to measure a file and add or remove a key. Note that the shard runner retains the `isEntryPoint` import from `pr-common.mjs` and shares it with the Live KPI tools.
+**Contract** Add a row for `test-durations.test.mjs`, update the existing shard-test row and timing provenance, and describe how to measure a file and add or remove a key. Give one self-contained, copy-pasteable command that prints a single file's elapsed seconds by the same method as the pass (the `run()` API, coverage on, file-scoped summary), and check that it reproduces a value from the pass for one file. The full-pass measurement script stays out of the repository. Note that the shard runner retains the `isEntryPoint` import from `pr-common.mjs` and shares it with the Live KPI tools.
 
 ### Critical Implementation Details
 
-The new guard discovers itself. Preserve the original table for comparison and recovery, then seed local missing keys with the existing fallback before the measurement so the guard can pass. Replace the temporary values only after the timing pass validates the complete set. Restore the original bytes if the pass fails, and keep provisional values out of the committed table.
+The new guard discovers itself. Preserve the original table for comparison and recovery, then seed local missing keys with the existing fallback before the measurement so the guard can pass. Replace the temporary values only after the timing pass validates the complete set. Restore the original bytes if the pass fails, and keep provisional values out of the committed table. Land every edit to a suite file, including the two shard tests and the guard, before the pass, so each file is timed in its final form. The pass is the step's one full local suite run: after a failure, diagnose the failing files one at a time and report the diagnosis instead of starting a second full pass unless the run goal asks for it.
 
 ### Success Criteria
 
@@ -90,13 +90,13 @@ The new guard discovers itself. Preserve the original table for comparison and r
 
 ## Testing Strategy
 
-Run one full-suite timing pass during implementation. A two-file probe on Node 24.19.0 confirmed that `run({ files, concurrency: 2, coverage: true })` with `--experimental-test-coverage` reports a file path and `duration_ms` per file, followed by a summary without a file path. Use the same discovery for measurement and validation. Test the guard against the real table, then verify both diagnostics by omitting a discovered key and adding one for a nonexistent file. Restore the refreshed table before running the focused checks.
+Run one full-suite timing pass during implementation. A two-file probe on Node 24.19.0 confirmed that `run({ files, concurrency: 2, coverage: true })` with `--experimental-test-coverage` reports a file path and `duration_ms` per file, followed by a summary without a file path. Use the same discovery for measurement and validation. Test the guard against the real table, and rely on its committed synthetic-input test to prove both diagnostics, with no edit to the real table.
 
 Local implementation checks complete before publication. The full PR CI result is a post-publication manual check.
 
 ## Performance Considerations
 
-For comparison, feed the same discovered file list to `splitTests` with the old and refreshed tables. Sum the fresh measurements for each assignment, including the new guard in both, so the old table's optimistic 5-second defaults and obsolete fixtures cannot distort the baseline. Record the six totals and their spread, and investigate a higher busiest-shard estimate before accepting the refresh. Local measurements estimate workload and actual CI job times can vary with platform and runner contention.
+For comparison, feed the same discovered file list to `splitTests` with the old and refreshed tables. Sum the fresh measurements for each assignment, including the new guard in both, so the old table's optimistic 5-second defaults and obsolete fixtures cannot distort the baseline. Record the six totals and their spread, and investigate a higher busiest-shard estimate before accepting the refresh. Greedy assignment is not optimal, so the refreshed split can exceed the old one by chance; if it stays higher after investigation, leave row 1.4 unticked and report both numbers. Local measurements estimate workload and actual CI job times can vary with platform and runner contention.
 
 ## Migration Notes
 
