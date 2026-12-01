@@ -116,10 +116,10 @@ The JSON remains a map from repository-relative test paths to positive seconds. 
 
 #### Automated
 
-- [x] 1.1 The post-trim timing pass succeeds and produces one fresh positive duration for every discovered file, including the guard, with no missing or stale keys.
-- [x] 1.2 The duration guard passes on the refreshed table and fails on a controlled fixture change with both a missing key and a stale key, naming the exact add and remove actions.
-- [x] 1.3 The covering tests pass via `node --test --test-concurrency=2 tools/test/test-durations.test.mjs tools/test/test-shards.test.mjs tools/test/ci-runner.test.mjs`.
-- [x] 1.4 Both six-shard assignments are scored against the same new timings. The comparison records the spread across all six and shows that the busiest shard's estimated load holds steady or decreases.
+- [x] 1.1 The post-trim timing pass succeeds and produces one fresh positive duration for every discovered file, including the guard, with no missing or stale keys. — 6450477c
+- [x] 1.2 The duration guard passes on the refreshed table and fails on a controlled fixture change with both a missing key and a stale key, naming the exact add and remove actions. — 6450477c
+- [x] 1.3 The covering tests pass via `node --test --test-concurrency=2 tools/test/test-durations.test.mjs tools/test/test-shards.test.mjs tools/test/ci-runner.test.mjs`. — 6450477c
+- [x] 1.4 Both six-shard assignments are scored against the same new timings. The comparison records the spread across all six and shows that the busiest shard's estimated load holds steady or decreases. — 6450477c
 
 #### Manual
 
