@@ -51,5 +51,15 @@
   "rigor": {
     "level": "standard",
     "by": "goal plain"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "impl review APPROVED",
+    "manualPending": [
+      "1.5 After orchestrator publication, confirm that all six PR CI test shards pass the full suite."
+    ],
+    "manualNotProved": [
+      "1.5 After orchestrator publication, confirm that all six PR CI test shards pass the full suite. — not proved: needs the run pull request published by the orchestrator and its six CI test shards to finish; no PR exists in this step and push, gh and publication are forbidden, so no test, command or script here"
+    ]
   }
 }
