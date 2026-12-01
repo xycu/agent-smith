@@ -27,14 +27,6 @@ test("run throws a clear error when the script is killed by a signal", { skip: p
   assert.throws(() => run(project, ["status", "x"], { script, timeout: 5000 }), /route\.mjs status x was killed by SIGKILL/);
 });
 
-test("run still returns the result of a fast script", () => {
-  const project = makeProject();
-  const script = writeScript(project, 'console.log(JSON.stringify({ ok: true }));\n');
-  const res = run(project, ["status", "x"], { script, timeout: 5000 });
-  assert.equal(res.status, 0);
-  assert.equal(res.json.ok, true);
-});
-
 test("git throws a timeout error", { skip: !gitAvailable() }, () => {
   const project = makeProject();
   const start = Date.now();

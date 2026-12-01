@@ -6,7 +6,9 @@ import { prepareProjectGates } from "./prepare-run-gates.mjs";
 import { readPolicyObject, readIsolationPolicy, isolationEnabled, integrationBranch, runBranch, runBranchName, validateRunBranch, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
 
 const USAGE = "Usage: prepare-run.mjs <id> [--chain 10x|openspec] [--cleanup]";
-const GIT_TIMEOUT_MS = 120000;
+// The timeout regression test lowers the per-call limit to exercise subprocess termination quickly.
+const gitTimeoutOverride = Number(process.env.GIT_TIMEOUT_MS);
+const GIT_TIMEOUT_MS = Number.isSafeInteger(gitTimeoutOverride) && gitTimeoutOverride > 0 ? gitTimeoutOverride : 120000;
 const setupDeadline = performance.now() + 590000;
 const COMMIT_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

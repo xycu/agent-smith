@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "factors": {
+    "ambiguity": { "score": 2, "evidence": "change.md fixes the outcome and its Done-when list, but leaves open whether the budget tests stay (Direction: 'Decide for the budget tests') and whether helpers-env scratch dirs move to the system temp dir or get .gitignore patterns; each has more than one reasonable answer." },
+    "novelty": { "score": 1, "evidence": "change.md 'Direction' adapts existing patterns: an env override for a constant (prepare-run.mjs:8 GIT_TIMEOUT_MS), removeTree from scripts/remove-tree.mjs, and the existing node --test suite; no new mechanism is named." },
+    "coupling": { "score": 2, "evidence": "change.md touches several modules: prepare-run.mjs, flow.mjs:778 and :816, steps.mjs:532 and :594-599, remove-tree.mjs:50, open-pr.mjs:173, :262, :281-283, :331, plus test READMEs and .gitignore. They have internal callers only, none public." },
+    "discovery": { "score": 1, "evidence": "change.md names the locations of every branch and test file; one search is needed to see what first-attempt-drop-unmeasured covers before the budget-test decision." },
+    "volume": { "score": 3, "evidence": "change.md lists more than 10 files: about 10 test files (skill-loop, archive-gate, nested-subagents, rules, openspec-skill, pr-comment, prepare-run-timeout, four budget tests, helpers-env, helpers-timeout, agents-md-no-imports), several new behavior tests, 4 or more source modules and READMEs." },
+    "verification": { "score": 2, "evidence": "The node --test suite covers most of it, but each new test must be shown to fail when its branch is removed, which needs a mutation check in a scratch copy; the timeout and repo-cleanliness checks need a new harness part." }
+  },
+  "unknowns": [
+    "Whether first-attempt-drop-unmeasured removes the subject of the budget tests, which decides whether they stay.",
+    "Whether the helpers-env and helpers-timeout tests are used by any other test file, which decides whether they can be deleted.",
+    "Whether --test-concurrency=2 can be raised safely, since scratch-project tests may collide; not checked."
+  ],
+  "confidence": "medium"
+}

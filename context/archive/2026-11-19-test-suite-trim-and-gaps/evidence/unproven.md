@@ -1,0 +1,1 @@
+- 2.5 — needs the PR's CI result and a timing post in the PR; both are external services (GitHub CI, PR comment), and this step may not push, call gh or post, and a local full-suite run does not prove PR CI

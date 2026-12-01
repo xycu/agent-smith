@@ -53,6 +53,19 @@ test("removeTree on a missing path does nothing", () => {
   assert.deepEqual(removeTree(path.join(base, "nope")), { files: 0, dirs: 0 });
 });
 
+test("removeTree unlinks a directory symlink passed as the root", () => {
+  const base = scratch();
+  const outside = path.join(base, "outside");
+  fs.mkdirSync(outside);
+  const sentinel = path.join(outside, "keep.txt");
+  fs.writeFileSync(sentinel, "keep");
+  const link = path.join(base, "root-link");
+  fs.symlinkSync(outside, link, "dir");
+  assert.deepEqual(removeTree(link), { files: 1, dirs: 0 });
+  assert.throws(() => fs.lstatSync(link), { code: "ENOENT" });
+  assert.equal(fs.readFileSync(sentinel, "utf8"), "keep");
+});
+
 test("removeTree unlinks a plain file", () => {
   const base = scratch();
   const file = path.join(base, "f.txt");
