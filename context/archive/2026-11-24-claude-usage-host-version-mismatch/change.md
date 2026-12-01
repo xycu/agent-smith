@@ -1,10 +1,10 @@
 ---
 change_id: claude-usage-host-version-mismatch
 title: Claude token counts lost when the orchestrator passes a mismatched host version
-status: impl_reviewed
+status: archived
 created: 2026-11-24
-updated: 2026-11-25
-archived_at: null
+updated: 2026-12-01
+archived_at: 2026-12-01T14:12:04Z
 ---
 
 ## Notes
