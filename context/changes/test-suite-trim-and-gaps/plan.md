@@ -120,10 +120,10 @@ The timeout override is additive and existing callers keep the 120000 ms default
 
 #### Automated
 
-- [x] 2.1 Pass the focused prepare-run, skill, environment, and helper tests with the one-second Git deadline.
-- [x] 2.2 Accept a shared three-byte Anti-stall prose edit and reject a missing required section, a removed STOP exception, and a one-sided Anti-stall edit.
-- [x] 2.3 Confirm helpers-env leaves no scratch directory at the repo root on both a normal run and an interruption immediately after either directory is created.
-- [x] 2.4 Record before and after summed test-case times with the selected files, Node version, concurrency, and scope.
+- [x] 2.1 Pass the focused prepare-run, skill, environment, and helper tests with the one-second Git deadline. — 0d560554
+- [x] 2.2 Accept a shared three-byte Anti-stall prose edit and reject a missing required section, a removed STOP exception, and a one-sided Anti-stall edit. — 0d560554
+- [x] 2.3 Confirm helpers-env leaves no scratch directory at the repo root on both a normal run and an interruption immediately after either directory is created. — 0d560554
+- [x] 2.4 Record before and after summed test-case times with the selected files, Node version, concurrency, and scope. — 0d560554
 
 #### Manual
 
