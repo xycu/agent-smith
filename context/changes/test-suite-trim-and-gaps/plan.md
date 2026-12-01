@@ -127,4 +127,4 @@ The timeout override is additive and existing callers keep the 120000 ms default
 
 #### Manual
 
-- [ ] 2.5 Confirm PR CI passes the complete suite and record the before and after timing evidence in the PR.
+- [x] 2.5 Confirm PR CI passes the complete suite and record the before and after timing evidence in the PR. — PR #317 CI green on 87ac4535; timing posted in issuecomment-7312281245
