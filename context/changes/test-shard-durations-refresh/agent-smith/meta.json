@@ -1,0 +1,50 @@
+{
+  "id": "test-shard-durations-refresh",
+  "goal": "Follow change.md with today's numbers: the suite glob matches 92 test files and tools/test-durations.json has 76 entries, so 16 are missing (accounting-readers, claude-capture, claude-runner, claude-usage, codex-rules, codex-usage, init-permissions, init-usage, plan-rows, usage-evidence, five tools/test/live-kpi* files and tools/test/test-shards) and none is stale. Re-measure durations for every file on the post-trim suite (after #317), not only the missing ones, so the six shards balance again. Add a test in tools/test/ that fails when a suite file has no entry or an entry names a missing file, and whose message says exactly what to add; or document a regeneration command where contributors look first. Keep the isEntryPoint import from pr-common.mjs, which several tools/ scripts now share, and note it in the tools index. Same shard count and CI job layout, no dependencies, test-index row for a new test, chore or test commits only.",
+  "host": "claude",
+  "providerMode": "split",
+  "prComment": true,
+  "isolated": true,
+  "branch": "agent-smith/test-shard-durations-refresh",
+  "baseSha": "629cd5158c16816ce69006114d3c358fac7d9a17",
+  "provenance": {
+    "schemaVersion": 1,
+    "plugin": "1.19.0",
+    "sections": {
+      "advisor": "bff1aa1fb5e34e3b",
+      "agentFiles": "2c10243b953d64dd",
+      "agents": "374f6dc7eadb4068",
+      "archive": "cea6b29e39cfe6c0",
+      "claudeCapture": "378bea4d4ab463c0",
+      "codeReplan": "2d06e637baae3d3d",
+      "codex": "bf7fb87c06a249bf",
+      "complexity": "997fa59224abe417",
+      "escalation": "b7425a0a9da972e9",
+      "executors": "44feddc34303e2e2",
+      "extraSteps": "655927dfce30050f",
+      "hookFiles": "0d997f3da9a9d6a0",
+      "isolation": "a0a594659b853084",
+      "ladder": "bae84c4b321c5fcd",
+      "lessons": "92d849fccafd0527",
+      "limits": "ad6be642613c2b99",
+      "manualVerify": "095e9c1b8cc5db5d",
+      "preplan": "a9307608313095d4",
+      "prompts": "9c76036954770e5b",
+      "review": "1999a8dcf43456af",
+      "rigor": "94627084d626c161",
+      "risk": "4ef391c49151f196",
+      "ruleFiles": "a36a6381bc917264",
+      "score": "dc16b78fdf08a0df",
+      "splitProviders": "e23dcbd325996cb7",
+      "steps": "186a94992cdd2ace"
+    },
+    "flags": {
+      "providerMode": "split",
+      "archive": false,
+      "chrome": true,
+      "score.minRigor": "standard",
+      "agents.restricted": false,
+      "advisor.enabled": false
+    }
+  }
+}
