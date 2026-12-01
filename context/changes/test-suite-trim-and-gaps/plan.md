@@ -22,9 +22,11 @@ Each named branch has a test that passes with normal code and fails when that br
 
 ## Scope boundaries
 
-Shard timing refresh belongs to [test-shard-durations-refresh](../test-shard-durations-refresh/change.md). Budget policy and unrelated prose guards stay with their existing owners. PR publication and its CI result are owner and orchestrator actions.
+Shard timing refresh belongs to [test-shard-durations-refresh](../test-shard-durations-refresh/change.md). Budget policy stays with its existing owner. The other wording guards that [change.md](change.md) lists (`archive-gate.test.mjs`, `nested-subagents.test.mjs`, `rules.test.mjs`, the prose tests of `openspec-skill.test.mjs` and `pr-comment.test.mjs:716-834`) are not rewritten here, because the change's done-when needs only the `SKILL.md` size ceiling and the Anti-stall digest replaced. Phase 2 checks that they accept a three-byte prose edit (see Testing Strategy). PR publication and its CI result are owner and orchestrator actions.
 
 ## Implementation Approach
+
+The plan commit already carries the branch tests, the `GIT_TIMEOUT_MS` override, the `skill-loop.test.mjs` and `helpers-env.test.mjs` edits, the removed `helpers-timeout.test.mjs` case and the README rows, together with the measured sample under Performance Considerations. The implement step starts from that state: it re-runs each check below, repairs what fails, ticks a Progress row only on fresh evidence from its own run, and does not re-create finished edits.
 
 Add the branch tests first and prove sensitivity with one source change at a time in a scratch snapshot. Then change the timeout input and test harness, replace the guards and update their index. Restore each scratch mutation before the next test and clean scratch trees through `removeTree`.
 
@@ -72,6 +74,9 @@ Add the branch tests first and prove sensitivity with one source change at a tim
 
 ## Testing Strategy
 
+- Run the Phase 1 files with `GH_LIVE=0 node --test --test-concurrency=2 skills/10x-pipeline/test/ladder.test.mjs skills/10x-pipeline/test/no-recursive-delete.test.mjs skills/10x-pipeline/test/open-pr.test.mjs`, and the Phase 2 files (`prepare-run-timeout`, `skill-loop`, `helpers-env`, `helpers-timeout`) the same way. Record the before and after summed case times from the Performance Considerations sample in the pull request body, which also carries the owner's full CI result.
+- Apply one three-byte prose edit to a sentence outside Anti-stall in each `SKILL.md` through `SKILL_PATH` and `OPENSPEC_SKILL_PATH`, and run `skill-loop`, `archive-gate`, `nested-subagents` and `rules` against the copies. The change's done-when needs every one of them to stay green; the Anti-stall edit alone does not show it.
+- Compare `git status --porcelain` before and after the focused runs. It must stay unchanged, because the done-when asks for a clean repository root after a full run and `helpers-env` is only one writer.
 - Run the affected Node test files with `--test-concurrency=2` and `GH_LIVE=0`. Use the real Git binary only with fixture repositories or read-only worktree checks.
 - Use `SKILL_PATH` and `OPENSPEC_SKILL_PATH` for the text break checks. Use disposable copies of the router modules for the nine branch mutations. Check the targeted assertion or observable failure for each case.
 - For the mutation checks, disable the warning bump, the legacy critical-finding predicate, the last-code tier floor, and the maximum-row predicate one at a time. Then bypass the root unlink for a directory symlink, remove the failed-add unstage and the rename source collection, compare the host without lowercasing, and remove the title control-character replacement.

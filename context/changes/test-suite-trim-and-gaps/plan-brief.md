@@ -8,7 +8,7 @@ The November 19 audit reproduced nine unguarded branches, a timeout check that w
 
 ## Starting point
 
-The existing test suites can drive the router from fixture logs, run PR logic against a local bare remote and fake GitHub client, and load either skill from an edited copy. Environment fixtures previously created temporary directories in the checkout.
+The branch tests, timeout override, guard rewrites and README rows are already on the branch from the plan step; the implement step re-verifies them and ticks Progress only on fresh evidence. The existing test suites can drive the router from fixture logs, run PR logic against a local bare remote and fake GitHub client, and load either skill from an edited copy. Environment fixtures previously created temporary directories in the checkout.
 
 ## Desired end state
 
@@ -26,7 +26,7 @@ Each of the nine tests fails when its corresponding branch is disabled. The time
 
 ## Scope
 
-Routing behavior, deletion, PR staging and input handling, prepare-run test duration, skill contract guards, environment scratch paths, and test documentation are in scope. CI shard timing refresh is a separate change.
+Routing behavior, deletion, PR staging and input handling, prepare-run test duration, skill contract guards, environment scratch paths, and test documentation are in scope. CI shard timing refresh is a separate change, and so are the wording guards that the done-when does not name (`archive-gate`, `nested-subagents`, `rules`, the `openspec-skill` and `pr-comment` prose tests); Phase 2 only checks them against a three-byte prose edit.
 
 ## Approach
 
