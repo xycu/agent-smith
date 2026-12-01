@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 
 test("environment builders strip inherited Git keys and preserve explicit overrides", () => {
   const parent = { ...process.env };
-  const base = fs.mkdtempSync(path.join(ROOT, ".as-env-unit-"));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "as-env-unit-"));
   const project = { base, root: base };
   const inherited = {
     GIT_DIR: "/hostile/git", GIT_WORK_TREE: "/hostile/tree", GIT_INDEX_FILE: "/hostile/index",
@@ -124,7 +124,7 @@ const combined = [
 
 for (const scenario of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "combined"]) {
   test(`child tests preserve victim under ${scenario}`, { timeout: 600000 }, () => {
-    const parent = fs.mkdtempSync(path.join(ROOT, ".as-env-victim-"));
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), "as-env-victim-"));
     try {
       // A filesystem boundary survives the environment sanitizer.
       fs.writeFileSync(path.join(parent, ".git"), `gitdir: ${path.join(parent, "absent-git")}\n`);

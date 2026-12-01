@@ -8,13 +8,12 @@ import { PROJECT_POLICY, commitProjectFiles, fixture, launchSetup, projectTools,
 
 after(cleanupAll);
 
-test("real Git deadline returns failure JSON before the outer helper deadline", { timeout: 155000 }, () => {
+test("configured Git deadline returns failure JSON before the outer helper deadline", { timeout: 20000 }, () => {
   const p = fixture();
   const w = wrapper(p, "timeout", "show-ref");
-  const start = Date.now();
-  const out = setup(p, { env: w.env, timeout: 150000 });
-  assert.match(out.reason, /timed out after 120000 ms/);
-  assert.ok(Date.now() - start >= 120000);
+  const out = setup(p, { env: { ...w.env, GIT_TIMEOUT_MS: "1000" }, timeout: 15000 });
+  assert.equal(out.runRoot, null);
+  assert.match(out.reason, /Git timed out after 1000 ms/);
   assert.equal(fs.readFileSync(w.signal, "utf8"), "terminated");
 });
 

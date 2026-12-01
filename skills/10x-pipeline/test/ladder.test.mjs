@@ -168,6 +168,61 @@ test("ladder: a plain-goal first plan after one failed attempt skips opus/medium
 
 // ---- phase-count bumps ----------------------------------------------------------------
 
+test("noisy plan review raises the implementation tier at the warning threshold", () => {
+  const threshold = policy.escalation.noisyPlanReviewWarnings;
+  const tiers = [threshold - 1, threshold].map((warnings) => {
+    const p = staged({ phases: 2, log: [entry(1, "plan"), entry(2, "plan-review")] });
+    writeReview(p, "plan-review", { findings: `0 critical, ${warnings} warnings` });
+    const { json, e } = start(p, GOAL, "standard");
+    assert.equal(json.step, "implement");
+    return e.tier;
+  });
+  assert.equal(tiers[1] - tiers[0], policy.escalation.noisyPlanReviewBump);
+});
+
+test("legacy NEEDS ATTENTION routes to fix for a critical finding even with optional fixes off", () => {
+  for (const critical of [0, 1]) {
+    const p = staged({
+      phases: 1, done: 1,
+      log: [entry(1, "plan"), entry(2, "plan-review"), entry(3, "implement"), entry(4, "impl-review")],
+      policy: { review: { fixOnNeedsAttention: false } },
+      implReview: { verdict: "NEEDS ATTENTION", findings: `${critical} critical, 1 warnings` },
+    });
+    const { json } = init(p, GOAL, ["--rigor", "standard"]);
+    assert.equal(json.action, critical ? "run" : "done");
+    if (critical) assert.equal(json.step, "fix");
+  }
+});
+
+test("a fix retry cannot fall below the last code-writing tier", () => {
+  const p = staged({
+    phases: 1, done: 1,
+    log: [
+      entry(1, "plan"), entry(2, "plan-review"), entry(3, "implement", { tier: 6 }),
+      entry(4, "impl-review"), entry(5, "fix", { ...failed, tier: 6 }),
+    ],
+    implReview: { verdict: "NEEDS ATTENTION", findings: "1 critical, 0 warnings" },
+  });
+  const { json, e } = start(p, GOAL, "standard");
+  assert.equal(json.step, "fix");
+  assert.equal(e.tier, 6, e.tierWhy);
+});
+
+test("a one-phase plan receives the simple-change discount through the inclusive row limit", () => {
+  const { maxRows, discount } = policy.complexity.simple;
+  const tiers = [maxRows, maxRows + 1].map((rows) => {
+    // planText adds one Manual row to the Automated rows.
+    const p = makeProject({ plan: planText({ rowsPerPhase: rows - 1 }) });
+    writeReview(p, "plan-review", ONE_WARNING);
+    seedRun(p, [entry(1, "plan"), entry(2, "plan-review")]);
+    const { json, e } = start(p, GOAL, "standard");
+    assert.equal(json.step, "implement");
+    assert.equal(e.simple, rows === maxRows, e.tierWhy);
+    return e.tier;
+  });
+  assert.equal(tiers[1] - tiers[0], discount.implement);
+});
+
 test("split host fix carries the other provider's last code tier through its own clamp", () => {
   const p = staged({ phases: 1, done: 1, meta: { providerMode: "split" }, policy: { steps: { fix: { maxTier: 5 } } },
     log: [entry(1, "plan"), entry(2, "plan-review"), entry(3, "implement", { tier: 7, provider: "openai" }), entry(4, "impl-review")],

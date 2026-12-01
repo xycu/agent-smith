@@ -42,6 +42,11 @@ if [ -n "$EXPECTED_RUN_LOCK" ] && [ ! -s "$EXPECTED_RUN_LOCK" ]; then exit 91; f
 printf '%s\\037' "$@" >> "$GIT_LOG"
 printf '\\n' >> "$GIT_LOG"
 if [ "$*" = "$GIT_FAIL_PROBE" ]; then exit 1; fi
+if [ "$OPEN_PR_FAIL_ADD_AFTER_STAGING" = "1" ] && [ "$*" = "add -A" ]; then
+  "${real}" "$@" || exit $?
+  echo 'injected add failure' >&2
+  exit 1
+fi
 if [ -n "$GIT_PROBE_ROOT" ] && [ "$*" = "rev-parse --path-format=absolute --git-path MERGE_HEAD" ]; then
   printf '%s/metadata-\\377/MERGE_HEAD\\n' "$GIT_PROBE_ROOT"
   exit 0
@@ -737,6 +742,28 @@ test("a failed leftover commit unstages only its own add: an entry staged before
   assert.equal(res.json.pushed, true);
 });
 
+test("failed git add unstages its partial changes and preserves the earlier index entry", { skip }, () => {
+  const w = world();
+  const leftover = path.join(w.wt, "README.md");
+  fs.writeFileSync(path.join(w.wt, "unrelated.txt"), "staged earlier\n");
+  g(w, w.wt, ["add", "--", "unrelated.txt"]);
+  fs.writeFileSync(leftover, "leftover edit\n");
+  const before = head(w);
+  const res = runScript(w, [w.id], { env: { OPEN_PR_FAIL_ADD_AFTER_STAGING: "1" } });
+  assert.equal(res.json.committed, false, res.stdout);
+  assert.match(res.json.commitError, /injected add failure/);
+  assert.equal(head(w), before);
+  assert.equal(g(w, w.wt, ["diff", "--cached", "--name-only"]), "unrelated.txt");
+  assert.equal(g(w, w.wt, ["show", ":unrelated.txt"]), "staged earlier");
+  assert.equal(g(w, w.wt, ["diff", "--name-only"]), "README.md");
+  assert.equal(fs.readFileSync(leftover, "utf8"), "leftover edit\n");
+});
+
+test("pathsToStage: a worktree rename adds both paths and consumes the source field", () => {
+  const z = [" R new dir/destination.txt", " M source.txt", " M later.txt", ""].join("\0");
+  assert.deepEqual(pathsToStage(z), ["new dir/destination.txt", " M source.txt", "later.txt"]);
+});
+
 test("pathsToStage: the worktree column decides, untracked and renamed entries included", () => {
   const z = ["M  staged.txt", " M edited.txt", "?? new dir/file.txt", "MM both.txt", "R  new.txt", "old.txt", "RM moved.txt", "was.txt", " D gone.txt", ""].join("\0");
   assert.deepEqual(pathsToStage(z), ["edited.txt", "new dir/file.txt", "both.txt", "moved.txt", "gone.txt"]);
@@ -796,6 +823,11 @@ test("title: frontmatter title, quotes stripped, else the id", () => {
   assert.equal(titleFor("demo", null), "demo");
 });
 
+test("title: control characters become spaces and a controls-only title falls back to the id", () => {
+  assert.equal(titleFor("demo", '---\ntitle: "A\u0000B\tC\u001fD\u007fE"\n---\n'), "A B C D E");
+  assert.equal(titleFor("demo", '---\ntitle: "\u0000\u001f\u007f"\n---\n'), "demo");
+});
+
 test("run PR title: the highest-ranked type of the run commits, bookkeeping only gives chore", { skip }, () => {
   const w = world();
   commitFile(w, w.wt, "src/a.txt", "a\n", "fix(demo): repair a");
@@ -846,6 +878,10 @@ test("repo: https, ssh and scp forms of github.com parse; other hosts and garbag
   assert.equal(parseRepo("git@ghe.example.com:acme/demo.git"), null);
   assert.equal(parseRepo("/tmp/remote.git"), null);
   assert.equal(parseRepo("not a url"), null);
+});
+
+test("repo: GitHub host matching ignores case and preserves owner and repository case", () => {
+  assert.equal(parseRepo("https://GitHub.COM/Acme/Demo.git"), "Acme/Demo");
 });
 
 // ---- usage ----------------------------------------------------------------------------
