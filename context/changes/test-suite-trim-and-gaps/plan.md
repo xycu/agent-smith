@@ -113,8 +113,8 @@ The timeout override is additive and existing callers keep the 120000 ms default
 
 #### Automated
 
-- [ ] 1.1 Pass the nine branch tests in the ladder, deletion, and PR test files using local fixtures.
-- [ ] 1.2 Disable each branch individually in a scratch snapshot and confirm the corresponding test fails.
+- [x] 1.1 Pass the nine branch tests in the ladder, deletion, and PR test files using local fixtures.
+- [x] 1.2 Disable each branch individually in a scratch snapshot and confirm the corresponding test fails.
 
 ### Phase 2: Shorten and document the suite
 
