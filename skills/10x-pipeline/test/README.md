@@ -125,7 +125,7 @@ The OpenSpec tests and `openspec-helpers.mjs` live in `skills/openspec-pipeline/
 
 ## tools/test
 
-CI calls `tools/test-shards.mjs <index>/<total>` to discover the same three test globs as the full-suite command. Each shard starts its longest files first, runs two files concurrently and reports coverage. New files receive a five-second estimate until measured. The runner and the Live KPI tools import `isEntryPoint` from the shipped `pr-common.mjs` so their CLI bodies run only on direct invocation.
+CI calls `tools/test-shards.mjs <index>/<total>` to discover the same three test globs as the full-suite command. Each shard starts its longest files first, runs two files concurrently and reports coverage. The runner schedules a new file with a five-second estimate, but `test-durations.test.mjs` fails until the file has a measured key. The runner and the Live KPI tools import `isEntryPoint` from the shipped `pr-common.mjs` so their CLI bodies run only on direct invocation.
 
 `tools/test-durations.json` stores elapsed seconds from each file's Node 24 `test:summary` in the post-trim timing pass, with process isolation, coverage and two concurrent files. Refresh a weight when its workload changes. To measure a file from the repository root, replace the example path below. The OpenSpec contract test requires OpenSpec 2.0.0 on `PATH` or selected by `OPENSPEC_BIN`.
 
