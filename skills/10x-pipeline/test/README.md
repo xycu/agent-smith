@@ -125,14 +125,34 @@ The OpenSpec tests and `openspec-helpers.mjs` live in `skills/openspec-pipeline/
 
 ## tools/test
 
-CI calls `tools/test-shards.mjs <index>/<total>` to select files by longest-first duration balancing. It discovers the same three test globs as the full-suite command. `tools/test-durations.json` seeds per-file seconds from the top-level case durations in [CI run 43973074457](https://github.com/xycu/agent-smith/actions/runs/43973074457), with the real deadline separated from the other setup cases. Refresh these estimates when test workloads change. Files without a timing receive a five-second estimate and are included automatically. Each shard starts its longest files first and runs two files concurrently. Coverage appears in each shard's log.
+CI calls `tools/test-shards.mjs <index>/<total>` to discover the same three test globs as the full-suite command. Each shard starts its longest files first, runs two files concurrently and reports coverage. The runner schedules a new file with a five-second estimate, but `test-durations.test.mjs` fails until the file has a measured key. The runner and the Live KPI tools import `isEntryPoint` from the shipped `pr-common.mjs` so their CLI bodies run only on direct invocation.
+
+`tools/test-durations.json` stores elapsed seconds from each file's Node 24 `test:summary` in the post-trim timing pass, with process isolation, coverage and two concurrent files. Refresh a weight when its workload changes. To measure a file from the repository root, replace the example path below. The OpenSpec contract test requires OpenSpec 2.0.0 on `PATH` or selected by `OPENSPEC_BIN`.
+
+```sh
+GH_LIVE=0 node --experimental-test-coverage - tools/test/agents-md-size.test.mjs <<'NODE'
+import { run } from "node:test";
+const files = [process.argv[2]];
+let seconds;
+for await (const { type, data } of run({ files, concurrency: 2, coverage: true })) {
+  if (type !== "test:summary") continue;
+  if (!data.success) throw new Error(`Tests failed in ${files[0]}`);
+  if (data.file) seconds = Math.max(0.1, Math.round(data.duration_ms / 100) / 10);
+}
+if (!Number.isFinite(seconds)) throw new Error("Missing file timing");
+console.log(seconds);
+NODE
+```
+
+Add the quoted repository-relative path as a key in `tools/test-durations.json` and set its value to the printed number. Keep the keys sorted. When deleting or renaming a file, remove the old key and measure any new path.
 
 | File | Scope |
 | --- | --- |
 | `agents-md-no-imports.test.mjs` | `AGENTS.md`, and `CLAUDE.md` when present, has no `@path` import outside a code span |
 | `agents-md-size.test.mjs` | `AGENTS.md` stays at or under 12288 bytes; new detail goes into the index files |
 | `ci-runner.test.mjs` | `runs-on` lines of `ci.yml` and `pr-title.yml` (self-hosted with the fork fallback; ADR-020), the uid guard as the first step of the `test` job and of `pr-title.yml`, that each job of `ci.yml` and the job of `pr-title.yml` has `timeout-minutes: 15`, that the suite step sets `TMPDIR` to `${{ runner.temp }}`, six duration-balanced test shards with two concurrent files each and fail-fast disabled, and that `release.yml` stays hosted |
-| `test-shards.test.mjs` | Duration balancing, deterministic assignments, complete discovery including new files, timing data, invalid shard arguments, runner order, coverage reporting and failure exit status |
+| `test-durations.test.mjs` | Checks every discovered file has a positive, finite weight and reports the exact keys to add, remove or remeasure |
+| `test-shards.test.mjs` | Duration balancing, deterministic assignments including a new file without a timing, invalid shard arguments, runner order, coverage reporting and failure exit status |
 | `commit-lint.test.mjs` | `tools/commit-lint.mjs`: accepted and rejected subjects (no `Merge ` exemption), range mode with a real merge commit, title mode, CLI exit codes |
 | `pr-title-workflow.test.mjs` | `.github/workflows/pr-title.yml` as text: the four `types`, no `pull_request_target`, concurrency group by PR number, title passed through `env:`, name not `CI`; `ci.yml` has no `edited` (ADR-008, Amendment 2) |
 | `release-gate.test.mjs` | a release needs a green CI run of `main`; the CI concurrency rule (ADR-008, Amendment 1) |

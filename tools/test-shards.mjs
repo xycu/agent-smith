@@ -1,4 +1,4 @@
-// Greedy longest-first assignment using case durations from CI run 43973074457.
+// Greedy longest-first assignment using measured file durations in seconds.
 import fs from "node:fs";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -8,6 +8,10 @@ import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const PATTERNS = ["skills/10x-pipeline/test/*.test.mjs", "skills/openspec-pipeline/test/*.test.mjs", "tools/test/*.test.mjs"];
+
+export function discoverTests() {
+  return fs.globSync(PATTERNS, { cwd: ROOT });
+}
 
 export function splitTests(files, durations, count) {
   const seconds = (file) => durations[file] ?? 5;
@@ -34,7 +38,7 @@ if (isEntryPoint(import.meta.url)) {
     if (!match) throw new Error("Usage: node tools/test-shards.mjs <index>/<total>");
     const index = Number(match[1]);
     const total = Number(match[2]);
-    const files = [...fs.globSync(PATTERNS, { cwd: ROOT })];
+    const files = discoverTests();
     if (!Number.isSafeInteger(index) || !Number.isSafeInteger(total) || index > total || total > files.length) {
       throw new Error("Shard index must be between 1 and total, with at most one shard per test file");
     }

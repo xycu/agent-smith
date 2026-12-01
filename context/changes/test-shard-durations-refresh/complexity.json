@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "factors": {
+    "ambiguity": { "score": 1, "evidence": "change.md fixes the outcome (refresh durations, add a drift guard in tools/test/); its note says 81 suite files and 5 missing entries, while the goal and the repo count 92 files and 16 missing, so the counts are stale but the answer is one obvious measurement." },
+    "novelty": { "score": 1, "evidence": "tools/test-shards.mjs and tools/test-durations.json already exist; a drift guard in tools/test/ adapts the existing guard-test pattern (e.g. tools/test/agents-md-size.test.mjs, skills/10x-pipeline/test/no-recursive-delete.test.mjs)." },
+    "coupling": { "score": 2, "evidence": "tools/test-shards.mjs:7 imports isEntryPoint from skills/10x-pipeline/scripts/pr-common.mjs, so the change spans tools/, the suite glob and the shipped skill module, with the test index and tools index as docs; the goal says keep that import." },
+    "discovery": { "score": 1, "evidence": "The goal names the locations: tools/test-durations.json, tools/test-shards.mjs, tools/test/, and skills/10x-pipeline/test/README.md; the suite glob is named in change.md." },
+    "volume": { "score": 2, "evidence": "Four files touched (tools/test-durations.json with 92 re-measured entries, a new tools/test/ guard test, skills/10x-pipeline/test/README.md row, tools index note), plus mechanical re-measurement of every suite file." },
+    "verification": { "score": 1, "evidence": "Existing checks (tools/test/test-shards.test.mjs and the full suite in change.md Done-when) cover the shard logic; a new guard test is deterministic, and only the measured durations depend on timing." }
+  },
+  "unknowns": [
+    "change.md counts (81 files, 5 missing) disagree with the repo and the goal (92 files, 16 missing); the score uses the repo count.",
+    "Re-measured durations vary by machine and run, so the shard balance check is approximate.",
+    "Whether the pr-common.mjs import is kept or replaced is left to the plan; the score assumes it is kept as the goal says."
+  ],
+  "confidence": "medium"
+}

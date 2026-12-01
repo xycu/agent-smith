@@ -5,27 +5,22 @@ import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { splitTests } from "../test-shards.mjs";
+import { discoverTests, splitTests } from "../test-shards.mjs";
 import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const durations = JSON.parse(fs.readFileSync(new URL("../test-durations.json", import.meta.url), "utf8"));
-const patterns = ["skills/10x-pipeline/test/*.test.mjs", "skills/openspec-pipeline/test/*.test.mjs", "tools/test/*.test.mjs"];
 
 test("longest-first sharding balances duration and starts long files first", () => {
   assert.deepEqual(splitTests(["d", "b", "a", "c"], { a: 8, b: 7, c: 6, d: 5 }, 2), [["a", "d"], ["b", "c"]]);
 });
 
 test("every current file and a newly added file appear once across six deterministic shards", () => {
-  const files = [...fs.globSync(patterns, { cwd: ROOT }), "new.test.mjs"];
+  const files = [...discoverTests(), "new.test.mjs"];
   const shards = splitTests(files, durations, 6);
   assert.deepEqual(shards.flat().sort(), files.toSorted());
   assert.deepEqual(shards, splitTests(files.toReversed(), durations, 6));
   for (const shard of shards) assert.ok(shard.length > 0);
-  for (const [file, seconds] of Object.entries(durations)) {
-    assert.ok(fs.existsSync(path.join(ROOT, file)), file);
-    assert.ok(Number.isFinite(seconds) && seconds > 0, file);
-  }
 });
 
 test("the shard CLI refuses malformed or empty shards before running tests", () => {
