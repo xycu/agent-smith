@@ -49,7 +49,7 @@
   },
   "startCommit": "2ca52cbef9b32b074a65f85a8fce714430a13e9d",
   "rigor": {
-    "level": "standard",
-    "by": "goal plain"
+    "level": "thorough",
+    "by": "hot paths skills/10x-pipeline/scripts/prepare-run.mjs, skills/10x-pipeline/test/open-pr.test.mjs, skills/10x-pipeline/test/skill-loop.test.mjs"
   }
 }
