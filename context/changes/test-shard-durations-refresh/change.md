@@ -1,7 +1,7 @@
 ---
 change_id: test-shard-durations-refresh
 title: Refresh the test shard durations and stop them going stale
-status: planned
+status: implementing
 created: 2026-11-19
 updated: 2026-12-01
 archived_at: null
@@ -37,3 +37,16 @@ Four of them arrived with PR #215. Nothing fails today; the shards are only less
 - Every test file matched by the suite glob has an entry in `tools/test-durations.json`, and no entry is stale.
 - Adding a test file without an entry is caught locally by the suite, or the regeneration command is documented where a contributor looks first.
 - The full suite passes: `node --test --test-concurrency=2 skills/10x-pipeline/test/*.test.mjs skills/openspec-pipeline/test/*.test.mjs tools/test/*.test.mjs`.
+
+## Timing verification, 2026-12-01
+
+Measured the phase's final test files on base revision `050df9f2` with Node v24.19.0 on Darwin arm64 and the installed OpenSpec 2.0.0 CLI selected through `OPENSPEC_BIN`. The timing pass ran all 93 discovered paths once with process isolation, coverage, two concurrent files and `GH_LIVE=0`. Each path produced exactly one successful file-scoped `test:summary`. We rounded its elapsed milliseconds to the nearest tenth of a second with a 0.1-second floor. The aggregate reported 2,447 passes, zero failures and three expected skips across 2,450 tests. Two live GitHub checks require `GH_LIVE=1`, and the Claude import check requires a root `CLAUDE.md`.
+
+Both assignments below include the new guard and use the same measured seconds to score each shard. Spread is the busiest shard minus the lightest.
+
+| Assignment | Shard 1 | Shard 2 | Shard 3 | Shard 4 | Shard 5 | Shard 6 | Spread |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous weights | 269.0 | 544.2 | 344.6 | 357.0 | 460.3 | 632.3 | 363.3 |
+| Refreshed weights | 434.6 | 434.6 | 434.6 | 434.6 | 434.5 | 434.5 | 0.1 |
+
+The README command reproduced the 0.1-second entry for `tools/test/agents-md-size.test.mjs`. All 20 covering tests passed. A temporary discovery change made the real guard fail with both the exact missing-key addition and stale-key removal. The guard passed again after restoration.
