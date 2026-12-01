@@ -40,4 +40,4 @@
 - **Location**: skills/10x-pipeline/test/README.md:128
 - **Detail**: The index said "New files receive a five-second estimate until measured." That is true for scheduling, but the new guard `test-durations.test.mjs` now fails the suite for any file without a key, so a contributor reading the first paragraph could expect a missing key to pass.
 - **Fix**: State that the runner schedules a new file with a five-second estimate but `test-durations.test.mjs` fails until the file has a measured key.
-- **Decision**: APPLIED in the review-fix commit "fix(test-shard-durations-refresh): say the duration guard fails on an unmeasured file" on this run branch.
+- **Decision**: APPLIED in commit c2654f70 "fix(test-shard-durations-refresh): say the duration guard fails on an unmeasured file".
