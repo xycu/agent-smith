@@ -46,5 +46,10 @@
       "agents.restricted": false,
       "advisor.enabled": false
     }
+  },
+  "startCommit": "0ca6e00b341b58d951483df467e9a48a51593a20",
+  "rigor": {
+    "level": "standard",
+    "by": "goal plain"
   }
 }
