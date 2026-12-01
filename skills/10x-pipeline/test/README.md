@@ -60,7 +60,7 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | --- | --- |
 | `ladder.test.mjs` | the 8-rung ladder and effort floor (ADR-010), the noisy plan-review threshold, critical legacy implementation reviews, the fix retry floor and the inclusive simple-plan row limit |
 | `prepare-run.test.mjs` | Both-chain real setup, policy parity, timestamp and resume preservation, pending-copy recovery after failure or interruption, ownership and stale registration checks, concurrent setup exclusion, runtime failures and command restrictions |
-| `prepare-run-timeout.test.mjs` | Git deadline failure JSON and subprocess termination with a one-second `GIT_TIMEOUT_MS` override, plus setup lock retention through deadline and signal cleanup. The Git deadline defaults to 120000 ms |
+| `prepare-run-timeout.test.mjs` | Git deadline failure JSON and subprocess termination with `GIT_TIMEOUT_MS=1000` set for the setup subprocess. The per-call limit defaults to 120000 ms. Also covers setup lock retention through deadline and signal cleanup |
 | `prepare-run-helpers.mjs` | Shared setup fixtures, JSON assertions and Git wrapper for both pre-init test files |
 | `isolation.test.mjs` | the isolation gate of `init` and `next`. Builds real linked worktrees with hermetic git; turn on with `isolation: { require: true }` |
 | `stepcommit.test.mjs` | the start and step commits (ADR-010) |

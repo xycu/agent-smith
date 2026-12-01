@@ -113,17 +113,17 @@ The timeout override is additive and existing callers keep the 120000 ms default
 
 #### Automated
 
-- [x] 1.1 Pass the nine branch tests in the ladder, deletion, and PR test files using local fixtures.
-- [x] 1.2 Disable each branch individually in a scratch snapshot and confirm the corresponding test fails.
+- [x] 1.1 Pass the nine branch tests in the ladder, deletion, and PR test files using local fixtures. — 01029d4f
+- [x] 1.2 Disable each branch individually in a scratch snapshot and confirm the corresponding test fails. — 01029d4f
 
 ### Phase 2: Shorten and document the suite
 
 #### Automated
 
-- [ ] 2.1 Pass the focused prepare-run, skill, environment, and helper tests with the one-second Git deadline.
-- [ ] 2.2 Accept a shared three-byte Anti-stall prose edit and reject a missing required section, a removed STOP exception, and a one-sided Anti-stall edit.
-- [ ] 2.3 Confirm helpers-env leaves no scratch directory at the repo root on both a normal run and an interruption immediately after either directory is created.
-- [ ] 2.4 Record before and after summed test-case times with the selected files, Node version, concurrency, and scope.
+- [x] 2.1 Pass the focused prepare-run, skill, environment, and helper tests with the one-second Git deadline.
+- [x] 2.2 Accept a shared three-byte Anti-stall prose edit and reject a missing required section, a removed STOP exception, and a one-sided Anti-stall edit.
+- [x] 2.3 Confirm helpers-env leaves no scratch directory at the repo root on both a normal run and an interruption immediately after either directory is created.
+- [x] 2.4 Record before and after summed test-case times with the selected files, Node version, concurrency, and scope.
 
 #### Manual
 
