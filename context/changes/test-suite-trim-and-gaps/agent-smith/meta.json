@@ -51,5 +51,15 @@
   "rigor": {
     "level": "thorough",
     "by": "hot paths skills/10x-pipeline/scripts/prepare-run.mjs, skills/10x-pipeline/test/open-pr.test.mjs, skills/10x-pipeline/test/skill-loop.test.mjs"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "impl review APPROVED",
+    "manualPending": [
+      "2.5 Confirm PR CI passes the complete suite and record the before and after timing evidence in the PR."
+    ],
+    "manualNotProved": [
+      "2.5 Confirm PR CI passes the complete suite and record the before and after timing evidence in the PR. — not proved: needs the PR's CI result and a timing post in the PR; both are external services (GitHub CI, PR comment), and this step may not push, call gh or post, and a local full-suite run does not prove PR CI"
+    ]
   }
 }
