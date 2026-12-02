@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 2,
+  "chain": "10x",
+  "providerMode": "claude",
+  "host": "claude",
+  "hostModel": "sonnet",
+  "hostEffort": "medium",
+  "requestedRigor": "lean",
+  "sourceCommit": "629cd5158c16816ce69006114d3c358fac7d9a17",
+  "runId": "46777912915",
+  "runAttempt": "1",
+  "versions": {
+    "claude": "2.1.311",
+    "codex": null,
+    "openspec": null
+  },
+  "toolkitRevisionSha256": "41b81ba707b9a0bc052b665843b971f033810090493f04cc8b8b056c1561f96c",
+  "hostElapsedMs": 289840,
+  "exitCode": 0,
+  "failureStage": null,
+  "acceptance": "pass",
+  "evidence": {
+    "meta": "ok",
+    "log": "ok",
+    "status": "ok",
+    "stream": "ok"
+  },
+  "router": {
+    "action": "done",
+    "haltReason": null,
+    "ownerHalt": false
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "plan",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 51553,
+      "tokens": 159523,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 2,
+      "step": "plan-review",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 39808,
+      "tokens": 73149,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 3,
+      "step": "implement",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "rigor": "lean",
+      "state": "failed",
+      "wallMs": 34762,
+      "tokens": 54482,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 4,
+      "step": "implement",
+      "provider": "claude",
+      "model": "opus",
+      "effort": "medium",
+      "rigor": "standard",
+      "state": "ok",
+      "wallMs": 64779,
+      "tokens": 224751,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 5,
+      "step": "impl-review",
+      "provider": "claude",
+      "model": "opus",
+      "effort": "high",
+      "rigor": "standard",
+      "state": "ok",
+      "wallMs": 71813,
+      "tokens": 178059,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    }
+  ],
+  "tokens": {
+    "total": 689964,
+    "measuredSteps": 5,
+    "executedSteps": 5,
+    "coverage": {
+      "verified": 0,
+      "transcript": 5,
+      "unavailable": 0,
+      "legacy": 0,
+      "missing": 0
+    }
+  },
+  "retries": {
+    "neutralReruns": 0,
+    "failureRetries": 1,
+    "requestedFailureBumps": 1,
+    "executionRetryDispatches": 0,
+    "rollbacks": 1,
+    "skipped": 0
+  },
+  "costs": {
+    "claudeSessionUsd": 1.4356064000000002,
+    "allProvidersActualUsd": 1.4356064000000002,
+    "routingEstimateUsd": null,
+    "pricedSteps": null,
+    "stepsWithFigures": null
+  },
+  "session": {
+    "durationMs": 289222,
+    "turns": 35,
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "tokens": 2090267,
+        "usd": 0.9354569999999999
+      },
+      {
+        "model": "claude-opus-5-5",
+        "tokens": 402810,
+        "usd": 0.5001494
+      }
+    ]
+  },
+  "interactions": {
+    "scope": "claude-stream",
+    "childVisibility": "partial",
+    "completeness": "outer-session",
+    "asks": 0,
+    "permissionDenials": 1
+  }
+}
