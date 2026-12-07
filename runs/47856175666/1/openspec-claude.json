@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "chain": "openspec",
+  "providerMode": "claude",
+  "host": "claude",
+  "hostModel": "sonnet",
+  "hostEffort": "medium",
+  "requestedRigor": "lean",
+  "sourceCommit": "629cd5158c16816ce69006114d3c358fac7d9a17",
+  "runId": "47856175666",
+  "runAttempt": "1",
+  "versions": {
+    "claude": "2.1.311",
+    "codex": null,
+    "openspec": "2.0.0"
+  },
+  "toolkitRevisionSha256": null,
+  "hostElapsedMs": 138705,
+  "exitCode": 0,
+  "failureStage": null,
+  "acceptance": "pass",
+  "evidence": {
+    "meta": "ok",
+    "log": "ok",
+    "status": "ok",
+    "stream": "ok"
+  },
+  "router": {
+    "action": "done",
+    "haltReason": null,
+    "ownerHalt": false
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "os-apply",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "high",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 61000,
+      "tokens": 146650,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    },
+    {
+      "n": 2,
+      "step": "os-verify",
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "high",
+      "rigor": "lean",
+      "state": "ok",
+      "wallMs": 48109,
+      "tokens": 101400,
+      "tokenScope": "transcript",
+      "routingUsd": null
+    }
+  ],
+  "tokens": {
+    "total": 248050,
+    "measuredSteps": 2,
+    "executedSteps": 2,
+    "coverage": {
+      "verified": 0,
+      "transcript": 2,
+      "unavailable": 0,
+      "legacy": 0,
+      "missing": 0
+    }
+  },
+  "retries": {
+    "neutralReruns": 0,
+    "failureRetries": 0,
+    "requestedFailureBumps": 0,
+    "executionRetryDispatches": 0,
+    "rollbacks": 0,
+    "skipped": 0
+  },
+  "costs": {
+    "claudeSessionUsd": 0.5406359999999999,
+    "allProvidersActualUsd": 0.5406359999999999,
+    "routingEstimateUsd": null,
+    "pricedSteps": null,
+    "stepsWithFigures": null
+  },
+  "session": {
+    "durationMs": 138088,
+    "turns": 19,
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "tokens": 1114483,
+        "usd": 0.5406359999999999
+      }
+    ]
+  },
+  "interactions": {
+    "scope": "claude-stream",
+    "childVisibility": "partial",
+    "completeness": "outer-session",
+    "asks": 0,
+    "permissionDenials": 0
+  }
+}
