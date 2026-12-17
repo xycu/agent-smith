@@ -1,10 +1,10 @@
 ---
 change_id: run-root-cross-worktree-writes
 title: Stop a write hook from silently blocking step 1 in the run root
-status: impl_reviewed
+status: archived
 created: 2026-11-21
-updated: 2026-11-23
-archived_at: null
+updated: 2026-12-17
+archived_at: 2026-12-17T00:36:32Z
 ---
 
 ## Notes
