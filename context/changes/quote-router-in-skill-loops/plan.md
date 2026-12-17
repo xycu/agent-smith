@@ -210,5 +210,5 @@ No data migration. Skills are installed text, so final acceptance must load the 
 
 #### Manual
 
-- [ ] 2.6 The fixed installed plugin under an actual cache path containing spaces starts the router through `/agent-smith:10x-pipeline`, with source revision, expanded command and `action: "run"` evidence recorded in this change.
-- [ ] 2.7 The fixed installed plugin under an actual cache path containing spaces starts the shared router through `/agent-smith:openspec-pipeline`, preserving `--chain openspec`, with source revision, expanded command and `action: "run"` evidence recorded in this change.
+- [x] 2.6 The fixed installed plugin under an actual cache path containing spaces starts the router through `/agent-smith:10x-pipeline`, with source revision, expanded command and `action: "run"` evidence recorded in this change. — evidence: evidence/command-2.6-spaced-cache-10x.md
+- [x] 2.7 The fixed installed plugin under an actual cache path containing spaces starts the shared router through `/agent-smith:openspec-pipeline`, preserving `--chain openspec`, with source revision, expanded command and `action: "run"` evidence recorded in this change. — evidence: evidence/command-2.7-spaced-cache-openspec.md
