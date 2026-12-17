@@ -1,10 +1,10 @@
 ---
 change_id: run-root-worktree-readiness
 title: Make a fresh run-root worktree ready for the project's gates before step 1
-status: impl_reviewed
+status: archived
 created: 2026-11-21
 updated: 2026-12-17
-archived_at: null
+archived_at: 2026-12-17T00:50:48Z
 ---
 
 ## Notes
