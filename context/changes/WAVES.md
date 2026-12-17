@@ -1,6 +1,6 @@
 # Waves v3
 
-Updated 2026-11-24. Waves 1 to 5 are merged. Wave 6 (closeout, rules and tests) has started: its closeout is done (see "Wave 6"); it was redesigned on 2026-11-24 to take every open folder that had no slot (see "Wave 6"). `main` is at `f1398f19` (v1.18.0); v1.17.0 and v1.18.0 shipped four changes outside the schedule (see "Added outside the schedule"). Open Manual rows are recorded per change (see "Open Manual rows after Wave 5"). [v1.15.1](https://github.com/xycu/agent-smith/releases/tag/v1.15.1) shipped five of the six Wave 2 changes, v1.15.2 added `step-guard-bypass-forms` and v1.15.3 added the run-lock fix [#248](https://github.com/xycu/agent-smith/pull/248). [v1.15.4](https://github.com/xycu/agent-smith/releases/tag/v1.15.4) ([#254](https://github.com/xycu/agent-smith/pull/254)) shipped four of the five Wave 3 changes; `codex-profile-and-gitdir-access` moved to Wave 4. [v1.16.0](https://github.com/xycu/agent-smith/releases/tag/v1.16.0) shipped five Wave 4 changes (see "Wave 4"), and v1.16.1 added two fixes to the Claude token capture (see "Added outside the schedule"). The four GitHub issues open on 2026-11-21 have change folders and slots (see "Added from GitHub issues"). The planning snapshot of 2026-11-19 was `main` at `52e197f3ad5a6722022026aeb1bec81870aa8fc6`, after [PR #221](https://github.com/xycu/agent-smith/pull/221); the line numbers below are still those of that snapshot.
+Updated 2026-12-17 for the Manual-row closeout only (see "Closeout of 2026-12-17"); the rest of this ledger is as of 2026-11-24. Waves 1 to 5 are merged. Wave 6 (closeout, rules and tests) has started: its closeout is done (see "Wave 6"); it was redesigned on 2026-11-24 to take every open folder that had no slot (see "Wave 6"). `main` is at `f1398f19` (v1.18.0); v1.17.0 and v1.18.0 shipped four changes outside the schedule (see "Added outside the schedule"). Open Manual rows are recorded per change (see "Open Manual rows after Wave 5"). [v1.15.1](https://github.com/xycu/agent-smith/releases/tag/v1.15.1) shipped five of the six Wave 2 changes, v1.15.2 added `step-guard-bypass-forms` and v1.15.3 added the run-lock fix [#248](https://github.com/xycu/agent-smith/pull/248). [v1.15.4](https://github.com/xycu/agent-smith/releases/tag/v1.15.4) ([#254](https://github.com/xycu/agent-smith/pull/254)) shipped four of the five Wave 3 changes; `codex-profile-and-gitdir-access` moved to Wave 4. [v1.16.0](https://github.com/xycu/agent-smith/releases/tag/v1.16.0) shipped five Wave 4 changes (see "Wave 4"), and v1.16.1 added two fixes to the Claude token capture (see "Added outside the schedule"). The four GitHub issues open on 2026-11-21 have change folders and slots (see "Added from GitHub issues"). The planning snapshot of 2026-11-19 was `main` at `52e197f3ad5a6722022026aeb1bec81870aa8fc6`, after [PR #221](https://github.com/xycu/agent-smith/pull/221); the line numbers below are still those of that snapshot.
 
 This version replaces the v2 schedule. Waves 0 to 2 of v2 are merged and archived (S-14, the two audit fixes of 2026-11-15, S-13). Their acceptance records, the Wave 0 contract and the deferrals to S-20 stay in the [version 2 ledger](https://github.com/xycu/agent-smith/blob/52e197f3ad5a6722022026aeb1bec81870aa8fc6/context/changes/WAVES.md). No archived artifact is changed or marked complete by this file.
 
@@ -159,16 +159,35 @@ Decided by the owner on 2026-11-24. Each change keeps its rows unticked and reco
 
 | Change | Rows | State |
 | --- | --- | --- |
-| `quote-router-in-skill-loops` | 2.6, 2.7 | Deferred to S-20: needs a plugin cache path with a space, which a directory marketplace cannot produce. |
-| `run-root-cross-worktree-writes` | 1.3, 1.4, 1.5 | Deferred to S-20: Claude Desktop sessions. |
-| `provider-mode-split` | 3.2 | Deferred to S-20: six host and mode combinations on both chains. Row 3.3 ticked (PR #231 merged, CI green on its head). |
+| `quote-router-in-skill-loops` | 2.6, 2.7 | Proved on 2026-12-17 from a GitHub install under a plugin cache path with a space, which a directory marketplace cannot produce. Archived. |
+| `run-root-cross-worktree-writes` | 1.3, 1.4, 1.5 | Deferred to S-20: Claude Desktop sessions. Archived on 2026-12-17 with the ADR-014 approval record. |
+| `provider-mode-split` | 3.2 | Deferred to S-20: six host and mode combinations on both chains. Row 3.3 ticked (PR #231 merged, CI green on its head). Archived on 2026-12-17 with the ADR-014 approval record. |
 | `first-attempt-drop-unmeasured` | 2.1, 2.2, 2.3 | Open, not moved: the A/B measurement waits for the owner; the drop stays `0`. |
-| `run-root-worktree-readiness` | 2.4 | Open, archive on hold until the owner checks it on a real project. |
+| `run-root-worktree-readiness` | 2.4 | Proved on 2026-12-17 on a scratch clone of an owner's real project. Archived. |
 | `claude-capture-default-on` | 1.7 | Superseded (owner, 2026-11-24): `claude-transcript-capture` made transcript capture the default, so plain `claude` no longer halts at `init`; the launcher path is its row 3.5 (ticked). Archived; see its `evidence/superseded-manual-rows.md`. |
 | `codex-run-gitdir-grant` | 1.4, 2.2, 3.3 | Deferred to S-20 (owner, 2026-11-24): live Codex runs in an isolated worktree. Archived. |
 | `codex-worktree-gitdir-grant` | 3.3, 3.4 | Deferred to S-20 (owner, 2026-11-24): a live Codex step that commits with no prompt and is denied writes to `<common>/hooks` and `<common>/config`. Archived. |
 
 Rows closed in this pass: `usage-capture-preflight` 2.4 and 2.5 (live run on Claude Code 2.1.323 and a throwaway PR), `prepare-run-setup-lock-and-residue-followups` 2.2 (full-suite CI on [#280](https://github.com/xycu/agent-smith/pull/280)). `usage-capture-preflight` has no open row and can be archived.
+
+### Closeout of 2026-12-17
+
+`main` is at `b0564ce4`; the last release is v1.19.0. Six folders were archived in [#320](https://github.com/xycu/agent-smith/pull/320) and [#321](https://github.com/xycu/agent-smith/pull/321). The table above carries the new state of the rows it already listed.
+
+| Change | Rows | Outcome |
+| --- | --- | --- |
+| `codex-preflight-sync-output` | 2.5, 3.6 | Proved from the KPI records of the hosted Live KPI runs 46474910235 and 46474916266 (an inference from the records and the runner code; the raw preflight envelopes had expired). Archived. |
+| `codex-preflight-linux-grants` | 3.6, 3.7 | 3.6 proved from the same runs. 3.7 deferred to [#314](https://github.com/xycu/agent-smith/issues/314): no Codex model ran, so no OpenSpec step issued its own `openspec ... --json` command. Archived with the ADR-014 approval record. |
+| `quote-router-in-skill-loops` | 2.6, 2.7 | Proved: both pipelines started headless from plugin 1.19.0 under a plugins root with a space in its path. Archived. |
+| `run-root-worktree-readiness` | 2.4 | Proved with `prepare-run.mjs` on a real npm lockfile and a local service; a shared-service rejection and a run inside a pipeline step stay unproved. Archived. |
+| `provider-mode-split` | 3.2 | Deferred to S-20. Archived with the ADR-014 approval record. |
+| `run-root-cross-worktree-writes` | 1.3, 1.4, 1.5 | Deferred to S-20. Archived with the ADR-014 approval record. |
+
+`context/changes/` now holds three folders:
+
+- `claude-usage-descriptor-contract`: row 3.2 needs one interactive run whose immediate figure is compared with the collector.
+- `first-attempt-drop-unmeasured`: rows 2.1 to 2.3. A draft pre-registration is in its `evidence/cohort-preregistration-draft.md` and waits for the owner. It finds that a headless run cannot qualify, because `compare` refuses transcript-scope figures, and that the Live KPI fixture at `lean` never triggers the drop.
+- `test-shard-durations-refresh`: status `new`.
 
 ## Execution rules
 
