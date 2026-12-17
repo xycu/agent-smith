@@ -1,10 +1,10 @@
 ---
 change_id: codex-preflight-linux-grants
 title: Fix Linux Codex preflight refusals on the gitdir probe and OpenSpec CLI proof
-status: impl_reviewed
+status: archived
 created: 2026-11-30
 updated: 2026-12-17
-archived_at: null
+archived_at: 2026-12-17T00:36:16Z
 ---
 
 ## Notes
