@@ -1,10 +1,10 @@
 ---
 change_id: codex-preflight-sync-output
 title: Keep the Codex permission preflight's output on Linux
-status: impl_reviewed
+status: archived
 created: 2026-11-30
 updated: 2026-12-17
-archived_at: null
+archived_at: 2026-12-17T00:09:49Z
 ---
 
 ## Notes

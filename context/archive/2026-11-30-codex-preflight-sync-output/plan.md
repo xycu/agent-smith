@@ -223,17 +223,17 @@ None. No policy key, run state or action field changes. The refusal text of the 
 
 #### Automated
 
-- [x] 1.1 The stash applies cleanly to the worktree: `git stash show -p stash@{0} | git apply --check` — c901ad8f
-- [x] 1.2 Codex runner tests pass, including the synchronous-write guard and the failure-reason test: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — c901ad8f
+- [x] 1.1 The stash applies cleanly to the worktree: `git stash show -p stash@{0} | git apply --check` — dc0648e3
+- [x] 1.2 Codex runner tests pass, including the synchronous-write guard and the failure-reason test: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — dc0648e3
 
 ### Phase 2: Host-side skill discovery
 
 #### Automated
 
-- [x] 2.1 Codex runner tests pass with the host-side ordering, refusal and env assertions: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — 0d33b553
-- [x] 2.2 Process-contention tests that share `codex-helpers.mjs` pass: `node --test skills/10x-pipeline/test/codex-chain.test.mjs skills/10x-pipeline/test/run-lock.test.mjs` — 0d33b553
-- [x] 2.3 No leftover `proveCodexToolkit` reference: `! grep -rn proveCodexToolkit skills tools docs` — 0d33b553
-- [x] 2.4 The recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs` — 0d33b553
+- [x] 2.1 Codex runner tests pass with the host-side ordering, refusal and env assertions: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — dc0648e3
+- [x] 2.2 Process-contention tests that share `codex-helpers.mjs` pass: `node --test skills/10x-pipeline/test/codex-chain.test.mjs skills/10x-pipeline/test/run-lock.test.mjs` — dc0648e3
+- [x] 2.3 No leftover `proveCodexToolkit` reference: `! grep -rn proveCodexToolkit skills tools docs` — dc0648e3
+- [x] 2.4 The recursive-delete guard passes: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs` — dc0648e3
 
 #### Manual
 
@@ -243,10 +243,10 @@ None. No policy key, run state or action field changes. The refusal text of the 
 
 #### Automated
 
-- [x] 3.1 The ADR names option (a), the rejected options and both run IDs: `grep -c "46446025573\|46448866589" docs/ADR/ADR-024-openai-codex-support.md` — 1a6e308f
-- [x] 3.2 REFERENCE.md no longer places skill discovery inside the sandbox: `! grep -n "discover.*inside .*sandbox" docs/REFERENCE.md` — 1a6e308f
-- [x] 3.3 AGENTS.md size guard still passes: `node --test tools/test/agents-md-size.test.mjs` — 1a6e308f
-- [x] 3.4 Codex runner tests still pass after the doc edits: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — 1a6e308f
+- [x] 3.1 The ADR names option (a), the rejected options and both run IDs: `grep -c "46446025573\|46448866589" docs/ADR/ADR-024-openai-codex-support.md` — dc0648e3
+- [x] 3.2 REFERENCE.md no longer places skill discovery inside the sandbox: `! grep -n "discover.*inside .*sandbox" docs/REFERENCE.md` — dc0648e3
+- [x] 3.3 AGENTS.md size guard still passes: `node --test tools/test/agents-md-size.test.mjs` — dc0648e3
+- [x] 3.4 Codex runner tests still pass after the doc edits: `node --test skills/10x-pipeline/test/codex-runner.test.mjs` — dc0648e3
 
 #### Manual
 
