@@ -167,4 +167,4 @@ No router-state or project data migration. Existing initialized runs and worktre
 
 #### Manual
 
-- [ ] 2.4 On an owner's real project, confirm that a fresh run reaches its first gate with local dependencies and that its configured readiness command rejects an unavailable or shared service with a repairable diagnostic.
+- [x] 2.4 On an owner's real project, confirm that a fresh run reaches its first gate with local dependencies and that its configured readiness command rejects an unavailable or shared service with a repairable diagnostic. — evidence: evidence/command-2.4-real-project-readiness.md
