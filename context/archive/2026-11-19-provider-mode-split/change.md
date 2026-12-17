@@ -1,10 +1,10 @@
 ---
 change_id: provider-mode-split
 title: Select a Claude, Codex or split provider mode for a run
-status: impl_reviewed
+status: archived
 created: 2026-11-19
-updated: 2026-11-20
-archived_at: null
+updated: 2026-12-17
+archived_at: 2026-12-17T00:36:25Z
 ---
 
 ## Notes
