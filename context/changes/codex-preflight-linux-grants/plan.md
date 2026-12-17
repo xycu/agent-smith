@@ -239,5 +239,5 @@ None. No policy key, envelope field or on-disk format changes. `preflight.grant`
 
 #### Manual
 
-- [ ] 3.6 A live Live KPI dispatch on the hosted runner in codex mode passes the Codex permission preflight in both the 10x and OpenSpec chains, or names a real different cause
+- [x] 3.6 A live Live KPI dispatch on the hosted runner in codex mode passes the Codex permission preflight in both the 10x and OpenSpec chains, or names a real different cause — evidence: evidence/judgment-3.6-hosted-preflight.md
 - [ ] 3.7 A live Live KPI dispatch in split mode passes the preflight in both chains, and an OpenSpec Codex step's own `openspec ... --json` commands keep their output

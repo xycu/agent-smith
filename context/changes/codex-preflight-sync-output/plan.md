@@ -237,7 +237,7 @@ None. No policy key, run state or action field changes. The refusal text of the 
 
 #### Manual
 
-- [ ] 2.5 A live codex/split run on the GitHub-hosted runner either passes preflight or names the real cause of any remaining refusal in its "Codex output:" text
+- [x] 2.5 A live codex/split run on the GitHub-hosted runner either passes preflight or names the real cause of any remaining refusal in its "Codex output:" text — evidence: evidence/judgment-2.5-3.6-hosted-preflight.md
 
 ### Phase 3: Documentation and decision record
 
@@ -251,4 +251,4 @@ None. No policy key, run state or action field changes. The refusal text of the 
 #### Manual
 
 - [x] 3.5 The owner reads the ADR amendment and agrees that host discovery is an acceptable reading of the same-config rule — evidence: evidence/judgment-3.5-adr-same-config.md
-- [ ] 3.6 After the branch is merged, a live Live KPI codex and split dispatch passes preflight on the hosted runner, or its refusal names the real cause
+- [x] 3.6 After the branch is merged, a live Live KPI codex and split dispatch passes preflight on the hosted runner, or its refusal names the real cause — evidence: evidence/judgment-2.5-3.6-hosted-preflight.md
