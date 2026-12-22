@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ID_RE } from "../scripts/state.mjs";
-import { ID_RE as PR_ID_RE } from "../scripts/pr-common.mjs";
+import { ID_RE } from "../../../shared/scripts/state.mjs";
+import { ID_RE as PR_ID_RE } from "../../../shared/scripts/pr-common.mjs";
 import {
   ROUTE, cleanupAll, makeProject, run, entry, writeLog, writeMetaFile, writeResult, readLogEntries,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 
 after(cleanupAll);

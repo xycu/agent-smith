@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { makeProject, run, git, gitEnv, gitInit } from "./helpers.mjs";
+import { makeProject, run, git, gitEnv, gitInit } from "../../../shared/test/helpers.mjs";
 
-export const PREPARE_RUN = fileURLToPath(new URL("../scripts/prepare-run.mjs", import.meta.url));
+export const PREPARE_RUN = fileURLToPath(new URL("../../../shared/scripts/prepare-run.mjs", import.meta.url));
 export const REAL_GIT = spawnSync("which", ["git"], { encoding: "utf8" }).stdout.trim();
 export const relChange = (chain) => `${chain === "openspec" ? "openspec" : "context"}/changes/demo`;
 export const PROJECT_POLICY = "context/foundation/agent-smith-policy.json";

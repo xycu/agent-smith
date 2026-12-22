@@ -11,11 +11,11 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { removeTree } from "../scripts/remove-tree.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import {
   cleanEnv, cleanupAll, makeProject, planText, writePlan, writeReview, run, init, next, writeResult, readMetaFile, readLogEntries,
   writeLog, writeMetaFile, entry, gitAvailable, gitEnv, gitInit, commitFiles,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(SKILL_DIR, "../..");
@@ -316,8 +316,9 @@ function pluginCopy() {
   fs.cpSync(osSkill, path.join(root, "skills/openspec-pipeline"), { recursive: true, filter: (src) => src !== osTests });
   fs.cpSync(path.join(REPO, ".claude-plugin"), path.join(root, ".claude-plugin"), { recursive: true });
   fs.cpSync(path.join(REPO, "agents"), path.join(root, "agents"), { recursive: true });
+  fs.cpSync(path.join(REPO, "shared/scripts"), path.join(root, "shared/scripts"), { recursive: true });
   fs.cpSync(path.join(REPO, "hooks"), path.join(root, "hooks"), { recursive: true });
-  return { root, route: path.join(skill, "scripts/route.mjs") };
+  return { root, route: path.join(root, "shared/scripts/route.mjs") };
 }
 
 // The record a fresh init writes, through the real router or through a copy's route.mjs.
@@ -326,7 +327,7 @@ function record({ policy = null, copy = null } = {}) {
   const args = ["init", project.id, "--goal", "fix typo"];
   const res = copy
     ? spawnSync(process.execPath, [copy.route, ...args], { cwd: project.root, encoding: "utf8", env: cleanEnv() })
-    : spawnSync(process.execPath, [path.join(SKILL_DIR, "scripts/route.mjs"), ...args], { cwd: project.root, encoding: "utf8", env: cleanEnv() });
+    : spawnSync(process.execPath, [path.join(REPO, "shared/scripts/route.mjs"), ...args], { cwd: project.root, encoding: "utf8", env: cleanEnv() });
   assert.equal(res.status, 0, res.stdout + res.stderr);
   return readMetaFile(project).provenance;
 }

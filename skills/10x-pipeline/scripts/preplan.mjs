@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, frontmatterField, executed, isObject, atOrAbove, ARTIFACT_NAME, scoreConfig, guardedStat } from "./state.mjs";
+import { ROOT, frontmatterField, executed, isObject, atOrAbove, ARTIFACT_NAME, scoreConfig, guardedStat } from "../../../shared/scripts/state.mjs";
 
 // ---- pre-plan steps ---------------------------------------------------------
 

@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { check, files, findUses } from "../workflow-pins.mjs";
-import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 
 const SHA = "fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09";
 const GOOD = `      - uses: actions/checkout@${SHA} # v5.1.0\n`;

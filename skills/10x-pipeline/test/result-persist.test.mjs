@@ -6,11 +6,11 @@ import path from "node:path";
 import {
   cleanupAll, makeProject, run, git, gitAvailable, gitEnv, gitInit, init, next, writeResult, writeOverride,
   readLogEntries, planText, entry, skipEntry, writeLog, preUpgradeDispatch
-} from "./helpers.mjs";
-import { writePlan } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan } from "../../../shared/test/ahead.mjs";
 import { makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { attachResult } from "../scripts/flow.mjs";
-import { claudeAttemptInput } from "../scripts/state.mjs";
+import { attachResult } from "../../../shared/scripts/flow.mjs";
+import { claudeAttemptInput } from "../../../shared/scripts/state.mjs";
 import { boundClaudeFixture, collectInput, prependQueuedCommands, transcriptEnv, transcriptFixture } from "./claude-helpers.mjs";
 
 after(cleanupAll);

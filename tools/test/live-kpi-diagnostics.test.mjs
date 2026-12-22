@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { collectFiles, decryptBundle, encryptBundle, publicKeyProblem, redact, writeFiles } from "../live-kpi-diagnostics.mjs";
-import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 
 const pair = bits => generateKeyPairSync("rsa", { modulusLength: bits,
   publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });

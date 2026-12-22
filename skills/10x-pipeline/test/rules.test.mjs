@@ -6,8 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TYPES } from "../../../tools/commit-lint.mjs";
-import { cleanupAll, init, makeProject, next, planText, writeResult, writeReview } from "./helpers.mjs";
-import { pluginPolicy } from "../scripts/state.mjs";
+import { cleanupAll, init, makeProject, next, planText, writeResult, writeReview } from "../../../shared/test/helpers.mjs";
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 
 after(() => cleanupAll());
 

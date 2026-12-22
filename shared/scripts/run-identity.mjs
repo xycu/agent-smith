@@ -1,9 +1,9 @@
 // Standalone isolation-policy projection and immutable run identity, without router entrypoint imports.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SKILL = path.resolve(import.meta.dirname, "../../skills/10x-pipeline");
+
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 export function readPolicyObject(file) {

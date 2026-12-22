@@ -11,7 +11,7 @@ import { cleanupAll, makeProject } from "./helpers.mjs";
 after(cleanupAll);
 const launcher = fileURLToPath(new URL("../scripts/claude-capture.mjs", import.meta.url));
 const hook = fileURLToPath(new URL("../scripts/claude-capture-hook.mjs", import.meta.url));
-const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../../", import.meta.url)));
+const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 
 function launcherFixture(source = "", version = "2.1.311") {
   const project = makeProject();

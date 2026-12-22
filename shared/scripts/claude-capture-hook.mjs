@@ -5,7 +5,7 @@ import { CAPTURE_ENV, CAPTURE_LIMITS, appendNative, markCaptureFailure, projectN
 async function capture(root) {
   let binding;
   try {
-    const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../../", import.meta.url)));
+    const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
     if (fs.realpathSync(process.env.CLAUDE_PLUGIN_ROOT) !== pluginRoot) return;
     binding = readCaptureBinding(root);
     const timer = setTimeout(() => process.stdin.destroy(new Error()), 1500);

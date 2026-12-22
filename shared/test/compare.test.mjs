@@ -4,7 +4,6 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { removeTree } from "../scripts/remove-tree.mjs";
 import { collectClaudeUsage } from "../scripts/claude-usage.mjs";
 import {
@@ -14,7 +13,7 @@ import {
 
 after(cleanupAll);
 
-const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SKILL_DIR = path.resolve(import.meta.dirname, "../../skills/10x-pipeline");
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(SKILL_DIR, name), "utf8"));
 const BASELINE = readJson("baseline-policy.json");
 const DEFAULT = readJson("policy.json");

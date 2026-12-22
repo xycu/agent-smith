@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   cleanupAll, makeProject, planText, writeReview, init, next, run, seedRun, entry, writeResult, readLogEntries, readMetaFile,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 
 after(cleanupAll);
 

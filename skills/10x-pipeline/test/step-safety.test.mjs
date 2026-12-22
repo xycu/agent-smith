@@ -2,12 +2,12 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { pluginPolicy } from "../scripts/state.mjs";
-import { promptText, ruleTail } from "../scripts/flow.mjs";
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
+import { promptText, ruleTail } from "../../../shared/scripts/flow.mjs";
 import {
   cleanupAll, makeProject, init, run, planText, writeReview, writeLog, writeMetaFile, entry,
   gitInit, git, gitEnv, commitFiles,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, initOpenspec } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 
 after(cleanupAll);

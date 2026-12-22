@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import {
   makeProject, writeReview, init, next, run, writeResult, readLogEntries, gitInit, commitFiles, gitAvailable,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { buildPlan } from "./phase-helpers.mjs";
 
 export const noGit = gitAvailable() ? false : "git is not installed";

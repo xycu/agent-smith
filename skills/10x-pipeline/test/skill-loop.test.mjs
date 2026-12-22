@@ -4,8 +4,8 @@
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
-import { removeTree } from "../scripts/remove-tree.mjs";
-import { pluginPolicy } from "../scripts/state.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -136,17 +136,17 @@ function sectionOf(heading) {
 
 test("the OPEN_PR line points at the open-pr script, which exists", () => {
   const line = lines.find((l) => l.startsWith("Pull request script: "));
-  assert.ok(line && line.includes('`OPEN_PR="${CLAUDE_SKILL_DIR}/scripts/open-pr.mjs"`'), line);
-  assert.ok(fs.statSync(path.resolve(path.dirname(DEFAULT_PATH), "scripts/open-pr.mjs")).isFile());
+  assert.ok(line && line.includes('`OPEN_PR="${CLAUDE_SKILL_DIR}/../../shared/scripts/open-pr.mjs"`'), line);
+  assert.ok(fs.statSync(path.resolve(path.dirname(DEFAULT_PATH), "../../shared/scripts/open-pr.mjs")).isFile());
 });
 
 test("every script path names ${CLAUDE_SKILL_DIR}, and the old placeholder is gone", () => {
   assert.equal(skill.includes("<this skill's base directory>"), false);
   const dir = "${CLAUDE_SKILL_DIR}/";
   const router = lines.find((l) => l.startsWith("Router: "));
-  assert.ok(router && router.includes('`ROUTER="' + dir + 'scripts/route.mjs"`'), router);
+  assert.ok(router && router.includes('`ROUTER="' + dir + '../../shared/scripts/route.mjs"`'), router);
   const pr = lines.find((l) => l.startsWith("PR comment script: "));
-  assert.ok(pr && pr.includes('`PR_COMMENT="' + dir + 'scripts/pr-comment.mjs"`'), pr);
+  assert.ok(pr && pr.includes('`PR_COMMENT="' + dir + '../../shared/scripts/pr-comment.mjs"`'), pr);
   const tuning = lines.find((l) => l.includes("policy.json` holds the defaults"));
   assert.ok(tuning && tuning.startsWith("- `" + dir + "policy.json`"), tuning);
 });
@@ -292,7 +292,7 @@ test("Start step 3 consumes the shared setup result and retains run safety", () 
   const start = skill.indexOf("\n3. Prepare run isolation");
   assert.ok(start >= 0);
   const setup = skill.slice(start, skill.indexOf("\n4. ", start));
-  assert.ok(setup.includes('PREPARE_RUN="${CLAUDE_SKILL_DIR}/scripts/prepare-run.mjs"'));
+  assert.ok(setup.includes('PREPARE_RUN="${CLAUDE_SKILL_DIR}/../../shared/scripts/prepare-run.mjs"'));
   assert.ok(setup.includes("Under Codex, resolve"));
   assert.ok(setup.includes("Keep `PREPARE_RUN` absolute and quoted"));
   assert.ok(setup.includes('cd "<root>" && node "$PREPARE_RUN" <change-id>'));
@@ -307,7 +307,7 @@ test("Start step 3 consumes the shared setup result and retains run safety", () 
     assert.ok(setup.includes(text), text);
   }
   assert.doesNotMatch(skill, /git worktree|\bcp -|\bmkdir -p|check-ignore|info\/exclude/);
-  assert.ok(fs.existsSync(path.resolve(path.dirname(DEFAULT_PATH), "scripts/prepare-run.mjs")));
+  assert.ok(fs.existsSync(path.resolve(path.dirname(DEFAULT_PATH), "../../shared/scripts/prepare-run.mjs")));
 });
 
 for (const [chain, source, id, selector] of [
@@ -334,7 +334,7 @@ for (const [chain, source, id, selector] of [
     const scratch = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "skill commands-"));
     t.after(() => removeTree(scratch));
     const skillsDir = path.join(scratch, "plugin cache", "skills");
-    const scripts = path.join(skillsDir, "10x-pipeline", "scripts");
+    const scripts = path.join(scratch, "plugin cache", "shared/scripts");
     const runRoot = path.join(scratch, "run root");
     fs.mkdirSync(scripts, { recursive: true });
     fs.mkdirSync(path.join(skillsDir, `${chain}-pipeline`), { recursive: true });
@@ -353,7 +353,7 @@ for (const [chain, source, id, selector] of [
     for (const [name, file, args, expected] of commands) {
       const script = path.join(scripts, file);
       fs.writeFileSync(script, "console.log(JSON.stringify([process.cwd(), ...process.argv.slice(1)]));\n");
-      const relative = chain === "openspec" ? "../10x-pipeline/scripts" : "scripts";
+      const relative = "../../shared/scripts";
       const assignment = snippets.find(span => span === `${name}="\${CLAUDE_SKILL_DIR}/${relative}/${file}"`);
       const snippet = snippets.find(span => span === `cd "<run root>" && node "$${name}" ${args}`);
       assert.ok(assignment && snippet, `missing documented ${name} assignment or command`);

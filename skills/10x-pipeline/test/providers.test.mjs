@@ -6,10 +6,10 @@ import path from "node:path";
 import {
   cleanupAll, makeProject, init, run, writeOverride, writeResult, readLogEntries, readMetaFile,
   writeMetaFile, writeLog, entry, planText, gitAvailable, gitInit, gitEnv, git, commitFiles,
-} from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
 import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { providerOf, policyProblems } from "../scripts/state.mjs";
+import { providerOf, policyProblems } from "../../../shared/scripts/state.mjs";
 
 after(cleanupAll);
 

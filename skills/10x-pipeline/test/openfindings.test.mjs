@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import {
   cleanupAll, makeProject, planText, run, init, next, seedRun, writeLog, entry, writeResult, readLogEntries, git,
   gitAvailable, gitEnv, gitInit, writeMetaFile, readReportFile
-} from "./helpers.mjs";
-import { writePlan, writeReview, stampAhead } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview, stampAhead } from "../../../shared/test/ahead.mjs";
 
 after(cleanupAll);
 

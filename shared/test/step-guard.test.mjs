@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { cleanupAll, makeProject, gitInit, git, gitEnv } from "./helpers.mjs";
 
 after(cleanupAll);
-const root = fileURLToPath(new URL("../../../", import.meta.url));
-const script = path.join(root, "skills/10x-pipeline/scripts/step-guard.mjs");
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const script = path.join(root, "shared/scripts/step-guard.mjs");
 const hooks = JSON.parse(fs.readFileSync(path.join(root, "hooks/hooks.json"), "utf8"));
 const pluginPlaceholder = "$" + "{CLAUDE_PLUGIN_ROOT}";
 const payload = (command, extra = {}) => ({
@@ -49,7 +49,7 @@ function failedClosed(input, reason = /failed closed/) {
 
 test("shipped hook uses synchronous Bash shell-form Node, bounded timeout and fail-closed handling", () => {
   // No `args`: Codex ignores the field and would start a bare `node` that fails on the payload (ADR-024).
-  const command = (file) => ({ type: "command", command: `node "${pluginPlaceholder}/skills/10x-pipeline/scripts/${file}"`,
+  const command = (file) => ({ type: "command", command: `node "${pluginPlaceholder}/shared/scripts/${file}"`,
     timeout: 5, async: false, onFailure: "block" });
   const lifecycle = [{ hooks: [command("claude-hook.mjs")] }];
   const capture = { ...command("claude-capture-hook.mjs"), timeout: 3, onFailure: "continue" };
@@ -78,10 +78,10 @@ test("direct Git discard, hook bypass, unique-ref deletion and publication forms
     "git update-ref -d refs/heads/unique", "git worktree remove scratch", "git worktree prune",
     "git update-ref refs/agent-smith/run/failed-1 HEAD",
     "gh pr create", "gh pr comment 1 --body hello", "gh pr merge 1", "gh repo delete",
-    "node skills/10x-pipeline/scripts/open-pr.mjs demo",
-    "node -- skills/10x-pipeline/scripts/pr-comment.mjs demo",
-    'node "/plugin with spaces/skills/10x-pipeline/scripts/open-pr.mjs" demo',
-    "/plugin/skills/10x-pipeline/scripts/open-pr.mjs demo",
+    "node shared/scripts/open-pr.mjs demo",
+    "node -- shared/scripts/pr-comment.mjs demo",
+    'node "/plugin with spaces/shared/scripts/open-pr.mjs" demo',
+    "/plugin/shared/scripts/open-pr.mjs demo",
   ]) denied(command);
 });
 
@@ -498,7 +498,7 @@ const hostInvocations = {
 test("every shipped hook starts on Claude Code and Codex from a plugin path with spaces", () => {
   const p = makeProject();
   const plugin = path.join(p.root, "plugin with spaces ' $ literal");
-  const scripts = path.join(plugin, "skills/10x-pipeline/scripts");
+  const scripts = path.join(plugin, "shared/scripts");
   fs.mkdirSync(scripts, { recursive: true });
   for (const file of fs.readdirSync(path.dirname(script))) {
     if (file.endsWith(".mjs")) fs.copyFileSync(path.join(path.dirname(script), file), path.join(scripts, file));

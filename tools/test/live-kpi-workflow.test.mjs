@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import test from "node:test";
-import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 import { configsFor, measure, selectCadence, selectFilters } from "../live-kpi-run.mjs";
 import { decryptBundle } from "../live-kpi-diagnostics.mjs";
 import { generateKeyPairSync } from "node:crypto";

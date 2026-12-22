@@ -6,7 +6,7 @@ import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { discoverTests, splitTests } from "../test-shards.mjs";
-import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const durations = JSON.parse(fs.readFileSync(new URL("../test-durations.json", import.meta.url), "utf8"));

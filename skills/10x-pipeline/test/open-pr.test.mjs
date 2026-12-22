@@ -14,13 +14,13 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { buildBody, markerFor, parseRepo, pathsToStage, prTitleFor, titleFor } from "../scripts/open-pr.mjs";
+import { buildBody, markerFor, parseRepo, pathsToStage, prTitleFor, titleFor } from "../../../shared/scripts/open-pr.mjs";
 import { TYPES, lintSubject } from "../../../tools/commit-lint.mjs";
-import { cleanEnv } from "./helpers.mjs";
-import { runLockPath } from "../scripts/run-lock.mjs";
-import { removeTree } from "../scripts/remove-tree.mjs";
+import { cleanEnv } from "../../../shared/test/helpers.mjs";
+import { runLockPath } from "../../../shared/scripts/run-lock.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
-const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/open-pr.mjs");
+const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../shared/scripts/open-pr.mjs");
 const SCRIPTS = path.dirname(SCRIPT);
 const win = process.platform === "win32";
 const REAL_GIT = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
@@ -914,7 +914,7 @@ test("usage errors exit 2 with no JSON on stdout", { skip }, () => {
 // ---- guards -----------------------------------------------------------------------------
 
 test("guard: the router modules spawn no gh and make no git push (ADR-017)", () => {
-  for (const file of ["route.mjs", "state.mjs", "preplan.mjs", "steps.mjs", "../../openspec-pipeline/scripts/openspec.mjs", "flow.mjs", "isolation.mjs", "git-operation.mjs"]) {
+  for (const file of ["route.mjs", "state.mjs", "../../skills/10x-pipeline/scripts/preplan.mjs", "steps.mjs", "../../skills/openspec-pipeline/scripts/openspec.mjs", "flow.mjs", "isolation.mjs", "git-operation.mjs"]) {
     const source = fs.readFileSync(path.join(SCRIPTS, file), "utf8");
     assert.equal(/["'`]gh["'`]/.test(source), false, `${file} must not call gh`);
     assert.equal(/["'`]push["'`]/.test(source), false, `${file} must not call git push`);

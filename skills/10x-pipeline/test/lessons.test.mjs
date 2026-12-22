@@ -6,7 +6,7 @@ import path from "node:path";
 import {
   cleanupAll, makeProject, planText, writePlan, writeReview, init, next, run, writeResult, readLogEntries,
   writeLog, writeMetaFile, readReportFile, entry, skipEntry, gitInit, commitFiles, gitEnv, gitAvailable,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { pendingEntry } from "./phase-helpers.mjs";
 
 after(cleanupAll);

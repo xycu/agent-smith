@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 import { buildRecord, recordBytes, recordPath } from "../live-kpi.mjs";
 import { publishHistory, runSummary } from "../live-kpi-history.mjs";
 

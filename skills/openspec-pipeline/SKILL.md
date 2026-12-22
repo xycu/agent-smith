@@ -20,14 +20,14 @@ You are the orchestrator. You do not propose, implement or verify yourself. You 
 
 This skill drives an OpenSpec change (`openspec/changes/<change-name>/`) through the steps `os-propose`, `os-apply`, `os-verify` and, with `--archive`, the OpenSpec CLI archive. It shares the router, the policy and the report format of `10x-pipeline` (ADR-013).
 
-Router: `ROUTER="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/route.mjs"`. Use `node` from the run root (Start step 3), with the path shell-quoted. Every router call carries `--chain openspec`.
-PR comment script: `PR_COMMENT="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/pr-comment.mjs"`. Use only in "PR comment (opt-in)".
-Pull request script: `OPEN_PR="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/open-pr.mjs"`. Use only in "Pull request (always)".
+Router: `ROUTER="${CLAUDE_SKILL_DIR}/../../shared/scripts/route.mjs"`. Use `node` from the run root (Start step 3), with the path shell-quoted. Every router call carries `--chain openspec`.
+PR comment script: `PR_COMMENT="${CLAUDE_SKILL_DIR}/../../shared/scripts/pr-comment.mjs"`. Use only in "PR comment (opt-in)".
+Pull request script: `OPEN_PR="${CLAUDE_SKILL_DIR}/../../shared/scripts/open-pr.mjs"`. Use only in "Pull request (always)".
 Bash timeout: run every `route.mjs`, `open-pr.mjs` and `pr-comment.mjs` call with the Bash tool's `timeout: 600000`, its maximum. The default can kill a slow router commit.
 
-Under Claude, set `RUN_CODEX="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/run-codex.mjs"`. Under Codex, resolve `RUN_CODEX`, `RUN_CLAUDE` (`scripts/run-claude.mjs`) and the other script paths from the loaded absolute SKILL.md path using the sibling `../10x-pipeline/` directory. Keep every script path absolute and quoted.
+Under Claude, set `RUN_CODEX="${CLAUDE_SKILL_DIR}/../../shared/scripts/run-codex.mjs"`. Under Codex, resolve `RUN_CODEX`, `RUN_CLAUDE` (`../../shared/scripts/run-claude.mjs`) and the other script paths from the loaded absolute SKILL.md path using its `../../shared/scripts/` directory. Keep every script path absolute and quoted.
 
-Native Claude accounting uses `CLAUDE_USAGE="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/claude-usage.mjs"`.
+Native Claude accounting uses `CLAUDE_USAGE="${CLAUDE_SKILL_DIR}/../../shared/scripts/claude-usage.mjs"`.
 
 Set `--host <host>` from the actual session (`claude` or `codex`).
 
@@ -40,7 +40,7 @@ Set `--host <host>` from the actual session (`claude` or `codex`).
    - If `openspec/config.yaml` is missing, tell the user this is not an OpenSpec project (`openspec init` sets one up) and STOP. If `git rev-parse --is-inside-work-tree` prints `true` and `git ls-files --error-unmatch -- openspec/config.yaml` fails, tell the user to commit `openspec/` first, because a run works in its own worktree and sees only committed files, and STOP.
    - Check host Node.js, Git and OpenSpec. Check the routed OpenSpec 2.0.0 skill (`openspec-propose`, `openspec-apply-change` or `openspec-verify-change`) in its executing provider. If unavailable there, point to the reference's custom-profile setup. Tell the user to retain existing workflow selections, include `propose,apply,verify`, then run `openspec update`, or `openspec init --tools claude,codex --profile custom` when selecting tools, and STOP. The default core profile omits verify. Profile configuration is global. Scripted setup isolates HOME and XDG paths. With `--archive`, if `command -v openspec` fails, tell the user the archive step needs the `openspec` CLI on `PATH` and STOP.
    - OpenSpec 2.0.0 generates canonical `.agents/skills/openspec-*/SKILL.md` files and relative Claude links under `.claude/skills/`. When `git status --porcelain -- .agents/skills .claude/skills` lists untracked targets or links, print one line naming them as "untracked OpenSpec skills: a session started inside the run worktree does not see them until they are committed", and go on. Tell the user to commit the shared targets, `.agents/skills/.openspec-target` and Claude links before creating run worktrees, then confirm discovery in a fresh child from the run root.
-3. Prepare run isolation before init. `<root>` is this session's original project root. Under Claude, define `PREPARE_RUN="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/prepare-run.mjs"`. Under Codex, resolve `../10x-pipeline/scripts/prepare-run.mjs` from the absolute SKILL.md path. Keep `PREPARE_RUN` absolute and quoted.
+3. Prepare run isolation before init. `<root>` is this session's original project root. Under Claude, define `PREPARE_RUN="${CLAUDE_SKILL_DIR}/../../shared/scripts/prepare-run.mjs"`. Under Codex, resolve `../../shared/scripts/prepare-run.mjs` from the absolute SKILL.md path. Keep `PREPARE_RUN` absolute and quoted.
    - Run `cd "<root>" && node "$PREPARE_RUN" <change-name> --chain openspec` with the Bash tool's `timeout: 600000`.
    - Parse exactly one JSON object and validate `root`, `runRoot`, `worktree`, `branch`, `case`, `copied`, `excludeAdded`, `notInRun`, `left` and `reason`. Require `reason: null`, absolute `root` and `runRoot`, and an array of path strings in `notInRun`. On nonzero exit, missing/malformed JSON, invalid fields or non-null `reason`, show diagnostics and STOP before `init`.
 

@@ -5,13 +5,13 @@ import { spawn, spawnSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { makeProject, run, gitEnv, writeOverride } from "./helpers.mjs";
-import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { makeOpenspecProject } from "../../skills/openspec-pipeline/test/openspec-helpers.mjs";
 
 export const RUNNER = fileURLToPath(new URL("../scripts/run-codex.mjs", import.meta.url));
-const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
+const PRESET = JSON.parse(fs.readFileSync(new URL("../../skills/10x-pipeline/codex-policy.json", import.meta.url), "utf8"));
 // Every skill a dispatch of either chain can require, so the runner's host discovery passes by default.
 const SKILLS = new Set();
-for (const file of ["../policy.json", "../../openspec-pipeline/policy.json"]) {
+for (const file of ["../../skills/10x-pipeline/policy.json", "../../skills/openspec-pipeline/policy.json"]) {
   JSON.parse(fs.readFileSync(new URL(file, import.meta.url), "utf8"), (key, value) => {
     if (key === "skill" && typeof value === "string") SKILLS.add(value);
     return value;

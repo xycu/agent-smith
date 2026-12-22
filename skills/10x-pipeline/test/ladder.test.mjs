@@ -9,9 +9,9 @@ import { fileURLToPath } from "node:url";
 import {
   cleanupAll, makeProject, planText, writeReview, init, next, writeResult, seedRun, writeLog, entry, readLogEntries,
   run, writeOverride, writeMetaFile, readReportFile,
-} from "./helpers.mjs";
-import { pluginPolicy, policyProblems, providerOf, dispatchTarget, estimateCost } from "../scripts/state.mjs";
-import { tierFor } from "../scripts/steps.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { pluginPolicy, policyProblems, providerOf, dispatchTarget, estimateCost } from "../../../shared/scripts/state.mjs";
+import { tierFor } from "../../../shared/scripts/steps.mjs";
 
 after(cleanupAll);
 
@@ -486,7 +486,7 @@ test("fable: the published override preserves default pins and selectively merge
   }
   const project = makeProject({ policy: FABLE });
   const probe = path.join(project.root, "policy-probe.mjs");
-  const stateUrl = new URL("../scripts/state.mjs", import.meta.url).href;
+  const stateUrl = new URL("../../../shared/scripts/state.mjs", import.meta.url).href;
   fs.writeFileSync(probe, `import { loadPolicy } from ${JSON.stringify(stateUrl)}; console.log(JSON.stringify(loadPolicy()));\n`);
   const merged = run(project, [], { script: probe });
   assert.equal(merged.status, 0, merged.stderr);

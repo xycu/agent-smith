@@ -5,7 +5,6 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   cleanupAll, makeProject, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile,
   readLogEntries, readMetaFile, entry,
@@ -13,7 +12,7 @@ import {
 
 after(cleanupAll);
 
-const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SKILL_DIR = path.resolve(import.meta.dirname, "../../skills/10x-pipeline");
 const POLICY = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
 const RULES = fs.readFileSync(path.join(SKILL_DIR, "prompts/worktree.md"), "utf8").trim();
 const GOAL = "Add a retry counter to the status output so the report shows how often each step ran again";
