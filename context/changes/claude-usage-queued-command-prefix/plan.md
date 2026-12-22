@@ -99,8 +99,8 @@ Reuse the existing bounded scans and UUID maps. Charge prefix records to the exi
 
 #### Automated
 
-- [x] 2.1 Bound telemetry verifies the queued-prefix fixture and refuses inherited history while its reconciliation tests pass.
-- [x] 2.2 Router intake and the standalone collector report identical transcript accounting for the same synthetic background invocation.
+- [x] 2.1 Bound telemetry verifies the queued-prefix fixture and refuses inherited history while its reconciliation tests pass. — 89b03163
+- [x] 2.2 Router intake and the standalone collector report identical transcript accounting for the same synthetic background invocation. — 89b03163
 
 #### Manual
 
