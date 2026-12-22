@@ -1,3 +1,3 @@
-- 1.6 — needs a live pipeline run: a `claude --plugin-dir` session that dispatches one step of each chain; this unattended step does not start one (it would also write session files outside the run root), and no test or command proves hook behaviour in a real session
-- 2.4 — the run branch is not on `origin` (`git ls-remote --heads` returned nothing), so no CI run exists for it; this step must not push or call `gh`
-- 2.5 — the first scheduled Live KPI run happens only after the merge
+- 1.6 — needs a live pipeline run: a `claude --plugin-dir` session that dispatches one step of each chain; the tests that pass `--plugin-dir` use a fake `claude` and do not show hook behaviour in a real session, and this unattended step does not start a nested Claude pipeline (it would delegate past the one allowed child layer and write session files outside the run root)
+- 2.4 — `git ls-remote --heads origin agent-smith/split-orchestrate-plugins` returns nothing, so no CI run exists for this branch; this step must not push or call `gh`
+- 2.5 — the first scheduled Live KPI run happens only after the merge, and the branch is not merged
