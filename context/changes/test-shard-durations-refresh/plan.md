@@ -123,4 +123,4 @@ The JSON remains a map from repository-relative test paths to positive seconds. 
 
 #### Manual
 
-- [ ] 1.5 After orchestrator publication, confirm that all six PR CI test shards pass the full suite.
+- [x] 1.5 After orchestrator publication, confirm that all six PR CI test shards pass the full suite. — a02afd2e
