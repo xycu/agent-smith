@@ -80,6 +80,7 @@ test("direct Git discard, hook bypass, unique-ref deletion and publication forms
     "gh pr create", "gh pr comment 1 --body hello", "gh pr merge 1", "gh repo delete",
     "node shared/scripts/open-pr.mjs demo",
     "node -- shared/scripts/pr-comment.mjs demo",
+    "node skills/10x-pipeline/scripts/pr-comment.mjs demo",
     'node "/plugin with spaces/shared/scripts/open-pr.mjs" demo',
     "/plugin/shared/scripts/open-pr.mjs demo",
   ]) denied(command);

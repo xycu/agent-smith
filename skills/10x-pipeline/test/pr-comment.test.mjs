@@ -1,4 +1,4 @@
-// Tests for scripts/pr-comment.mjs. A fake `gh` (a /bin/sh shim first on PATH) answers from canned files,
+// Tests for shared/scripts/pr-comment.mjs. A fake `gh` (a /bin/sh shim first on PATH) answers from canned files,
 // so no test needs the network. Opt-in live tests (GH_LIVE=1) are run by a human.
 // Plain node: built-ins only.
 import test, { after } from "node:test";

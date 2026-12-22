@@ -1,4 +1,4 @@
-// Tests for scripts/open-pr.mjs. Each world is a real repository with a real bare remote and a real linked worktree
+// Tests for shared/scripts/open-pr.mjs. Each world is a real repository with a real bare remote and a real linked worktree
 // (hermetic git, as in isolation.test.mjs), a `git` shim first on PATH that logs its argv and then runs the real git,
 // and a /bin/sh fake `gh` (as in pr-comment.test.mjs) that logs its argv and answers from canned files.
 //

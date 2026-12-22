@@ -20,4 +20,4 @@ This supersedes the colocation of the top rule with the router in ADR-023 D1 and
 
 ## Upgrade and rollback
 
-The file move preserves command behavior and stored run formats. A run in progress records provenance drift on its next step. Headless Claude refuses a step when the installed hook revision differs from the one recorded at initialization. Finish such runs before upgrading. To roll back the file move, revert its squash commit. If the chain interface has also landed, revert that change first.
+The file move preserves command behavior and stored run formats. A run in progress records provenance drift on its next step. Headless Claude refuses a step when the installed hook revision differs from the one recorded at initialization. Finish such runs before upgrading. An open Claude Code session that loads the plugin straight from a local directory keeps the old hook paths, so its fail-closed step guard blocks every Bash call until `/reload-plugins` or a new session. To roll back the file move, revert its squash commit. If the chain interface has also landed, revert that change first.
