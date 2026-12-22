@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { cleanEnv, cleanupAll, git, gitAvailable, gitEnv, gitInit, run } from "../../10x-pipeline/test/helpers.mjs";
-import { removeTree } from "../../10x-pipeline/scripts/remove-tree.mjs";
+import { cleanEnv, cleanupAll, git, gitAvailable, gitEnv, gitInit, run } from "../../../shared/test/helpers.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import { makeOpenspecProject } from "./openspec-helpers.mjs";
 
 after(cleanupAll);

@@ -8,13 +8,13 @@ import { fileURLToPath } from "node:url";
 import {
   cleanupAll, makeProject, init, next, run, writeOverride, writeResult, readLogEntries,
   readMetaFile, planText, gitInit, git, gitEnv, seedRun, writeLog, entry, preUpgradeDispatch,
-} from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
 import { makeOpenspecProject, initOpenspec, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { codexFixture, execute, calls } from "./codex-helpers.mjs";
+import { codexFixture, execute, calls } from "../../../shared/test/codex-helpers.mjs";
 import { buildPlan } from "./phase-helpers.mjs";
-import { pluginPolicy, policyProblems } from "../scripts/state.mjs";
-import { checkPrompts } from "../scripts/flow.mjs";
+import { pluginPolicy, policyProblems } from "../../../shared/scripts/state.mjs";
+import { checkPrompts } from "../../../shared/scripts/flow.mjs";
 
 after(cleanupAll);
 const ON = { prompts: { byFile: true } };

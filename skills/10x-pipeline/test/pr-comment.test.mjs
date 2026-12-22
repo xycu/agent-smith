@@ -1,4 +1,4 @@
-// Tests for scripts/pr-comment.mjs. A fake `gh` (a /bin/sh shim first on PATH) answers from canned files,
+// Tests for shared/scripts/pr-comment.mjs. A fake `gh` (a /bin/sh shim first on PATH) answers from canned files,
 // so no test needs the network. Opt-in live tests (GH_LIVE=1) are run by a human.
 // Plain node: built-ins only.
 import test, { after } from "node:test";
@@ -9,14 +9,14 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cleanEnv, makeProject, cleanupAll, seedRun, entry as runEntry, run, readReportFile } from "./helpers.mjs";
+import { cleanEnv, makeProject, cleanupAll, seedRun, entry as runEntry, run, readReportFile } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { COMMENT_JQ } from "../scripts/pr-comment.mjs";
-import { runLockPath } from "../scripts/run-lock.mjs";
-import { removeTree } from "../scripts/remove-tree.mjs";
-import { unavailableEvidence } from "../scripts/usage.mjs";
+import { COMMENT_JQ } from "../../../shared/scripts/pr-comment.mjs";
+import { runLockPath } from "../../../shared/scripts/run-lock.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import { unavailableEvidence } from "../../../shared/scripts/usage.mjs";
 
-const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/pr-comment.mjs");
+const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../shared/scripts/pr-comment.mjs");
 const win = process.platform === "win32";
 const dirs = [];
 
@@ -682,15 +682,17 @@ test("mutation: without the author comparison a foreign marker comment would be 
 });
 
 test("guard: router scripts never call gh and policy.json has no prComment key", () => {
-  const skill = path.resolve(path.dirname(SCRIPT), "..");
   // The standalone hook classifies literal gh commands. step-guard.test.mjs pins its side-effect boundary.
-  const scripts = fs.readdirSync(path.join(skill, "scripts")).filter((f) => f.endsWith(".mjs") && f !== "pr-comment.mjs" && f !== "open-pr.mjs" && f !== "pr-common.mjs" && f !== "step-guard.mjs");
-  assert.ok(scripts.includes("route.mjs"));
+  const excluded = ["pr-comment.mjs", "open-pr.mjs", "pr-common.mjs", "step-guard.mjs"];
+  const scripts = ["shared/scripts", "skills/10x-pipeline/scripts", "skills/openspec-pipeline/scripts"]
+    .flatMap(dir => fs.readdirSync(path.join(REPO, dir))
+      .filter(file => file.endsWith(".mjs") && !excluded.includes(file)).map(file => path.join(dir, file)));
+  assert.ok(scripts.includes(path.join("shared/scripts", "flow.mjs")));
   for (const file of scripts) {
-    const source = fs.readFileSync(path.join(skill, "scripts", file), "utf8");
+    const source = fs.readFileSync(path.join(REPO, file), "utf8");
     assert.equal(/["'`]gh["'`]/.test(source), false, `${file} must not call gh`);
   }
-  const policy = JSON.parse(fs.readFileSync(path.join(skill, "policy.json"), "utf8"));
+  const policy = JSON.parse(fs.readFileSync(path.join(REPO, "skills/10x-pipeline/policy.json"), "utf8"));
   assert.equal("prComment" in policy, false);
 });
 
@@ -720,7 +722,7 @@ test("real gh without a login is not authenticated", { skip: win || !realGh }, (
 
 // ---- Phase 3: docs consistency -----------------------------------------------------
 
-const REPO = path.resolve(path.dirname(SCRIPT), "../../..");
+const REPO = path.resolve(path.dirname(SCRIPT), "../..");
 const readRepo = (rel) => {
   const override = rel === "skills/10x-pipeline/SKILL.md" ? process.env.SKILL_PATH
     : rel === "skills/openspec-pipeline/SKILL.md" ? process.env.OPENSPEC_SKILL_PATH : null;

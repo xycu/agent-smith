@@ -5,7 +5,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import {
   cleanupAll, makeProject, planText, writeReview, init, seedRun, entry, readLogEntries,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 
 after(cleanupAll);
 

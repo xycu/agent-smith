@@ -5,6 +5,8 @@
 - **Deciders:** the repository owner (change `proper-structure-of-rules`, `change.md`); unattended research, plan and implementation runs for the readings below
 - **Origin:** change `proper-structure-of-rules` (`context/changes/proper-structure-of-rules/research.md` and `plan.md`). It moves the carriers of the subagent rules of ADR-016 and ADR-018 (both carry an amendment line) and builds on ADR-013 Amendment 1 for the folder split. No decision is superseded.
 
+- ADR-026 updates D1 and D7 for the shared router. The top rule stays in the 10x skill and provenance still hashes both skill rule trees. [ADR-026](ADR-026-shared-core-and-chain-interface.md)
+
 ## Context
 
 - One flat `policy.json` served both chains, and the project override is deep-merged over it. Every key could be replaced, `prompts.suffix` included, so an override that replaced the suffix also dropped the rules that must hold in every step: no `AskUserQuestion`, the delete rules of ADR-016, the nesting rule of ADR-018 and the `RESULT:` line the router parses.

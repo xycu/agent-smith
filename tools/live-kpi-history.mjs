@@ -4,8 +4,8 @@ import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { configsFor } from "./live-kpi-run.mjs";
 import { recordBytes, recordPath, summaryMarkdown, validateRecord } from "./live-kpi.mjs";
-import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
-import { removeTree } from "../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { isEntryPoint } from "../shared/scripts/pr-common.mjs";
+import { removeTree } from "../shared/scripts/remove-tree.mjs";
 
 const ref = "refs/heads/kpi-history";
 const maxBytes = 1024 * 1024;

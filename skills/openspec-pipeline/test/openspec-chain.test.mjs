@@ -7,9 +7,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   cleanupAll, makeProject, run, init, writeResult, readLogEntries, readMetaFile, ruleTail,
-} from "../../10x-pipeline/test/helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeArtifacts, writeVerify, initOpenspec, moveToArchive } from "./openspec-helpers.mjs";
-import { pluginPolicy } from "../../10x-pipeline/scripts/state.mjs";
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 
 after(cleanupAll);
 

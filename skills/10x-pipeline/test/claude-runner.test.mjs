@@ -8,12 +8,12 @@ import { once } from "node:events";
 import {
   cleanupAll, makeProject, run, writeResult, readLogEntries, writeLog, entry, readMetaFile, writeMetaFile,
   writePlan, planText, writeReview, readReportFile, gitEnv, gitInit, commitFiles,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { waitForFile } from "./codex-helpers.mjs";
+import { waitForFile } from "../../../shared/test/codex-helpers.mjs";
 
 after(cleanupAll);
-const runner = fileURLToPath(new URL("../scripts/run-claude.mjs", import.meta.url));
+const runner = fileURLToPath(new URL("../../../shared/scripts/run-claude.mjs", import.meta.url));
 const peer = fileURLToPath(new URL("fake-claude.mjs", import.meta.url));
 const shell = path => "'" + path.replaceAll("'", "'\\''") + "'";
 

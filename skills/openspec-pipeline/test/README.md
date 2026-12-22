@@ -1,10 +1,10 @@
 # OpenSpec chain tests (ADR-013)
 
-Index of `skills/openspec-pipeline/test/`. The tests drive the shared router of `skills/10x-pipeline/scripts/` through its CLI and use the helpers of `skills/10x-pipeline/test/`; run them with the whole suite: `node --test skills/10x-pipeline/test/*.test.mjs skills/openspec-pipeline/test/*.test.mjs tools/test/*.test.mjs` (shell glob, Node 24 and later). The shared tests and helpers are indexed in `skills/10x-pipeline/test/README.md`. A new test file gets its row here, not in `AGENTS.md`.
+Index of `skills/openspec-pipeline/test/`. The tests drive the shared router of `shared/scripts/` through its CLI and use the helpers of `shared/test/`; run them with the whole suite: `node --test shared/test/*.test.mjs skills/10x-pipeline/test/*.test.mjs skills/openspec-pipeline/test/*.test.mjs tools/test/*.test.mjs` (shell glob, Node 24 and later). The shared tests and helpers are indexed in [shared/test/README.md](../../../shared/test/README.md). A new test file gets its row here, not in `AGENTS.md`.
 
 | File | Scope |
 | --- | --- |
-| `openspec-helpers.mjs` | helper: scratch OpenSpec projects built on `helpers.mjs`; seven shared 10x tests import it too |
+| `openspec-helpers.mjs` | helper: scratch OpenSpec projects built on `helpers.mjs` and used by cross-chain tests |
 | `openspec-chain.test.mjs` | the `--chain` switch, run state, collisions and routing order |
 | `openspec-steps.test.mjs` | step verification, the `verify.md` verdict, the fix loop, tiers and dropped features |
 | `openspec-isolation.test.mjs` | the start and step commits and the rollback of an isolated run |

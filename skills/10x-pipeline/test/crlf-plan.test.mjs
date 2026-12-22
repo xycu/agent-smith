@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import {
   cleanupAll, makeProject, init, run, seedRun, entry, readLogEntries,
   gitAvailable, gitEnv, gitInit, commitFiles, planText,
-} from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
-import { readPlan, planFileTokens } from "../scripts/state.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
+import { readPlan, planFileTokens } from "../../../shared/scripts/state.mjs";
 
 after(cleanupAll);
 

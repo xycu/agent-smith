@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { constants, createCipheriv, createDecipheriv, createPublicKey, privateDecrypt, publicEncrypt, randomBytes } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
+import { isEntryPoint } from "../shared/scripts/pr-common.mjs";
 
 // The raw evidence of a paid run holds private toolkit text, so it leaves the runner only encrypted to the owner's
 // RSA public key (ADR-025). Each bundle gets a fresh AES-256-GCM key, wrapped with RSA-OAEP-SHA256.

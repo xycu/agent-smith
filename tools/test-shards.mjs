@@ -4,10 +4,10 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { run } from "node:test";
 import { spec } from "node:test/reporters";
-import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
+import { isEntryPoint } from "../shared/scripts/pr-common.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const PATTERNS = ["skills/10x-pipeline/test/*.test.mjs", "skills/openspec-pipeline/test/*.test.mjs", "tools/test/*.test.mjs"];
+const PATTERNS = ["shared/test/*.test.mjs", "skills/10x-pipeline/test/*.test.mjs", "skills/openspec-pipeline/test/*.test.mjs", "tools/test/*.test.mjs"];
 
 export function discoverTests() {
   return fs.globSync(PATTERNS, { cwd: ROOT });

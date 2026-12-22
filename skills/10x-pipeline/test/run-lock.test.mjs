@@ -7,12 +7,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
-import { cleanupAll, makeProject, run, writeLog, writeMetaFile, entry, git, gitInit, commitFiles, writeResult } from "./helpers.mjs";
+import { cleanupAll, makeProject, run, writeLog, writeMetaFile, entry, git, gitInit, commitFiles, writeResult } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { runLockPath } from "../scripts/state.mjs";
-import { liveRunDirectory } from "../scripts/run-lock.mjs";
-import { removeTree } from "../scripts/remove-tree.mjs";
-import { codexFixture, execute, startRunner, waitForFile, runnerLeftovers, calls, setMode } from "./codex-helpers.mjs";
+import { runLockPath } from "../../../shared/scripts/state.mjs";
+import { liveRunDirectory } from "../../../shared/scripts/run-lock.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import { codexFixture, execute, startRunner, waitForFile, runnerLeftovers, calls, setMode } from "../../../shared/test/codex-helpers.mjs";
 
 const lockDirs = [];
 after(() => {
@@ -432,7 +432,7 @@ const worker = (args, env) => new Promise((resolve, reject) => {
 
 // A helper of the child (a git over the network) outlives it briefly; clearChild waits for the group instead of calling it alive.
 test("clearChild waits for a lingering process-group member to exit", { skip: process.platform === "win32" }, async () => {
-  const { lockRunDirectory } = await import("../scripts/run-lock.mjs");
+  const { lockRunDirectory } = await import("../../../shared/scripts/run-lock.mjs");
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "lock-drain-")));
   lockDirs.push(tmp);
   const previous = process.env.TMPDIR;

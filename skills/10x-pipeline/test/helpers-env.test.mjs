@@ -6,8 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cleanEnv, gitEnv, git, run } from "./helpers.mjs";
-import { removeTree } from "../scripts/remove-tree.mjs";
+import { cleanEnv, gitEnv, git, run } from "../../../shared/test/helpers.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -118,7 +118,8 @@ const representative = [
 ];
 const combined = [
   ...representative,
-  ...["isolation", "open-pr", "pr-comment", "provenance", "rule-levels", "agents"]
+  "shared/test/isolation.test.mjs",
+  ...["open-pr", "pr-comment", "provenance", "rule-levels", "agents"]
     .map((name) => `skills/10x-pipeline/test/${name}.test.mjs`),
 ];
 

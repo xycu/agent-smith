@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pluginPolicy } from "../../10x-pipeline/scripts/state.mjs";
-import { promptText, checkPrompts } from "../../10x-pipeline/scripts/flow.mjs";
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
+import { promptText, checkPrompts } from "../../../shared/scripts/flow.mjs";
 
 const OS_SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILL_DIR = path.resolve(OS_SKILL_DIR, "../10x-pipeline");
@@ -88,11 +88,11 @@ test("frontmatter requires explicit invocation and preserves user invocation", (
 test("the router is the shared 10x-pipeline route.mjs, and it exists next to the skill folder", () => {
   const router = lines.filter((l) => l.startsWith("Router: "));
   assert.equal(router.length, 1);
-  assert.ok(router[0].includes('`ROUTER="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/route.mjs"`'), router[0]);
-  assert.ok(fs.statSync(path.resolve(OS_SKILL_DIR, "../10x-pipeline/scripts/route.mjs")).isFile());
+  assert.ok(router[0].includes('`ROUTER="${CLAUDE_SKILL_DIR}/../../shared/scripts/route.mjs"`'), router[0]);
+  assert.ok(fs.statSync(path.resolve(OS_SKILL_DIR, "../../shared/scripts/route.mjs")).isFile());
   const pr = lines.find((l) => l.startsWith("PR comment script: "));
-  assert.ok(pr && pr.includes('`PR_COMMENT="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/pr-comment.mjs"`'), pr);
-  assert.ok(fs.statSync(path.resolve(OS_SKILL_DIR, "../10x-pipeline/scripts/pr-comment.mjs")).isFile());
+  assert.ok(pr && pr.includes('`PR_COMMENT="${CLAUDE_SKILL_DIR}/../../shared/scripts/pr-comment.mjs"`'), pr);
+  assert.ok(fs.statSync(path.resolve(OS_SKILL_DIR, "../../shared/scripts/pr-comment.mjs")).isFile());
   // No copy of the router in the skill folder (ADR-013 D1): its scripts folder holds only the OpenSpec module.
   assert.deepEqual(fs.readdirSync(path.join(OS_SKILL_DIR, "scripts")), ["openspec.mjs"]);
 });
@@ -208,8 +208,8 @@ const PR_HEADING = "## Pull request (always)";
 
 test("the OPEN_PR line points at the shared open-pr script, which exists", () => {
   const line = lines.find((l) => l.startsWith("Pull request script: "));
-  assert.ok(line && line.includes('`OPEN_PR="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/open-pr.mjs"`'), line);
-  assert.ok(fs.statSync(path.resolve(OS_SKILL_DIR, "../10x-pipeline/scripts/open-pr.mjs")).isFile());
+  assert.ok(line && line.includes('`OPEN_PR="${CLAUDE_SKILL_DIR}/../../shared/scripts/open-pr.mjs"`'), line);
+  assert.ok(fs.statSync(path.resolve(OS_SKILL_DIR, "../../shared/scripts/open-pr.mjs")).isFile());
   // The PR comment line keeps its shape.
   assert.ok(lines.some((l) => l.startsWith("PR comment script: ")));
 });
@@ -298,7 +298,7 @@ test("archive reuses dispatch with its archive description override", () => {
 });
 
 test("native intake passes the observed ID and uses router-supplied inputs for archive and late collection", () => {
-  assert.ok(skill.includes('CLAUDE_USAGE="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/claude-usage.mjs"'));
+  assert.ok(skill.includes('CLAUDE_USAGE="${CLAUDE_SKILL_DIR}/../../shared/scripts/claude-usage.mjs"'));
   assert.match(branch("run"), /node "\$ROUTER" next <change-name> --chain openspec --agent-id "<observed-id>"/);
   assert.doesNotMatch(branch("run"), /CLAUDE_USAGE|checkpoint/);
   assert.match(branch("archive"), /`collectorInput` verbatim on stdin to `cd "<run root>" && node "\$CLAUDE_USAGE" --agent-id "<observed-id>"/);
@@ -315,7 +315,7 @@ test("Start step 3 consumes shared OpenSpec setup and retains run safety", () =>
   const start = skill.indexOf("\n3. Prepare run isolation");
   assert.ok(start >= 0);
   const setup = skill.slice(start, skill.indexOf("\n4. ", start));
-  assert.ok(setup.includes('PREPARE_RUN="${CLAUDE_SKILL_DIR}/../10x-pipeline/scripts/prepare-run.mjs"'));
+  assert.ok(setup.includes('PREPARE_RUN="${CLAUDE_SKILL_DIR}/../../shared/scripts/prepare-run.mjs"'));
   assert.ok(setup.includes("Under Codex, resolve"));
   assert.ok(setup.includes("Keep `PREPARE_RUN` absolute and quoted"));
   assert.ok(setup.includes('cd "<root>" && node "$PREPARE_RUN" <change-name> --chain openspec'));
@@ -331,5 +331,5 @@ test("Start step 3 consumes shared OpenSpec setup and retains run safety", () =>
     assert.ok(setup.includes(text), text);
   }
   assert.doesNotMatch(skill, /git worktree|\bcp -|\bmkdir -p|check-ignore|info\/exclude/);
-  assert.ok(fs.existsSync(path.resolve(OS_SKILL_DIR, "../10x-pipeline/scripts/prepare-run.mjs")));
+  assert.ok(fs.existsSync(path.resolve(OS_SKILL_DIR, "../../shared/scripts/prepare-run.mjs")));
 });

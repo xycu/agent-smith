@@ -8,14 +8,14 @@ import { once } from "node:events";
 import {
   cleanupAll, makeProject, run, git, gitEnv, gitInit, entry, writeLog, writeMetaFile,
   writeResult, readLogEntries, readMetaFile, planText, preUpgradeDispatch,
-} from "./helpers.mjs";
-import { writePlan } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan } from "../../../shared/test/ahead.mjs";
 import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { writeFileAtomic, stateTempFiles, cleanupStateTemps, runLockPath, readLog, readMeta } from "../scripts/state.mjs";
+import { writeFileAtomic, stateTempFiles, cleanupStateTemps, runLockPath, readLog, readMeta } from "../../../shared/scripts/state.mjs";
 
-import { codexFixture, execute, calls } from "./codex-helpers.mjs";
+import { codexFixture, execute, calls } from "../../../shared/test/codex-helpers.mjs";
 
-const STATE_URL = new URL("../scripts/state.mjs", import.meta.url).href;
+const STATE_URL = new URL("../../../shared/scripts/state.mjs", import.meta.url).href;
 const TARGETS = ["run.jsonl", "meta.json", "report.md"];
 const GOAL = "Add a retry counter to the status output so each step records its retries";
 after(cleanupAll);
@@ -587,7 +587,7 @@ test("nested project recovery uses a project-relative Git revision path", () => 
 // Fault injection stays in a disposable CLI wrapper, with the real router as the normal entry point.
 function faultScript(p, body) {
   const file = path.join(p.base, "state-fault.mjs");
-  fs.writeFileSync(file, `import fs from "node:fs";\n${body}\nawait import(${JSON.stringify(new URL("../scripts/route.mjs", import.meta.url).href)});\n`);
+  fs.writeFileSync(file, `import fs from "node:fs";\n${body}\nawait import(${JSON.stringify(new URL("../../../shared/scripts/route.mjs", import.meta.url).href)});\n`);
   return file;
 }
 

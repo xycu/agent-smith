@@ -3,7 +3,7 @@
 // Test titles are string literals: the gate rows of the plan check them.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { cleanupAll } from "./helpers.mjs";
+import { cleanupAll } from "../../../shared/test/helpers.mjs";
 import {
   policy, noGit, CRITICAL, CLEAN, SOUND, TABLE, FIXTURES, pairs, budgetOf, ranOf, statusOf, longScript, walkFixture, longest,
 } from "./budget-helpers.mjs";

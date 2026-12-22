@@ -19,7 +19,7 @@ const send = value => process.stdout.write(JSON.stringify(value) + "\n");
 const event = value => send({ session_id: session, ...value });
 const hook = (name, extra = {}) => {
   const input = { session_id: session, agent_type: agent, cwd: process.cwd(), hook_event_name: name, ...extra };
-  const script = path.join(root, "skills/10x-pipeline/scripts", name === "PreToolUse" ? "step-guard.mjs" : "claude-hook.mjs");
+  const script = path.join(root, "shared/scripts", name === "PreToolUse" ? "step-guard.mjs" : "claude-hook.mjs");
   const out = spawnSync(process.execPath, [script], { env: environment, input: JSON.stringify(input), encoding: "utf8" });
   event({ type: "system", subtype: "hook_response", hook_event: name, outcome: out.status === 0 ? "success" : "error",
     exit_code: out.status, stdout: out.stdout, stderr: out.stderr });

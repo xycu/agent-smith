@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 
 const read = (name) => fs.readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8");
 const EXPECTED =
@@ -170,7 +170,7 @@ test("the first step of pr-title.yml is the uid guard, before the commit-lint st
 });
 
 const ROOT = new URL("../../", import.meta.url);
-const HELPERS = new URL("../../skills/10x-pipeline/test/helpers.mjs", import.meta.url).href;
+const HELPERS = new URL("../../shared/test/helpers.mjs", import.meta.url).href;
 const CONTRACT = "skills/openspec-pipeline/test/openspec-contract.test.mjs";
 const CONTRACT_NAMES = [
   "an empty change", "a proposal only", "proposal, specs and tasks without design",

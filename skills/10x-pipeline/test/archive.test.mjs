@@ -5,13 +5,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { removeTree } from "../scripts/remove-tree.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import { collectInput, transcriptEnv, transcriptFixture } from "./claude-helpers.mjs";
 import {
   cleanupAll, makeProject, run, init, next, writeLog, entry, ROUTE, gitEnv, gitInit, writeResult, readMetaFile, writeMetaFile,
   planText, writeReview, readReportFile, readLogEntries, commitFiles, git, gitAvailable,
   ruleTail,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 
 after(cleanupAll);
 
@@ -338,7 +338,7 @@ test("verify-archive answers when PATH holds no git", () => {
 
 // ---- --archive flag, persistence and init checks (Phase 2) -------------------
 
-const POLICY = JSON.parse(fs.readFileSync(path.join(path.dirname(ROUTE), "..", "policy.json"), "utf8"));
+const POLICY = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
 
 // init with the hermetic environment, so no global ignore file or parent repository leaks in.
 function initArchive(project, ...extra) {

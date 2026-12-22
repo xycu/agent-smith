@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { CAPTURE_ENV } from "../scripts/claude-capture-data.mjs";
-import { CODEX_USAGE_FLOOR } from "../scripts/codex-usage.mjs";
+import { CAPTURE_ENV } from "../../../shared/scripts/claude-capture-data.mjs";
+import { CODEX_USAGE_FLOOR } from "../../../shared/scripts/codex-usage.mjs";
 import {
   cleanupAll, makeProject, git, gitEnv, gitAvailable, run, writeMetaFile, writeOverride, writeResult, seedRun, entry,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 
 after(cleanupAll);

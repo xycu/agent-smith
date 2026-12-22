@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
+import { isEntryPoint } from "../shared/scripts/pr-common.mjs";
 
 const templates = path.resolve(import.meta.dirname, "../fixtures/live-kpi");
 export const fixtureId = "collapse-dashes";

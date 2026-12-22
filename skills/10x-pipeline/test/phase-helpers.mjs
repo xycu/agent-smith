@@ -2,7 +2,7 @@
 // Plain node: built-ins only. helpers.mjs stays untouched.
 import fs from "node:fs";
 import path from "node:path";
-import { entry, git } from "./helpers.mjs";
+import { entry, git } from "../../../shared/test/helpers.mjs";
 
 // A plan with explicit phases: [{ name, files: ["`a.mjs`"], auto: [{ text, done }] | [text], manual: [text] }].
 // Row ids are N.M with M counting the Automated rows first, then the Manual rows.

@@ -4,10 +4,10 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { cleanupAll, makeProject, init, next, run, writeResult } from "./helpers.mjs";
-import { policyProblems } from "../scripts/state.mjs";
-import * as flow from "../scripts/flow.mjs";
-import * as steps from "../scripts/steps.mjs";
+import { cleanupAll, makeProject, init, next, run, writeResult } from "../../../shared/test/helpers.mjs";
+import { policyProblems } from "../../../shared/scripts/state.mjs";
+import * as flow from "../../../shared/scripts/flow.mjs";
+import * as steps from "../../../shared/scripts/steps.mjs";
 
 after(cleanupAll);
 
