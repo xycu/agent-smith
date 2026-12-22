@@ -1,0 +1,3 @@
+- 1.6 — needs a live pipeline run: a `claude --plugin-dir` session that dispatches one step of each chain; this unattended step does not start one (it would also write session files outside the run root), and no test or command proves hook behaviour in a real session
+- 2.4 — the run branch is not on `origin` (`git ls-remote --heads` returned nothing), so no CI run exists for it; this step must not push or call `gh`
+- 2.5 — the first scheduled Live KPI run happens only after the merge
