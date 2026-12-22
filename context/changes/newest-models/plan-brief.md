@@ -20,7 +20,7 @@ The ladder says `luna`, `sol` and `astra`. Each step runs the newest listed vers
 | Decision | Choice | Why (1 sentence) | Source |
 | --- | --- | --- | --- |
 | Ladder naming | Family names, exact slugs still allowed | It matches the Claude ladder and ends the edit at every release. | Research |
-| Model source | `model/list` of the Codex app-server | It honours the user's profile and reuses a session the runner already starts; `codex debug models` rejects a profile. | Plan |
+| Model source | `model/list` of the Codex app-server, from the base configuration | It reuses a session the runner already starts; neither it nor `codex debug models` accepts a profile. | Plan review |
 | Newest model lacks the effort | Take the newest version that supports it | Runs keep working on the day of a model release. | Plan |
 | Recording | Run log, `status` and report | You can always see which version did the work. | Plan |
 | Nothing fits | Refuse before launch | No model starts on a guess. | Plan |
@@ -59,6 +59,7 @@ The router still picks a rung and logs its family name. The runner asks the Code
 
 - A new model takes effect without a commit here. The report shows it, but `provenance.drift` does not.
 - `model/list` ran live on 0.179.0 only. For 0.169.0 the evidence is its documentation.
+- The app-server takes no `codex.profile` (checked on 0.179.0), so discovery reads the base configuration. A profile that changes the model provider or catalog needs exact slugs. This also removes the `-c profile=` argument that makes skill steps with a profile fail today.
 - OpenAI could change its slug pattern. The step then refuses before launch, and an exact slug is the way around it.
 
 ## Success Criteria (Summary)
