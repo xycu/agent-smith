@@ -84,7 +84,7 @@ Reuse the existing bounded scans and UUID maps. Charge prefix records to the exi
 
 - [Transcript measurement](../../../skills/10x-pipeline/scripts/claude-transcript.mjs), [telemetry measurement and collector CLI](../../../skills/10x-pipeline/scripts/claude-usage.mjs)
 - [Collector tests](../../../skills/10x-pipeline/test/claude-usage.test.mjs), [native intake tests](../../../skills/10x-pipeline/test/result-persist.test.mjs)
-- [Observed token accounting](../../../docs/REFERENCE.md#observed-token-accounting), [related manual acceptance](../claude-usage-descriptor-contract/plan.md#progress)
+- [Observed token accounting](../../../docs/REFERENCE.md#observed-token-accounting), [related manual acceptance](../2026-11-25-claude-usage-descriptor-contract/plan.md#progress)
 
 ## Progress
 

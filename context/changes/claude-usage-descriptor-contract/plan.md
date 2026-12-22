@@ -152,4 +152,4 @@ At most one synchronous measurement per consumed native row under the existing r
 
 #### Manual
 
-- [ ] 3.2 Observe one background native step on a qualified Claude host and compare its immediate report with the same invocation’s collector result.
+- [x] 3.2 Observe one background native step on a qualified Claude host and compare its immediate report with the same invocation’s collector result. — evidence: evidence/command-live-intake-vs-collector.md
