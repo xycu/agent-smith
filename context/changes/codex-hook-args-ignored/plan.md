@@ -36,5 +36,5 @@ Owner decision, 2026-12-22. `.codex-plugin/plugin.json` declares `"hooks": {}`, 
 
 #### Manual
 
-- [ ] 2.4 After the release, on the affected machine: run `codex plugin marketplace upgrade agent-smith`, then `codex plugin add agent-smith@agent-smith`. Run `codex exec "Reply with OK"` and check that it answers `OK` with a nonzero token count. No hook approval is needed.
-- [ ] 2.5 On the next release PR, check that `.codex-plugin/plugin.json` gets the new version.
+- [x] 2.4 After the release, on the affected machine: run `codex plugin marketplace upgrade agent-smith`, then `codex plugin add agent-smith@agent-smith`. Run `codex exec "Reply with OK"` and check that it answers `OK` with a nonzero token count. No hook approval is needed. — evidence: evidence/command-2.4-2.5-codex-after-release.md
+- [x] 2.5 On the next release PR, check that `.codex-plugin/plugin.json` gets the new version. — evidence: evidence/command-2.4-2.5-codex-after-release.md
