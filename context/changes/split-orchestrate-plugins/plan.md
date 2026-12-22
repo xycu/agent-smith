@@ -203,9 +203,9 @@ Describe the new layout and record the decision.
 
 #### Automated
 
-- [x] 2.1 The document guards pass
-- [x] 2.2 No current document gives an old script path, except where it describes the forwarders
-- [x] 2.3 Commit subjects pass the lint and hold no `feat` or `fix`
+- [x] 2.1 The document guards pass — a0065459
+- [x] 2.2 No current document gives an old script path, except where it describes the forwarders — a0065459
+- [x] 2.3 Commit subjects pass the lint and hold no `feat` or `fix` — a0065459
 
 #### Manual
 
