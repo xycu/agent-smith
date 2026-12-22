@@ -26,11 +26,11 @@ Each row installed the plugin with `codex plugin marketplace add` and `codex plu
 | `origin/main` | bypassed | 0 | zero tokens, exit 0, no error text: the reported symptom |
 | `origin/main` with `onFailure: "continue"` everywhere | bypassed | 2 | `OK`; the hooks still fail, so no guard runs |
 | Probe that prints its arguments, with `args: ["ARG_ONE"]` | bypassed | 2 | the probe printed `argc=0` |
-| This change | bypassed | 2 | `OK`, shell command ran |
-| This change, `step-guard.mjs` missing | bypassed | 2 | shell command blocked: "PreToolUse hook failed. This hook is configured to block continuation on failure" |
-| This change | never approved | 2 | `OK`; the hooks are skipped |
-| This change | outdated | 0 | zero tokens, exit 0, no error text |
-| This change plus a `.codex-plugin/plugin.json` that declares no hooks | outdated | 2 | `OK`; no agent-smith hook is loaded |
+| Shell-form hooks | bypassed | 2 | `OK`, shell command ran |
+| Shell-form hooks, `step-guard.mjs` missing | bypassed | 2 | shell command blocked: "PreToolUse hook failed. This hook is configured to block continuation on failure" |
+| Shell-form hooks | never approved | 2 | `OK`; the hooks are skipped |
+| Shell-form hooks | outdated | 0 | zero tokens, exit 0, no error text |
+| Final package: shell-form hooks and `.codex-plugin/plugin.json` with `"hooks": {}` | outdated | 2 | `OK`; `hooks/list` shows no agent-smith hook, `skills/list` shows both skills, as without the manifest |
 
 ## The affected machine
 

@@ -12,11 +12,13 @@ import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../version-check.mjs");
 const created = [];
 
-function makeRoot({ plugin = "0.1.0", meta = "0.1.0", entry, manifest = "0.1.0", pluginFields = {}, entryFields = {} } = {}) {
+function makeRoot({ plugin = "0.1.0", meta = "0.1.0", entry, manifest = "0.1.0", codex = plugin, pluginFields = {}, entryFields = {}, codexFields = {} } = {}) {
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "vc-"));
   created.push(root);
   fs.mkdirSync(path.join(root, ".claude-plugin"));
   fs.writeFileSync(path.join(root, ".claude-plugin/plugin.json"), JSON.stringify({ name: "x", version: plugin, description: "Run workflows", ...pluginFields }));
+  fs.mkdirSync(path.join(root, ".codex-plugin"));
+  fs.writeFileSync(path.join(root, ".codex-plugin/plugin.json"), JSON.stringify({ name: "x", version: codex, description: "Run workflows", ...pluginFields, ...codexFields }));
   fs.writeFileSync(
     path.join(root, ".claude-plugin/marketplace.json"),
     JSON.stringify({ name: "x", metadata: { version: meta }, plugins: [{ name: "x", description: "Run workflows", ...entryFields, ...(entry === undefined ? {} : { version: entry }) }] }),
@@ -38,6 +40,7 @@ test("a drifted field is named", () => {
   const errors = check(makeRoot({ meta: "0.2.0" }));
   assert.equal(errors.length, 1);
   assert.match(errors[0], /marketplace\.json:metadata\.version/);
+  assert.deepEqual(check(makeRoot({ codex: "0.2.0" })), ['.codex-plugin/plugin.json:version = "0.2.0" (expected "0.1.0")']);
 });
 
 test("a version in a marketplace plugin entry fails", () => {
@@ -79,7 +82,8 @@ test("release-please-config.json updates every file the guard reads", () => {
   const byPath = new Map(extra.map((entry) => [entry.path, entry]));
   assert.equal(byPath.get(".claude-plugin/plugin.json")?.jsonpath, "$.version");
   assert.equal(byPath.get(".claude-plugin/marketplace.json")?.jsonpath, "$.metadata.version");
-  assert.equal(extra.length, 2);
+  assert.equal(byPath.get(".codex-plugin/plugin.json")?.jsonpath, "$.version");
+  assert.equal(extra.length, 3);
   const manifest = JSON.parse(fs.readFileSync(path.join(repo, ".claude-plugin/marketplace.json"), "utf8"));
   const found = JSON.stringify(manifest).match(/"version"/g).length;
   assert.equal(found, 1, "a new version key in marketplace.json would not be updated by $.metadata.version");
@@ -114,9 +118,10 @@ test("the CLI exits 0 on the repository and prints the version", () => {
   assert.match(run.stdout, /version-check: OK \(\d+\.\d+\.\d+/);
 });
 
-test("collect exposes only the three version fields", () => {
+test("collect exposes only the four version fields", () => {
   assert.deepEqual(collect(makeRoot()), [
     ["plugin.json:version", "0.1.0"],
+    [".codex-plugin/plugin.json:version", "0.1.0"],
     ["marketplace.json:metadata.version", "0.1.0"],
     [".release-please-manifest.json:.", "0.1.0"],
   ]);
@@ -137,6 +142,14 @@ test("description drift in either manifest names both fields", () => {
         "plugin.json:description and marketplace.json:plugins[0].description must match exactly",
       ]);
     }
+  }
+});
+
+test("the Codex manifest repeats the plugin description", () => {
+  for (const description of ["Different workflows", undefined]) {
+    assert.deepEqual(check(makeRoot({ codexFields: { description } })), [
+      "plugin.json:description and .codex-plugin/plugin.json:description must match exactly",
+    ]);
   }
 });
 
@@ -162,7 +175,7 @@ test("missing, non-string and blank descriptions name their field", () => {
 
 test("the CLI exits 1 on description drift and leaves manifests unchanged", () => {
   const root = makeRoot({ pluginFields: { description: "Different workflows" } });
-  const files = [".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", ".release-please-manifest.json"];
+  const files = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".claude-plugin/marketplace.json", ".release-please-manifest.json"];
   const before = files.map((file) => fs.readFileSync(path.join(root, file), "utf8"));
   const script = path.join(root, "tools/version-check.mjs");
   fs.mkdirSync(path.dirname(script));

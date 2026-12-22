@@ -525,6 +525,15 @@ test("every shipped hook starts on Claude Code and Codex from a plugin path with
   }
 });
 
+test("the Codex manifest loads the same skills and no hooks, so an outdated hook approval cannot stop a Codex turn", () => {
+  const manifest = (dir) => JSON.parse(fs.readFileSync(path.join(root, dir, "plugin.json"), "utf8"));
+  const codex = manifest(".codex-plugin");
+  const { name, skills } = manifest(".claude-plugin");
+  assert.deepEqual({ name: codex.name, skills: codex.skills }, { name, skills });
+  // A missing `hooks` key makes Codex fall back to hooks/hooks.json.
+  assert.deepEqual(codex.hooks, {});
+});
+
 test("distinct HEAD, index and working-copy versions survive denied staged restore before a recording executable", () => {
   const p = makeProject();
   gitInit(p);

@@ -10,9 +10,9 @@ Every hook uses the shell form, `node "${CLAUDE_PLUGIN_ROOT}/skills/10x-pipeline
 
 Known limit: Codex replaces the placeholder before the shell reads the line, so a Codex plugin path that contains a backtick, a double quote or a `$` in front of a name does not work. Claude Code leaves the expansion to the shell and has no such limit. The unbraced `$CLAUDE_PLUGIN_ROOT` would close the gap on Codex but break Claude Code in PowerShell.
 
-## Not done, owner decision
+## Codex manifest
 
-An outdated approval still stops every Codex turn after each plugin upgrade. A `.codex-plugin/plugin.json` that declares no hooks removes that, and was tried with success (see the evidence). It costs nothing in protection: the lifecycle and capture hooks serve only Claude Code, and the guard acts only on `agent-smith:step`, an identity Codex does not produce by itself. It is not in this change because it adds a second manifest, which touches the version rule of ADR-008 and the release configuration.
+Owner decision, 2026-12-22. `.codex-plugin/plugin.json` declares `"hooks": {}`, so Codex loads the skills and no hooks. Shell form alone would leave the second cause: an outdated approval stops every Codex turn after each upgrade. No protection is lost, because the lifecycle and capture hooks serve only Claude Code and the guard acts only on `agent-smith:step`, an identity Codex does not produce by itself. The manifest carries the version, which release-please and `tools/version-check.mjs` now track (ADR-008, Amendment 4).
 
 ## Progress
 
@@ -26,6 +26,15 @@ An outdated approval still stops every Codex turn after each plugin upgrade. A `
 - [x] 1.4 Codex 0.179.0 with the fixed plugin installed answers `OK` against a mock model.
 - [x] 1.5 Claude Code 2.1.352 denies, allows and fails closed with the fixed plugin.
 
+### Phase 2: Codex manifest without hooks
+
+#### Automated
+
+- [x] 2.1 `step-guard.test.mjs` pins the name, `skills` and empty `hooks` of the Codex manifest.
+- [x] 2.2 `version-check.test.mjs` covers the fourth version field, the description and the release-please entry.
+- [x] 2.3 Codex 0.179.0 with outdated approvals answers `OK` against a mock model, with both skills and no hook loaded.
+
 #### Manual
 
-- [ ] 1.6 After the release, on the affected machine: run `codex plugin marketplace upgrade agent-smith`, then `codex plugin add agent-smith@agent-smith`. Start `codex`, open `/hooks`, review and trust the eight agent-smith hooks. Then run `codex exec "Reply with OK"` and check that it answers `OK` with a nonzero token count.
+- [ ] 2.4 After the release, on the affected machine: run `codex plugin marketplace upgrade agent-smith`, then `codex plugin add agent-smith@agent-smith`. Run `codex exec "Reply with OK"` and check that it answers `OK` with a nonzero token count. No hook approval is needed.
+- [ ] 2.5 On the next release PR, check that `.codex-plugin/plugin.json` gets the new version.

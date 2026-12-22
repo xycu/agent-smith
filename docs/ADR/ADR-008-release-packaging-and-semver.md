@@ -1,6 +1,6 @@
 # ADR-008: Release packaging with release-please and Semantic Versioning
 
-- **Status:** Accepted (2026-11-02, repository owner); amended 2026-11-12 (Amendment 1) and 2026-11-13 (Amendment 2: squash-only merging; Amendment 3: no version in the marketplace plugin entry)
+- **Status:** Accepted (2026-11-02, repository owner); amended 2026-11-12 (Amendment 1) and 2026-11-13 (Amendment 2: squash-only merging; Amendment 3: no version in the marketplace plugin entry), and 2026-12-22 (Amendment 4: the Codex manifest)
 - **Date:** 2026-11-02
 - **Deciders:** repository owner
 - **Origin:** the `release-packaging` change. Change folder: `context/changes/release-packaging/change.md`. The mechanics are copied from xycu/hegel-skill, with the differences below.
@@ -144,7 +144,7 @@ Rules, written as scenarios (the form of ADR-004):
 
 ### Consequences
 
-- The version lives in three fields. `tools/version-check.mjs` checks them and fails when any plugin entry owns a `version` key.
+- The version lives in three fields. (Superseded: four, see Amendment 4.) `tools/version-check.mjs` checks them and fails when any plugin entry owns a `version` key.
 - The next release PR changes `plugin.json`, `marketplace.json` `metadata.version`, the manifest and `CHANGELOG.md`, to be confirmed on that PR.
 - The Decision sentence naming `plugins[0].version` stays as history and points here.
 
@@ -155,3 +155,19 @@ Rules, written as scenarios (the form of ADR-004):
 | Drop `metadata.version` too | rejected | The reference treats it as the marketplace version, a different field from the plugin version. |
 | Keep both versions and guard them | rejected | The guide advises against setting `version` in both places. |
 | Omit `version` everywhere and track commits | rejected | release-please tags and SemVer releases are the release model of this ADR. |
+
+## Amendment 4: the Codex manifest carries the version (change codex-hook-args-ignored)
+
+### Context
+
+- ADR-024 adds `.codex-plugin/plugin.json`, which Codex reads instead of `.claude-plugin/plugin.json`. Codex names its plugin cache folder after the version in that file and uses it to detect an upgrade, so the version cannot be left out.
+
+### Rules
+
+- **GIVEN** `.codex-plugin/plugin.json` **WHEN** a release is made **THEN** its `version` **MUST** equal the plugin version, and `release-please-config.json` **MUST** list the file with the `jsonpath` `$.version`.
+- **GIVEN** `.codex-plugin/plugin.json` **WHEN** it is edited **THEN** its `name`, `description` and `skills` **MUST** equal those of `.claude-plugin/plugin.json`.
+
+### Consequences
+
+- The version lives in four fields. `tools/version-check.mjs` checks them and the description. `step-guard.test.mjs` checks the name and `skills`.
+- The next release PR must also change `.codex-plugin/plugin.json`, to be confirmed on that PR.
