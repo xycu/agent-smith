@@ -132,23 +132,23 @@ At most one synchronous measurement per consumed native row under the existing r
 
 #### Automated
 
-- [x] 1.1 Both chains record the fixture’s child-inclusive subtotal once through real `init` and `next`. — 5bc43a95
-- [x] 1.2 Missing, forged, stale and unfinished observations produce the expected unavailable reason and preserve the step verdict. — 5bc43a95
-- [x] 1.3 Replay, recovery, opt-in telemetry, legacy intake and external transports pass their compatibility cases. — 5bc43a95
+- [x] 1.1 Both chains record the fixture’s child-inclusive subtotal once through real `init` and `next`. — 9e8dcc0d
+- [x] 1.2 Missing, forged, stale and unfinished observations produce the expected unavailable reason and preserve the step verdict. — 9e8dcc0d
+- [x] 1.3 Replay, recovery, opt-in telemetry, legacy intake and external transports pass their compatibility cases. — 9e8dcc0d
 
 ### Phase 2: Keep diagnostics and late recovery attributable
 
 #### Automated
 
-- [x] 2.1 Malformed descriptor JSON produces a sanitized input error and genuine host-schema failures retain their reason. — ba4158f8
-- [x] 2.2 A settled late figure fills only the matching missing total and exact replay leaves the ledger unchanged. — ba4158f8
-- [x] 2.3 An archive measurement returns final-message evidence on both chains without a numbered entry or archive write. — ba4158f8
+- [x] 2.1 Malformed descriptor JSON produces a sanitized input error and genuine host-schema failures retain their reason. — 9e8dcc0d
+- [x] 2.2 A settled late figure fills only the matching missing total and exact replay leaves the ledger unchanged. — 9e8dcc0d
+- [x] 2.3 An archive measurement returns final-message evidence on both chains without a numbered entry or archive write. — 9e8dcc0d
 
 ### Phase 3: Switch both orchestrator loops
 
 #### Automated
 
-- [x] 3.1 Both loop contract tests pass, Anti-stall sections match and each skill is smaller than its starting size. — 16c9a593
+- [x] 3.1 Both loop contract tests pass, Anti-stall sections match and each skill is smaller than its starting size. — 9e8dcc0d
 
 #### Manual
 
