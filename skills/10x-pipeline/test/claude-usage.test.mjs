@@ -9,7 +9,7 @@ import { claudeCaptureCheckpoint, collectClaudeUsage, CLAUDE_USAGE_LIMITS } from
 import { claudeTranscriptReadiness } from "../scripts/claude-transcript.mjs";
 import { captureFile } from "../scripts/claude-capture-data.mjs";
 import { cleanupAll, cleanEnv } from "./helpers.mjs";
-import { boundClaudeFixture, claudeUsageFixture, transcriptFixture, eventValue, otelAttribute, setEvent } from "./claude-helpers.mjs";
+import { boundClaudeFixture, claudeUsageFixture, transcriptFixture, eventValue, otelAttribute, prependQueuedCommands, setEvent } from "./claude-helpers.mjs";
 
 after(cleanupAll);
 const CLI = fileURLToPath(new URL("../scripts/claude-usage.mjs", import.meta.url));
@@ -647,6 +647,100 @@ for (const options of [{ children: false }, { children: true }, { chain: "opensp
 
 const rootInvocation = { host: "claude", sessionId: "native-session", agentId: "step-agent", runId: "tool-root" };
 
+test("transcript preserves prompt-first accounting with one or six queued ancestors", () => {
+  for (const [count, background] of [[1, false], [6, true]]) {
+    const f = transcriptFixture({ children: background });
+    if (background) {
+      f.main[1].toolUseResult = { agentId: "step-agent", status: "async_launched", isAsync: true };
+      f.main[1].timestamp = f.ts(0);
+    }
+    f.write();
+    const control = transcript(f);
+    assert.equal(control.usageEvidence.status, "transcript");
+    assert.deepEqual(control.usageEvidence.invocation, rootInvocation);
+    assert.equal(control.usage.totalTokens, background ? 151 : 117);
+    assert.equal(control.usageEvidence.requestCount, background ? 4 : 2);
+    assert.equal(control.usageEvidence.sessionCount, background ? 2 : 1);
+    for (const records of f.records.values()) {
+      const attachment = records.find(record => record.type === "attachment");
+      attachment.attachment = { type: "queued_command" }; // Post-prompt attachments follow the ordinary rules.
+      prependQueuedCommands(records, count, f.ts(-10));
+      // The host can serialize attachments after the records that refer to them.
+      if (background) records.push(...records.splice(0, count));
+    }
+    f.write();
+    assert.deepEqual(transcript(f), control);
+    if (background) {
+      f.metadata.get("step-agent").finished = false;
+      f.write();
+      unavailable(transcript(f), "incomplete-capture");
+    }
+  }
+});
+
+test("transcript queued ancestors cannot hide inherited history or a fork", async t => {
+  for (const [name, mutate, reason] of [
+    ["prior user", ({ prefix, prompt, records }) => {
+      records.push({ ...prompt, uuid: "prior-user", parentUuid: null });
+      prefix[0].parentUuid = "prior-user";
+    }],
+    ["prior meta user", ({ prefix, prompt, records }) => {
+      records.push({ ...prompt, uuid: "prior-meta", parentUuid: null, isMeta: true });
+      prefix[0].parentUuid = "prior-meta";
+    }],
+    ["prior tool result", ({ prefix, records }) => {
+      const result = records.find(record => record.type === "user" && Array.isArray(record.message.content));
+      records.push({ ...result, uuid: "prior-result", parentUuid: null });
+      prefix[0].parentUuid = "prior-result";
+    }],
+    ["prior assistant", ({ prefix, records }) => {
+      const assistant = records.find(record => record.type === "assistant");
+      records.push({ ...assistant, uuid: "prior-answer", parentUuid: null, requestId: "prior-request",
+        message: { ...assistant.message, id: "prior-message" } });
+      prefix[0].parentUuid = "prior-answer";
+    }],
+    ["wrong attachment subtype", ({ prefix }) => { prefix[1].attachment.type = "directory"; }],
+    ["wrong prompt", ({ prompt }) => { prompt.message.content = "wrong prompt"; }],
+    ["resumed launch", ({ f }) => { f.main[0].message.content[0].input.resume = "step-agent"; }],
+    ["second prompt in the final lineage", ({ prompt, records }) => {
+      const attachment = records.find(record => record.parentUuid === prompt.uuid);
+      records.push({ ...prompt, uuid: "second-prompt", parentUuid: prompt.uuid });
+      attachment.parentUuid = "second-prompt";
+    }],
+    ["forked queued prefix", ({ prefix, records }) => {
+      records.push({ ...prefix[1], uuid: "queued-fork" });
+    }],
+    ["side attachment", ({ prefix, records }) => {
+      records.push({ ...prefix[1], uuid: "side-attachment", attachment: { type: "directory" } });
+    }],
+    ["side system record", ({ prefix, records }) => {
+      const { attachment, ...record } = prefix[1];
+      records.push({ ...record, type: "system", uuid: "side-system" });
+    }],
+    ["side progress record", ({ prefix, records }) => {
+      const { attachment, ...record } = prefix[1];
+      records.push({ ...record, type: "progress", uuid: "side-progress" });
+    }],
+    ["missing parent", ({ prefix }) => { prefix[0].parentUuid = "missing"; }],
+    ["cycle", ({ prefix }) => { prefix[0].parentUuid = prefix[1].uuid; }],
+    ["wrong agent", ({ prefix }) => { prefix[0].agentId = "other-agent"; }, "missing-identity"],
+    ["wrong session", ({ prefix }) => { prefix[0].sessionId = "other-session"; }, "missing-identity"],
+    ["conflicting subtype", ({ prefix, records }) => {
+      records.push({ ...prefix[0], attachment: { type: "directory" } });
+    }, "conflicting-duplicate"],
+  ]) {
+    await t.test(name, () => {
+      const f = transcriptFixture({ children: false });
+      const records = f.records.get("step-agent");
+      const prompt = records[0];
+      const prefix = prependQueuedCommands(records, 2, f.ts(-10));
+      mutate({ f, prefix, prompt, records });
+      f.write();
+      unavailable(transcript(f), reason ?? "ambiguous-history");
+    });
+  }
+});
+
 test("transcript versions come from records even when a descriptor supplies another release", () => {
   const f = transcriptFixture();
   for (const hostVersion of [undefined, "2.2.0", "2.1.310", "not-a-release"]) {
@@ -763,6 +857,17 @@ test("transcript binds the launch prompt time to the parent call and its first r
   for (const [agent, seconds] of [["step-agent", -1], ["step-agent", 11], ["leaf-agent", 2], ["leaf-agent", 6]]) {
     const f = transcriptFixture();
     f.records.get(agent)[0].timestamp = f.ts(seconds);
+    f.write();
+    unavailable(transcript(f), "ambiguous-history");
+  }
+});
+
+test("transcript binds the prompt time after queued ancestors", () => {
+  for (const seconds of [-1, 4, 11]) {
+    const f = transcriptFixture({ children: false });
+    const records = f.records.get("step-agent");
+    records[0].timestamp = f.ts(seconds);
+    prependQueuedCommands(records, 2, f.ts(-10));
     f.write();
     unavailable(transcript(f), "ambiguous-history");
   }

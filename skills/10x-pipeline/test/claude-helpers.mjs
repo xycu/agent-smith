@@ -154,6 +154,21 @@ export function boundClaudeFixture(options) {
 export const transcriptEnv = project => ({ CLAUDE_CODE_SESSION_ID: "native-session",
   CLAUDE_CONFIG_DIR: path.join(project.root, "claude-config"), AGENT_SMITH_CLAUDE_SESSION: "" });
 
+// Only the links and host metadata are needed to reproduce the queued records.
+export function prependQueuedCommands(records, count, timestamp) {
+  const prompt = records[0];
+  const { agentId, sessionId, version, isSidechain } = prompt;
+  const prefix = [];
+  for (let index = 0; index < count; index++) {
+    prefix.push({ type: "attachment", attachment: { type: "queued_command" },
+      uuid: `${agentId}-queued-${index}`, parentUuid: prefix.at(-1)?.uuid ?? null,
+      agentId, sessionId, version, isSidechain, timestamp });
+  }
+  prompt.parentUuid = prefix.at(-1)?.uuid ?? null;
+  records.unshift(...prefix);
+  return prefix;
+}
+
 // Ordinary session files use the same four-bucket assistant records as the telemetry fixtures.
 export function transcriptFixture(options = {}) {
   const f = claudeUsageFixture(options);
