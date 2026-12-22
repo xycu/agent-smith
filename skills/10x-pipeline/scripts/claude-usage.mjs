@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 import { claudePathId, cleanInvocation, cleanUsage, normalizeAccounting, readBoundedLines, unavailableEvidence } from "./usage.mjs";
 import { CAPTURE_ENV, CAPTURE_LIMITS, CLAUDE_USAGE_LIMITS, counters, textContent, transcriptBuckets, assertCaptureAvailable, attributes, captureFile, captureStat, claudeCaptureSupported,
-  fail, hash, identifier, integer, numeric, object, projectNative, readCaptureBinding, scalar, tokenBuckets, validProcess } from "./claude-capture-data.mjs";
+  fail, hash, identifier, integer, launchLineage, numeric, object, projectNative, readCaptureBinding, scalar, tokenBuckets, validProcess } from "./claude-capture-data.mjs";
 
 import { measureClaudeTranscript } from "./claude-transcript.mjs";
 
@@ -321,14 +321,27 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
       const native = new Map();
       const messages = new Map();
       const entries = new Map();
+      const auxiliaryParents = new Set();
       const transcriptRoot = binding ? scopedTranscript(binding.transcriptRoot, agent.stop.file, sessionId, agent.id) : sources.root;
       read(agent.stop.file, record => {
-        if (!["user", "assistant", "attachment"].includes(record.type)) return;
+        if (!["user", "assistant", "attachment"].includes(record.type)) {
+          // System and progress records only matter here if they fork a queued prefix.
+          if (["system", "progress"].includes(record.type) && identifier(record.uuid) && identifier(record.parentUuid)) {
+            auxiliaryParents.add(record.parentUuid);
+          }
+          return;
+        }
         if (record.sessionId !== invocation.sessionId || record.agentId !== agent.id || record.version !== hostVersion
             || !identifier(record.uuid) || (record.parentUuid !== null && !identifier(record.parentUuid))) fail("missing-identity");
         const entry = { type: record.type, parent: record.parentUuid, request: record.requestId, message: record.message?.id };
-        if (record.type === "user") entry.textHash = hash(textContent(record.message));
-        if (record.type === "assistant") {
+        if (record.type === "user") {
+          const content = record.message?.content;
+          if (record.isMeta === true) entry.type = "meta";
+          else if (Array.isArray(content) && content.some(block => block?.type === "tool_result")) entry.type = "result";
+          entry.promptHash = hash(textContent(record.message));
+        } else if (record.type === "attachment" && typeof record.attachment?.type === "string") {
+          entry.attachmentType = record.attachment.type;
+        } else if (record.type === "assistant") {
           if (!identifier(entry.request) || !identifier(entry.message)) fail("missing-identity");
           entry.counts = counters(record.message.usage, transcriptBuckets);
           entry.textHash = hash(textContent(record.message));
@@ -336,9 +349,9 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
         const prior = entries.get(record.uuid);
         if (prior) {
           if (isDeepStrictEqual(prior, entry)) return;
-          if (prior.type !== entry.type || prior.parent !== entry.parent || prior.request !== entry.request || prior.message !== entry.message) fail("conflicting-duplicate");
-          if (!isDeepStrictEqual(prior, entry) && (!entry.counts
-              || entry.counts.values.some((value, index) => value < prior.counts.values[index]))) fail("conflicting-duplicate");
+          if (prior.type !== entry.type || prior.parent !== entry.parent || prior.request !== entry.request
+              || prior.message !== entry.message || prior.attachmentType !== entry.attachmentType) fail("conflicting-duplicate");
+          if (!entry.counts || entry.counts.values.some((value, index) => value < prior.counts.values[index])) fail("conflicting-duplicate");
         }
         entries.set(record.uuid, entry);
         if (record.type !== "assistant") return;
@@ -373,22 +386,18 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
       const last = entries.get(finalRequest?.record.uuid);
       if (last?.type !== "assistant" || last.textHash !== (agent.stop.textHash ?? (rootLaunched && agent.id === invocation.agentId ? hash("") : null)) || !native.size) fail("incomplete-capture");
       // Attachments can be serialized late; membership follows UUID links, never file order.
-      const visited = new Set();
-      let uuid = finalRequest.record.uuid;
-      while (uuid !== null) {
-        const entry = entries.get(uuid);
-        if (!entry || visited.has(uuid)) fail("ambiguous-history");
-        visited.add(uuid);
-        if (entry.parent === null && (entry.type !== "user" || entry.textHash !== agent.promptHash)) fail("ambiguous-history");
-        uuid = entry.parent;
-      }
+      const { lineage, prefix, promptId } = launchLineage(entries, finalRequest.record.uuid, agent.promptHash, deadline);
+      if (!prefix.isDisjointFrom(auxiliaryParents)) fail("ambiguous-history");
       // Branches (attachments, side entries) may hang off the chain; an assistant response off it is unaccounted.
       for (const [id, entry] of entries) {
-        if (visited.has(id)) continue;
+        if (lineage.has(id)) {
+          if (entry.type === "user" && id !== promptId) fail("ambiguous-history");
+          continue;
+        }
         if (entry.type === "assistant") fail("ambiguous-history");
         const seen = new Set([id]);
         let up = entry.parent;
-        while (!visited.has(up)) {
+        while (!lineage.has(up)) {
           if (up === null || seen.has(up) || !entries.has(up)) fail("ambiguous-history");
           seen.add(up);
           up = entries.get(up).parent;

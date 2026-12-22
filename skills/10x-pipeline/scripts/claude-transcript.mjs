@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { claudeCaptureSupported, claudePathId as pathId, nativeClaudeSession, readBoundedFile, readBoundedLines } from "./usage.mjs";
-import { CLAUDE_USAGE_LIMITS as limits, agentCounters, counters, fail, hash, identifier, integer, object, textContent, transcriptBuckets } from "./claude-capture-data.mjs";
+import { CLAUDE_USAGE_LIMITS as limits, agentCounters, counters, fail, hash, identifier, integer, launchLineage, object, textContent, transcriptBuckets } from "./claude-capture-data.mjs";
 
 const sameFile = (a, b) => a.dev === b.dev && a.ino === b.ino;
 const stable = (a, b) => sameFile(a, b) && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
@@ -282,14 +282,10 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
       if (record.sessionId !== sessionId || record.agentId !== id || !identifier(record.uuid)
           || (record.parentUuid !== null && !identifier(record.parentUuid))) fail("missing-identity");
       version(record.version);
-      // Host-injected context (system reminders, loaded skill bodies) is a meta user record, not a new prompt.
-      const meta = record.type === "user" && record.parentUuid !== null && record.isMeta === true;
-      const node = { parent: record.parentUuid, type: meta ? "meta" : record.type };
-      if (record.type === "assistant" || (record.type === "user" && record.parentUuid === null)) {
+      const node = { parent: record.parentUuid, type: record.type };
+      if (record.type === "assistant") {
         node.time = instant(record.timestamp);
         if (node.time < launch.time || node.time > until) fail("ambiguous-history");
-      }
-      if (record.type === "assistant") {
         const msg = record.message;
         if (msg?.role !== "assistant" || !identifier(msg.id) || (record.requestId !== undefined && !identifier(record.requestId))) fail("missing-identity");
         const count = counters(msg.usage, transcriptBuckets);
@@ -308,9 +304,17 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
         }
       } else if (record.type === "user") {
         if (record.message?.role !== "user") fail("unsupported-schema");
-        if (record.parentUuid === null) node.prompt = hash(textContent(record.message));
-        else if (!meta && (!Array.isArray(record.message.content) || !record.message.content.some(block => block?.type === "tool_result"))) fail("ambiguous-history");
-        else if (!meta) node.type = "result";
+        const content = record.message.content;
+        // Host-injected context (system reminders, loaded skill bodies) is a meta user record.
+        if (record.isMeta === true) node.type = "meta";
+        else if (Array.isArray(content) && content.some(block => block?.type === "tool_result")) node.type = "result";
+        else {
+          node.promptHash = hash(textContent(record.message));
+          // Validate the timestamp only once this candidate is established as the prompt.
+          node.time = typeof record.timestamp === "string" ? Date.parse(record.timestamp) : NaN;
+        }
+      } else if (record.type === "attachment" && typeof record.attachment?.type === "string") {
+        node.attachmentType = record.attachment.type;
       }
       recordOnce(nodes, record.uuid, node);
       inspectCalls(record, calls, id);
@@ -335,19 +339,15 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
     const count = messages.get(last.message).count;
     if (!returned.background && (returned.total !== count.total || (returned.counts && !isDeepStrictEqual(count, returned.counts))
         || (returned.text !== undefined && returned.text !== last.text && !(returned.handback && last.handback)))) fail("snapshot-mismatch");
-    const lineage = new Set();
-    let up = end;
-    while (up !== null) {
-      const node = nodes.get(up);
-      if (!node || lineage.has(up)) fail("ambiguous-history");
-      lineage.add(up);
-      if (node.parent === null && (node.prompt !== launch.prompt || node.time > firstResponse)) fail("ambiguous-history");
-      up = node.parent;
-    }
+    const { lineage, prompt, promptId } = launchLineage(nodes, end, launch.prompt, budget.deadline);
+    if (!Number.isFinite(prompt.time)) fail("incomplete-capture");
+    if (prompt.time < launch.time || prompt.time > until || prompt.time > firstResponse) fail("ambiguous-history");
     // Parallel tool calls leave a tool_result branch on an earlier tool_use record of the final chain.
     for (const [uuid, node] of nodes) {
+      if (node.type === "user" && uuid !== promptId) fail("ambiguous-history");
       if (lineage.has(uuid)) continue;
-      if (["assistant", "user"].includes(node.type) || (node.type === "result" && !lineage.has(node.parent))) fail("ambiguous-history");
+      if (node.type === "assistant" || (node.type === "meta" && node.parent === null)
+          || (node.type === "result" && !lineage.has(node.parent))) fail("ambiguous-history");
     }
     if (parent && calls.launches.size) fail("ambiguous-history");
     if (!parent && children.size !== calls.launches.size) fail("incomplete-capture");

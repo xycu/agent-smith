@@ -9,7 +9,7 @@ import { claudeCaptureCheckpoint, collectClaudeUsage, CLAUDE_USAGE_LIMITS } from
 import { claudeTranscriptReadiness } from "../scripts/claude-transcript.mjs";
 import { captureFile } from "../scripts/claude-capture-data.mjs";
 import { cleanupAll, cleanEnv } from "./helpers.mjs";
-import { boundClaudeFixture, claudeUsageFixture, transcriptFixture, eventValue, otelAttribute, setEvent } from "./claude-helpers.mjs";
+import { boundClaudeFixture, claudeUsageFixture, transcriptFixture, eventValue, otelAttribute, prependQueuedCommands, setEvent } from "./claude-helpers.mjs";
 
 after(cleanupAll);
 const CLI = fileURLToPath(new URL("../scripts/claude-usage.mjs", import.meta.url));
@@ -360,6 +360,93 @@ for (const children of [false, true]) {
   });
 }
 
+for (const [source, fixture] of [["checkpoint-bound", boundClaudeFixture], ["explicit-source", claudeUsageFixture]]) {
+  test(`${source} telemetry preserves verified usage with queued ancestors`, () => {
+    const f = fixture({ async: true, branch: true });
+    const descriptor = f.env ? { ...f.descriptor, checkpoint: claudeCaptureCheckpoint(f.env) } : f.descriptor;
+    const read = () => collectClaudeUsage(descriptor, f.env, "step-agent");
+    for (const records of f.transcripts.values()) {
+      const { uuid, sessionId, agentId, version } = records[0];
+      for (const type of ["system", "progress"]) {
+        records.push({ type, uuid: `${agentId}-${type}`, parentUuid: uuid, sessionId, agentId, version });
+      }
+      records.push({ type: "user", uuid: `${agentId}-side-user`, parentUuid: uuid, sessionId, agentId, version,
+        message: { role: "user", content: "side user record" } });
+    }
+    f.write();
+    const control = read();
+    assert.equal(control.usageEvidence.status, "verified");
+    assert.deepEqual(control.usageEvidence.invocation, { host: "claude",
+      sessionId: f.binding?.sessionId ?? f.descriptor.invocation.sessionId, agentId: "step-agent", runId: "tool-root" });
+    assert.equal(control.usage.totalTokens, 151);
+    assert.equal(control.usageEvidence.requestCount, 4);
+    assert.equal(control.usageEvidence.sessionCount, 2);
+    for (const records of f.transcripts.values()) {
+      prependQueuedCommands(records, 6);
+      records.push(...records.splice(0, 6));
+    }
+    f.write();
+    assert.deepEqual(read(), control);
+  });
+}
+
+test("checkpoint-bound telemetry rejects inherited or forked queued history", async t => {
+  const moveFirstAssistant = (records, parent) => {
+    const assistant = records.find(record => record.type === "assistant");
+    records.find(record => record.parentUuid === assistant.uuid).parentUuid = assistant.parentUuid;
+    assistant.parentUuid = parent;
+    return assistant.uuid;
+  };
+  for (const [name, mutate, reason] of [
+    ["prior user", ({ records, prompt, prefix }) => {
+      records.push({ ...prompt, uuid: "prior-user", parentUuid: null });
+      prefix[0].parentUuid = "prior-user";
+    }],
+    ["prior assistant", ({ records, prefix }) => {
+      prefix[0].parentUuid = moveFirstAssistant(records, null);
+    }],
+    ["user branch", ({ records, prompt, prefix }) => {
+      records.push({ ...prompt, uuid: "other-user", parentUuid: prefix[0].uuid });
+    }],
+    ["assistant branch", ({ records, prefix }) => { moveFirstAssistant(records, prefix[0].uuid); }],
+    ["wrong attachment subtype", ({ prefix }) => { prefix[1].attachment.type = "directory"; }],
+    ["wrong prompt", ({ prompt }) => { prompt.message.content = "wrong prompt"; }],
+    ["meta as the launch prompt", ({ prompt }) => { prompt.isMeta = true; }],
+    ["tool result as the launch prompt", ({ prompt }) => {
+      prompt.message.content = [{ type: "text", text: prompt.message.content }, { type: "tool_result" }];
+    }],
+    ["forked queued prefix", ({ records, prefix }) => { records.push({ ...prefix[1], uuid: "queued-fork" }); }],
+    ["side attachment", ({ records, prefix }) => {
+      records.push({ ...prefix[1], uuid: "side-attachment", attachment: { type: "directory" } });
+    }],
+    ["side system record", ({ records, prefix }) => {
+      const { parentUuid, sessionId, agentId, version } = prefix[1];
+      records.push({ type: "system", uuid: "side-system", parentUuid, sessionId, agentId, version });
+    }],
+    ["side progress record", ({ records, prefix }) => {
+      const { parentUuid, sessionId, agentId, version } = prefix[1];
+      records.push({ type: "progress", uuid: "side-progress", parentUuid, sessionId, agentId, version });
+    }],
+    ["missing parent", ({ prefix }) => { prefix[0].parentUuid = "missing"; }],
+    ["cycle", ({ prefix }) => { prefix[0].parentUuid = prefix[1].uuid; }],
+    ["resumed launch", ({ f }) => { f.native[0].tool_input.resume = "step-agent"; }],
+    ["conflicting subtype", ({ records, prefix }) => {
+      records.push({ ...prefix[0], attachment: { type: "directory" } });
+    }, "conflicting-duplicate"],
+  ]) {
+    await t.test(name, () => {
+      const f = boundClaudeFixture({ children: false });
+      const descriptor = { ...f.descriptor, checkpoint: claudeCaptureCheckpoint(f.env) };
+      const records = [...f.transcripts.values()][0];
+      const prompt = records[0];
+      const prefix = prependQueuedCommands(records, 2);
+      mutate({ f, records, prompt, prefix });
+      f.write();
+      unavailable(collectClaudeUsage(descriptor, f.env, "step-agent"), reason ?? "ambiguous-history");
+    });
+  }
+});
+
 test("checkpoint refuses competing top-level launches even with an observed agent and different descriptions", () => {
   const f = boundClaudeFixture({ children: false });
   const checkpoint = claudeCaptureCheckpoint(f.env);
@@ -647,6 +734,100 @@ for (const options of [{ children: false }, { children: true }, { chain: "opensp
 
 const rootInvocation = { host: "claude", sessionId: "native-session", agentId: "step-agent", runId: "tool-root" };
 
+test("transcript preserves prompt-first accounting with one or six queued ancestors", () => {
+  for (const [count, background] of [[1, false], [6, true]]) {
+    const f = transcriptFixture({ children: background });
+    if (background) {
+      f.main[1].toolUseResult = { agentId: "step-agent", status: "async_launched", isAsync: true };
+      f.main[1].timestamp = f.ts(0);
+    }
+    f.write();
+    const control = transcript(f);
+    assert.equal(control.usageEvidence.status, "transcript");
+    assert.deepEqual(control.usageEvidence.invocation, rootInvocation);
+    assert.equal(control.usage.totalTokens, background ? 151 : 117);
+    assert.equal(control.usageEvidence.requestCount, background ? 4 : 2);
+    assert.equal(control.usageEvidence.sessionCount, background ? 2 : 1);
+    for (const records of f.records.values()) {
+      const attachment = records.find(record => record.type === "attachment");
+      attachment.attachment = { type: "queued_command" }; // Post-prompt attachments follow the ordinary rules.
+      prependQueuedCommands(records, count, f.ts(-10));
+      // The host can serialize attachments after the records that refer to them.
+      if (background) records.push(...records.splice(0, count));
+    }
+    f.write();
+    assert.deepEqual(transcript(f), control);
+    if (background) {
+      f.metadata.get("step-agent").finished = false;
+      f.write();
+      unavailable(transcript(f), "incomplete-capture");
+    }
+  }
+});
+
+test("transcript queued ancestors cannot hide inherited history or a fork", async t => {
+  for (const [name, mutate, reason] of [
+    ["prior user", ({ prefix, prompt, records }) => {
+      records.push({ ...prompt, uuid: "prior-user", parentUuid: null });
+      prefix[0].parentUuid = "prior-user";
+    }],
+    ["prior meta user", ({ prefix, prompt, records }) => {
+      records.push({ ...prompt, uuid: "prior-meta", parentUuid: null, isMeta: true });
+      prefix[0].parentUuid = "prior-meta";
+    }],
+    ["prior tool result", ({ prefix, records }) => {
+      const result = records.find(record => record.type === "user" && Array.isArray(record.message.content));
+      records.push({ ...result, uuid: "prior-result", parentUuid: null });
+      prefix[0].parentUuid = "prior-result";
+    }],
+    ["prior assistant", ({ prefix, records }) => {
+      const assistant = records.find(record => record.type === "assistant");
+      records.push({ ...assistant, uuid: "prior-answer", parentUuid: null, requestId: "prior-request",
+        message: { ...assistant.message, id: "prior-message" } });
+      prefix[0].parentUuid = "prior-answer";
+    }],
+    ["wrong attachment subtype", ({ prefix }) => { prefix[1].attachment.type = "directory"; }],
+    ["wrong prompt", ({ prompt }) => { prompt.message.content = "wrong prompt"; }],
+    ["resumed launch", ({ f }) => { f.main[0].message.content[0].input.resume = "step-agent"; }],
+    ["second prompt in the final lineage", ({ prompt, records }) => {
+      const attachment = records.find(record => record.parentUuid === prompt.uuid);
+      records.push({ ...prompt, uuid: "second-prompt", parentUuid: prompt.uuid });
+      attachment.parentUuid = "second-prompt";
+    }],
+    ["forked queued prefix", ({ prefix, records }) => {
+      records.push({ ...prefix[1], uuid: "queued-fork" });
+    }],
+    ["side attachment", ({ prefix, records }) => {
+      records.push({ ...prefix[1], uuid: "side-attachment", attachment: { type: "directory" } });
+    }],
+    ["side system record", ({ prefix, records }) => {
+      const { attachment, ...record } = prefix[1];
+      records.push({ ...record, type: "system", uuid: "side-system" });
+    }],
+    ["side progress record", ({ prefix, records }) => {
+      const { attachment, ...record } = prefix[1];
+      records.push({ ...record, type: "progress", uuid: "side-progress" });
+    }],
+    ["missing parent", ({ prefix }) => { prefix[0].parentUuid = "missing"; }],
+    ["cycle", ({ prefix }) => { prefix[0].parentUuid = prefix[1].uuid; }],
+    ["wrong agent", ({ prefix }) => { prefix[0].agentId = "other-agent"; }, "missing-identity"],
+    ["wrong session", ({ prefix }) => { prefix[0].sessionId = "other-session"; }, "missing-identity"],
+    ["conflicting subtype", ({ prefix, records }) => {
+      records.push({ ...prefix[0], attachment: { type: "directory" } });
+    }, "conflicting-duplicate"],
+  ]) {
+    await t.test(name, () => {
+      const f = transcriptFixture({ children: false });
+      const records = f.records.get("step-agent");
+      const prompt = records[0];
+      const prefix = prependQueuedCommands(records, 2, f.ts(-10));
+      mutate({ f, prefix, prompt, records });
+      f.write();
+      unavailable(transcript(f), reason ?? "ambiguous-history");
+    });
+  }
+});
+
 test("transcript versions come from records even when a descriptor supplies another release", () => {
   const f = transcriptFixture();
   for (const hostVersion of [undefined, "2.2.0", "2.1.310", "not-a-release"]) {
@@ -763,6 +944,17 @@ test("transcript binds the launch prompt time to the parent call and its first r
   for (const [agent, seconds] of [["step-agent", -1], ["step-agent", 11], ["leaf-agent", 2], ["leaf-agent", 6]]) {
     const f = transcriptFixture();
     f.records.get(agent)[0].timestamp = f.ts(seconds);
+    f.write();
+    unavailable(transcript(f), "ambiguous-history");
+  }
+});
+
+test("transcript binds the prompt time after queued ancestors", () => {
+  for (const seconds of [-1, 4, 11]) {
+    const f = transcriptFixture({ children: false });
+    const records = f.records.get("step-agent");
+    records[0].timestamp = f.ts(seconds);
+    prependQueuedCommands(records, 2, f.ts(-10));
     f.write();
     unavailable(transcript(f), "ambiguous-history");
   }

@@ -49,6 +49,37 @@ export function textContent(message) {
   return message.content.filter(item => item?.type === "text").map(item => item.text).join("");
 }
 
+export function launchLineage(nodes, end, promptHash, deadline) {
+  // Map each ancestor to its next node toward the final response.
+  const lineage = new Map();
+  let next;
+  for (let uuid = end; uuid !== null;) {
+    if (Date.now() > deadline) fail("resource-limit");
+    const node = nodes.get(uuid);
+    if (!node || lineage.has(uuid)) fail("ambiguous-history");
+    lineage.set(uuid, next);
+    next = uuid;
+    uuid = node.parent;
+  }
+  const prefix = new Set();
+  let promptId = next;
+  for (;;) {
+    const node = nodes.get(promptId);
+    if (node?.type !== "attachment" || node.attachmentType !== "queued_command") break;
+    prefix.add(promptId);
+    promptId = lineage.get(promptId);
+  }
+  const prompt = nodes.get(promptId);
+  if (prompt?.type !== "user" || prompt.promptHash !== promptHash) fail("ambiguous-history");
+  if (prefix.size) {
+    for (const [uuid, { parent }] of nodes) {
+      if (Date.now() > deadline) fail("resource-limit");
+      if (prefix.has(parent) && lineage.get(parent) !== uuid) fail("ambiguous-history");
+    }
+  }
+  return { lineage, prefix, prompt, promptId };
+}
+
 export const sessionIdentifier = value => typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 export const validProcess = (value) => object(value) && integer(value.pid) && value.pid > 0
   && typeof value.createdAt === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(value.createdAt)

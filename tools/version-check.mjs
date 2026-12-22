@@ -1,6 +1,7 @@
 // Version and description drift guard for the plugin package.
-// The plugin version sits in three fields that must stay equal and be valid SemVer 2.0.0:
+// The plugin version sits in four fields that must stay equal and be valid SemVer 2.0.0:
 //   .claude-plugin/plugin.json       -> version
+//   .codex-plugin/plugin.json        -> version
 //   .claude-plugin/marketplace.json  -> metadata.version (no plugin entry may set version)
 //   .release-please-manifest.json    -> "."
 // release-please updates them together (release-please-config.json `extra-files`); this check fails
@@ -38,6 +39,7 @@ export function collect(root = ROOT) {
   const marketplace = readJson(root, ".claude-plugin/marketplace.json");
   const fields = [
     ["plugin.json:version", plugin.version],
+    [".codex-plugin/plugin.json:version", readJson(root, ".codex-plugin/plugin.json").version],
     ["marketplace.json:metadata.version", marketplace.metadata?.version],
   ];
   fields.push([".release-please-manifest.json:.", readJson(root, ".release-please-manifest.json")["."]]);
@@ -79,6 +81,9 @@ export function check(root = ROOT) {
   }
   if (invalidDescriptions.length === 0 && descriptions[0][1] !== descriptions[1][1]) {
     errors.push("plugin.json:description and marketplace.json:plugins[0].description must match exactly");
+  }
+  if (invalidDescriptions.length === 0 && readJson(root, ".codex-plugin/plugin.json").description !== descriptions[0][1]) {
+    errors.push("plugin.json:description and .codex-plugin/plugin.json:description must match exactly");
   }
   return errors;
 }

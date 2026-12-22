@@ -1,10 +1,10 @@
 ---
 change_id: test-shard-durations-refresh
 title: Refresh the test shard durations and stop them going stale
-status: impl_reviewed
+status: archived
 created: 2026-11-19
-updated: 2026-12-01
-archived_at: null
+updated: 2026-12-22
+archived_at: 2026-12-22T20:26:50Z
 ---
 
 ## Notes

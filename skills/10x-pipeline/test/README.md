@@ -37,7 +37,7 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | `loops.test.mjs` | the new loops and the budget reference paths |
 | `score.test.mjs` | complexity score step (ADR-007): policy data, gate, file validation, failure skip, tier shift, report and status. Turn on with `score: { minRigor: "standard" }` |
 | `advisor.test.mjs` | opt-in advisor (ADR-009): no advisor text by default, its place in the listed prompts, the `advisor` log flag, malformed `advisor` blocks, the prompt file, the provenance link, and the pin that the indexes describe the advisor flag. Turn on with `advisor: { enabled: true }` |
-| `step-guard.test.mjs` | scoped plugin Bash hook, registration, fail-closed input, direct-command denial, command shapes, wrappers, ANSI-C quoting, Git option abbreviations, safe commands, recording clients, side-effect boundaries and paths with spaces |
+| `step-guard.test.mjs` | scoped plugin Bash hook, registration, start of every shipped hook the way Claude Code and Codex invoke it, the Codex manifest without hooks, fail-closed input, direct-command denial, command shapes, wrappers, ANSI-C quoting, Git option abbreviations, safe commands, recording clients, side-effect boundaries and paths with spaces |
 | `agents.test.mjs` | guarded Claude default and restricted step agents (ADR-009): the `agent` field of the run output, log entry and `status`, malformed `agents` blocks, inherited-tool/restricted definitions, the provenance link, the `SKILL.md` dispatch line. Turn on with `score: { minRigor: "standard" }, agents: { restricted: true }`; a test that edits `agents/score.md` uses a scratch copy of the plugin tree |
 
 ## Phase executors
@@ -156,7 +156,7 @@ Add the quoted repository-relative path as a key in `tools/test-durations.json` 
 | `commit-lint.test.mjs` | `tools/commit-lint.mjs`: accepted and rejected subjects (no `Merge ` exemption), range mode with a real merge commit, title mode, CLI exit codes |
 | `pr-title-workflow.test.mjs` | `.github/workflows/pr-title.yml` as text: the four `types`, no `pull_request_target`, concurrency group by PR number, title passed through `env:`, name not `CI`; `ci.yml` has no `edited` (ADR-008, Amendment 2) |
 | `release-gate.test.mjs` | a release needs a green CI run of `main`; the CI concurrency rule (ADR-008, Amendment 1) |
-| `version-check.test.mjs` | `tools/version-check.mjs`: three version fields equal and valid SemVer, no `version` in a marketplace plugin entry, exact description equality and invalid/missing description diagnostics |
+| `version-check.test.mjs` | `tools/version-check.mjs`: four version fields equal and valid SemVer, no `version` in a marketplace plugin entry, exact description equality and invalid/missing description diagnostics |
 | `workflow-pins.test.mjs` | `tools/workflow-pins.mjs` and its run on this repository: every remote action is pinned to a 40-hex SHA with a version comment, so a tag reference fails the suite. To bump an action, replace the SHA and the version comment together |
 | `live-kpi-fixture.test.mjs` | Chain-specific slug fixtures, baseline and independent acceptance, real worktree setup and filesystem-only terminal publication |
 | `live-kpi.test.mjs` | KPI extraction and validation, evidence coverage, retry and interaction counts, bounded public output, denied-tool and ask-header summary notes, per-step and per-run details with rounded USD |

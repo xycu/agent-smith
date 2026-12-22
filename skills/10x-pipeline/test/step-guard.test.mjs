@@ -47,9 +47,10 @@ function failedClosed(input, reason = /failed closed/) {
   assert.match(result.stderr, reason);
 }
 
-test("shipped hook uses synchronous Bash exec-form Node, bounded timeout and fail-closed handling", () => {
-  const command = (file) => ({ type: "command", command: "node",
-    args: [pluginPlaceholder + "/skills/10x-pipeline/scripts/" + file], timeout: 5, async: false, onFailure: "block" });
+test("shipped hook uses synchronous Bash shell-form Node, bounded timeout and fail-closed handling", () => {
+  // No `args`: Codex ignores the field and would start a bare `node` that fails on the payload (ADR-024).
+  const command = (file) => ({ type: "command", command: `node "${pluginPlaceholder}/skills/10x-pipeline/scripts/${file}"`,
+    timeout: 5, async: false, onFailure: "block" });
   const lifecycle = [{ hooks: [command("claude-hook.mjs")] }];
   const capture = { ...command("claude-capture-hook.mjs"), timeout: 3, onFailure: "continue" };
   const captureAgent = { matcher: "Agent", hooks: [capture] };
@@ -486,17 +487,51 @@ test("hook overflow validates ignored values, trailing bytes, and 64 open contai
   failedClosed(nested(63), /64 nested JSON containers/);
 });
 
-test("hook argument vector preserves plugin paths containing spaces and shell metacharacters", () => {
+// Claude Code spawns `command` directly when `args` is set and otherwise hands it to a shell with the root in the environment.
+// Codex (0.169.0 to 0.179.0) has no `args` field, replaces the placeholder in the text and always uses a shell.
+const hostInvocations = {
+  claude: ({ command, args }, plugin) => args
+    ? [command, args.map((value) => value.replaceAll(pluginPlaceholder, plugin))] : ["/bin/sh", ["-c", command]],
+  codex: ({ command }, plugin) => ["/bin/sh", ["-c", command.replaceAll(pluginPlaceholder, plugin)]],
+};
+
+test("every shipped hook starts on Claude Code and Codex from a plugin path with spaces", () => {
   const p = makeProject();
   const plugin = path.join(p.root, "plugin with spaces ' $ literal");
-  const target = path.join(plugin, "skills/10x-pipeline/scripts/step-guard.mjs");
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.copyFileSync(script, target);
-  const hook = hooks.hooks.PreToolUse[0].hooks[0];
-  const args = hook.args.map((value) => value.replace(pluginPlaceholder, plugin));
-  const result = spawnSync(hook.command, args, { input: JSON.stringify(payload("git push")), encoding: "utf8", timeout: 5000 });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).hookSpecificOutput.permissionDecision, "deny");
+  const scripts = path.join(plugin, "skills/10x-pipeline/scripts");
+  fs.mkdirSync(scripts, { recursive: true });
+  for (const file of fs.readdirSync(path.dirname(script))) {
+    if (file.endsWith(".mjs")) fs.copyFileSync(path.join(path.dirname(script), file), path.join(scripts, file));
+  }
+  const env = { ...process.env, CLAUDE_PLUGIN_ROOT: plugin };
+  for (const name of Object.keys(env)) if (name.startsWith("AGENT_SMITH_")) delete env[name];
+  for (const [host, invocation] of Object.entries(hostInvocations)) {
+    const start = (hook, input) => spawnSync(...invocation(hook, plugin),
+      { cwd: p.root, env, input: JSON.stringify(input), encoding: "utf8", timeout: 5000 });
+    for (const [event, groups] of Object.entries(hooks.hooks)) {
+      for (const hook of groups.flatMap((group) => group.hooks)) {
+        const result = start(hook, { session_id: "native", hook_event_name: event, cwd: p.root, source: "startup",
+          tool_name: "Bash", tool_input: { command: "git push" } });
+        assert.deepEqual([result.status, result.stdout, result.stderr], [0, "", ""], `${host} ${event}: ${hook.command}`);
+      }
+    }
+    const guard = hooks.hooks.PreToolUse[0].hooks[0];
+    const denial = start(guard, payload("git push"));
+    assert.equal(denial.status, 0, denial.stderr);
+    assert.equal(JSON.parse(denial.stdout).hookSpecificOutput.permissionDecision, "deny", host);
+    fs.renameSync(path.join(scripts, "step-guard.mjs"), path.join(scripts, "moved.mjs"));
+    assert.notEqual(start(guard, payload("git push")).status, 0, `${host}: a guard that cannot start must fail for onFailure to block`);
+    fs.renameSync(path.join(scripts, "moved.mjs"), path.join(scripts, "step-guard.mjs"));
+  }
+});
+
+test("the Codex manifest loads the same skills and no hooks, so an outdated hook approval cannot stop a Codex turn", () => {
+  const manifest = (dir) => JSON.parse(fs.readFileSync(path.join(root, dir, "plugin.json"), "utf8"));
+  const codex = manifest(".codex-plugin");
+  const { name, skills } = manifest(".claude-plugin");
+  assert.deepEqual({ name: codex.name, skills: codex.skills }, { name, skills });
+  // A missing `hooks` key makes Codex fall back to hooks/hooks.json.
+  assert.deepEqual(codex.hooks, {});
 });
 
 test("distinct HEAD, index and working-copy versions survive denied staged restore before a recording executable", () => {
