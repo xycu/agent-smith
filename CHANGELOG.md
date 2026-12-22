@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.2](https://github.com/xycu/agent-smith/compare/v1.19.1...v1.19.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **codex-hook-args-ignored:** stop the plugin hooks from ending every Codex turn ([#330](https://github.com/xycu/agent-smith/issues/330)) ([681f693](https://github.com/xycu/agent-smith/commit/681f693b19a99981e677f233e513ba83c22954f6))
+
 ## [1.19.1](https://github.com/xycu/agent-smith/compare/v1.19.0...v1.19.1) (2026-12-22)
 
 
