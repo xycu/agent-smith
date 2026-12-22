@@ -92,15 +92,15 @@ Reuse the existing bounded scans and UUID maps. Charge prefix records to the exi
 
 #### Automated
 
-- [x] 1.1 Transcript fixtures accept a queued prefix and preserve prompt-first totals, request counts and invocation identity.
-- [x] 1.2 Ambiguous history and invalid prompt timing produce unavailable evidence without a token subtotal.
+- [x] 1.1 Transcript fixtures accept a queued prefix and preserve prompt-first totals, request counts and invocation identity. — 11d9e5e1
+- [x] 1.2 Ambiguous history and invalid prompt timing produce unavailable evidence without a token subtotal. — 11d9e5e1
 
 ### Phase 2: Apply the same rule to telemetry and verify both entry points
 
 #### Automated
 
-- [ ] 2.1 Bound telemetry verifies the queued-prefix fixture and refuses inherited history while its reconciliation tests pass.
-- [ ] 2.2 Router intake and the standalone collector report identical transcript accounting for the same synthetic background invocation.
+- [x] 2.1 Bound telemetry verifies the queued-prefix fixture and refuses inherited history while its reconciliation tests pass.
+- [x] 2.2 Router intake and the standalone collector report identical transcript accounting for the same synthetic background invocation.
 
 #### Manual
 

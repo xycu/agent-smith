@@ -77,7 +77,7 @@ export function launchLineage(nodes, end, promptHash, deadline) {
       if (prefix.has(parent) && lineage.get(parent) !== uuid) fail("ambiguous-history");
     }
   }
-  return { lineage, prompt, promptId };
+  return { lineage, prefix, prompt, promptId };
 }
 
 export const sessionIdentifier = value => typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);

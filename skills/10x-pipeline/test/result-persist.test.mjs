@@ -10,7 +10,8 @@ import {
 import { writePlan } from "./ahead.mjs";
 import { makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 import { attachResult } from "../scripts/flow.mjs";
-import { boundClaudeFixture, transcriptEnv, transcriptFixture } from "./claude-helpers.mjs";
+import { claudeAttemptInput } from "../scripts/state.mjs";
+import { boundClaudeFixture, collectInput, prependQueuedCommands, transcriptEnv, transcriptFixture } from "./claude-helpers.mjs";
 
 after(cleanupAll);
 
@@ -435,7 +436,7 @@ function nativeDispatch(chain) {
   assert.deepEqual(row.pendingCapture, { sessionId: env.CLAUDE_CODE_SESSION_ID });
   const capture = transcriptFixture({ project, chain, step: action.step, n: action.n, startedAt: row.startedAt });
   output(project, chain);
-  return { project, env, capture };
+  return { project, env, capture, row };
 }
 
 for (const chain of ["10x", "openspec"]) {
@@ -468,6 +469,31 @@ for (const chain of ["10x", "openspec"]) {
     assert.match(fs.readFileSync(path.join(project.agentDir, "report.md"), "utf8"), /can undercount/);
   });
 }
+
+test("native intake and standalone accounting agree for a background step with queued ancestors", () => {
+  const { project, env, capture, row } = nativeDispatch("10x");
+  const agentId = "step-agent";
+  capture.main[1].toolUseResult = { status: "async_launched", isAsync: true, agentId };
+  capture.main[1].timestamp = capture.ts(1);
+  prependQueuedCommands(capture.records.get(agentId), 6, capture.ts(-1));
+  capture.write();
+
+  writeResult(project, { status: "done", note: "settled" });
+  const observed = ["--agent-id", agentId];
+  const intake = run(project, ["next", project.id, ...observed], { env });
+  assert.equal(intake.status, 0, intake.stdout + intake.stderr);
+  const accepted = executedEntries(project)[0];
+  assert.equal(accepted.ok, true);
+  assert.equal(accepted.usageEvidence.status, "transcript");
+  assert.equal(accepted.usage.totalTokens, 151);
+  assert.equal(accepted.usageEvidence.requestCount, 4);
+  assert.equal(accepted.usageEvidence.sessionCount, 2);
+
+  const descriptor = claudeAttemptInput(row.claudeCaptureMode, capture.descriptor.router, row.pendingCapture, row.startedAt);
+  const measured = collectInput(project, descriptor, env, observed);
+  assert.deepEqual(measured.usage, accepted.usage);
+  assert.deepEqual(measured.usageEvidence, accepted.usageEvidence);
+});
 
 for (const [name, flags, reason] of [
   ["missing ID", [], "missing-identity"],
