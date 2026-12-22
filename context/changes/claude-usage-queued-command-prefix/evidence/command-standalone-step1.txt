@@ -1,0 +1,7 @@
+Supporting evidence for row 2.3, not a proof: candidate standalone collector on this run's step 1 (real background step, host 2.1.354, one queued_command record before the prompt).
+Command: echo '<descriptor>' | node skills/10x-pipeline/scripts/claude-usage.mjs --agent-id a307e716b6fbdcde0
+Descriptor: {"mode":"transcript","router":{"change":"claude-usage-queued-command-prefix","chain":"10x","n":1,"step":"score"},"invocation":{"sessionId":"7ca5c790-3291-4362-9ac5-5254e9d88f2e"},"startedAt":1797971284085}
+Output:
+{"usage":{"totalTokens":423088},"usageEvidence":{"schemaVersion":1,"status":"transcript","scope":"step-tree","source":"claude-transcript","hostVersion":"2.1.354","invocation":{"host":"claude","sessionId":"7ca5c790-3291-4362-9ac5-5254e9d88f2e","agentId":"a307e716b6fbdcde0","runId":"toolu_01Q8CXkFC5dzMRmrcPME4CbH"},"sessionCount":1,"requestCount":4,"reconciliation":"transcript-messages"}}
+Router figure recorded at intake (installed plugin 1.19.0, without the fix), from run.jsonl n=1:
+{"schemaVersion":1,"status":"unavailable","scope":"step-tree","source":"claude-transcript","hostVersion":"2.1.354","invocation":{"host":"claude","sessionId":"7ca5c790-3291-4362-9ac5-5254e9d88f2e","agentId":"a307e716b6fbdcde0","runId":"toolu_01Q8CXkFC5dzMRmrcPME4CbH"},"reason":"ambiguous-history","explanation":"Inherited or resumed history has no proven invocation boundary."}
