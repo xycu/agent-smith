@@ -124,3 +124,17 @@ Superseded in part by [Narrow common-dir grant](#amendment--narrow-common-dir-gr
 **Residual risk.** Whether a live Codex OpenSpec step's own `openspec ... --json` output survives is inferred from the real-pipe result until a live dispatch runs; the step's shell gives commands a real pipe, not Node's socketpair. The Linux socketpair loss does not reproduce on macOS, so the regression test asserts the spawn options from inside the child instead.
 
 **Verification.** `codex-runner.test.mjs` runs the generated probe against a linked worktree whose common root is read-only (passes; a read-only `objects` or `logs` fails; an absent `logs` passes) and runs the CLI proof against a fake `openspec` that records its stdin is neither a pipe nor a socket and its stdout is a regular file, accepting `2.0.0` and refusing `1.0.0`. A live codex and split Live KPI dispatch passing the preflight in both chains is a recorded Manual check in `context/changes/codex-preflight-linux-grants/plan.md`. [Permission probe](../REFERENCE.md#codex-and-provider-dispatch)
+
+## Amendment — Shell-form plugin hooks (2026-12-22)
+
+**Context.** Codex loads the plugin's `hooks/hooks.json`. Every hook was `command: "node"` with the script in `args`. No Codex release from 0.169.0 to 0.179.0 reads `args`, so Codex started a bare `node`, which failed on the event JSON. `step-guard.mjs` therefore never ran on Codex. Up to 0.172.0 the failure was ignored. Codex 0.173.0 added `onFailure`, and since then the failed `SessionStart` hook stops each turn with zero tokens and no error text. This corrects the statements above that left live hook behavior on Codex open.
+
+**Decision.** Every hook uses the shell form `node "${CLAUDE_PLUGIN_ROOT}/…"` without `args`, which both hosts run through a shell. `onFailure`, timeouts and matchers stay, so the guard still fails closed on Claude Code.
+
+**Limits.** The guard now starts on Codex but protects no Codex step, because it acts only on the `agent-smith:step` identity. Codex steps keep the rule file, token scrub and sandbox described above. Codex replaces the placeholder in the command text, so a plugin path that contains a backtick, a double quote or a `$` in front of a name does not work there.
+
+**Residual risk.** Codex ties the approval of a plugin hook to the plugin's contents. After an upgrade the outdated approval fails the hook, and `onFailure: "block"` stops the turn with the same empty result until the user trusts the hooks again in `/hooks`. A Codex manifest without hooks would remove this step and is left to the owner.
+
+**Rejected.** The unbraced `$CLAUDE_PLUGIN_ROOT`: it lifts the path limit on Codex but is undefined in PowerShell, which Claude Code uses on Windows without Git Bash. `onFailure: "continue"`: it hides the failure on Codex and opens the guard on Claude Code.
+
+**Verification.** `step-guard.test.mjs` starts every shipped hook the way each host does, from a path with spaces. Codex 0.179.0 with a mock model and Claude Code 2.1.352 were observed. An authenticated Codex turn with the released plugin is Manual row 1.6. [Evidence](../../context/changes/codex-hook-args-ignored/evidence/codex-hooks-2026-12-22.md) · [Plan](../../context/changes/codex-hook-args-ignored/plan.md) · [Plugin hooks on Codex](../REFERENCE.md#step-safety-and-pre-publication-acceptance)

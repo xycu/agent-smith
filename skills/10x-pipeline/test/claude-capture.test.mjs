@@ -57,7 +57,7 @@ test("ordinary Claude hooks exit with stdin open and leave no capture or guard r
 
 test("capture registrations are separate and passive, while Bash and lifecycle guards still block on failure", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(pluginRoot, "hooks/hooks.json"), "utf8"));
-  const capture = group => group.hooks.some(item => item.args[0].endsWith("/claude-capture-hook.mjs")
+  const capture = group => group.hooks.some(item => item.command.endsWith('/claude-capture-hook.mjs"')
     && item.onFailure === "continue" && item.async === false);
   assert.ok(hooks.PreToolUse.some(group => group.matcher === "Agent" && capture(group)));
   assert.ok(hooks.PostToolUse.some(group => group.matcher === "Agent" && capture(group)));
@@ -65,7 +65,7 @@ test("capture registrations are separate and passive, while Bash and lifecycle g
   assert.ok(hooks.PreToolUse.find(group => group.matcher === "Bash").hooks.every(item => item.onFailure === "block"));
   for (const event of ["SessionStart", "Stop", "SubagentStart", "SubagentStop"]) {
     assert.ok(hooks[event].flatMap(group => group.hooks).some(item =>
-      item.args[0].endsWith("/claude-hook.mjs") && item.onFailure === "block"));
+      item.command.endsWith('/claude-hook.mjs"') && item.onFailure === "block"));
   }
 });
 
