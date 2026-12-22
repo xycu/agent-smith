@@ -45,7 +45,10 @@
       "score.minRigor": "standard",
       "agents.restricted": false,
       "advisor.enabled": false
-    }
+    },
+    "drift": [
+      "hookFiles"
+    ]
   },
   "startCommit": "2ac295b6bd6370b1286ba585c0626a5343a55fdf",
   "rigor": {
