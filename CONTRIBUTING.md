@@ -36,10 +36,10 @@ Keep the change focused and follow the repository's source, policy, prompt and d
 
 ## Verify the change
 
-Run the prescribed suite after changes to router scripts, policies, prompts or tools.
+Run the test files that cover your change. The shared router and standalone commands live in `shared/scripts/`. Both skills use the fixtures in `shared/test/`. CI runs the full suite with the following file patterns.
 
 ```sh
-node --test --test-concurrency=2 skills/10x-pipeline/test/*.test.mjs skills/openspec-pipeline/test/*.test.mjs tools/test/*.test.mjs
+node --test --test-concurrency=2 shared/test/*.test.mjs skills/10x-pipeline/test/*.test.mjs skills/openspec-pipeline/test/*.test.mjs tools/test/*.test.mjs
 ```
 
 The suite drives the router in scratch projects. Local skips depend on available tools and environment. The test index documents the expected identities and conditions, including the real OpenSpec CLI contracts. The `GH_LIVE=1` read-only checks are human-run. [Test prerequisites and skips](skills/openspec-pipeline/test/README.md) · [Live-check instructions](AGENTS.md#commands)

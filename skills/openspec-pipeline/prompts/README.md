@@ -1,6 +1,6 @@
 # OpenSpec chain prompts
 
-Decision guides of the OpenSpec chain of `/agent-smith:openspec-pipeline` (ADR-013). `skills/openspec-pipeline/policy.json` refers to a file as `@openspec-pipeline/prompts/<file>.md`, as one part of an array prompt; the router merges that file with `skills/10x-pipeline/policy.json` and resolves the reference before it fills `{id}` (the OpenSpec change name), `{goal}` and, in the `os-apply-fix` template, `{findings}` (the `- ` findings under `## Critical` of `verify.md` after filtering empty-list placeholders, or `see verify.md` when there are no findings). The placeholder and reference rules are those of `skills/10x-pipeline/prompts/README.md`. The guides are written for this pipeline and have no course source.
+Decision guides of the OpenSpec chain of `/agent-smith:openspec-pipeline` (ADR-013). `skills/openspec-pipeline/policy.json` refers to a file as `@openspec-pipeline/prompts/<file>.md`, as one part of an array prompt; the shared router in `shared/scripts/` merges that file with `skills/10x-pipeline/policy.json` and resolves the reference before it fills `{id}` (the OpenSpec change name), `{goal}` and, in the `os-apply-fix` template, `{findings}` (the `- ` findings under `## Critical` of `verify.md` after filtering empty-list placeholders, or `see verify.md` when there are no findings). The placeholder and reference rules are those of `skills/10x-pipeline/prompts/README.md`. The guides are written for this pipeline and have no course source.
 
 | File | Step | Wired as |
 | --- | --- | --- |

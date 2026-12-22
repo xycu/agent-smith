@@ -189,11 +189,11 @@ Describe the new layout and record the decision.
 
 #### Automated
 
-- [x] 1.1 The full suite passes after the move
-- [x] 1.2 No new skipped test compared with the baseline commit
-- [x] 1.3 Git pairs every moved script with its old path
-- [x] 1.4 The smoke check returns a step for both chains through `shared/scripts/route.mjs`
-- [x] 1.5 The old `claude-capture.mjs` path prints the supported version and exits 0
+- [x] 1.1 The full suite passes after the move — b2d3ca8a
+- [x] 1.2 No new skipped test compared with the baseline commit — b2d3ca8a
+- [x] 1.3 Git pairs every moved script with its old path — b2d3ca8a
+- [x] 1.4 The smoke check returns a step for both chains through `shared/scripts/route.mjs` — b2d3ca8a
+- [x] 1.5 The old `claude-capture.mjs` path prints the supported version and exits 0 — b2d3ca8a
 
 #### Manual
 
@@ -203,9 +203,9 @@ Describe the new layout and record the decision.
 
 #### Automated
 
-- [ ] 2.1 The document guards pass
-- [ ] 2.2 No current document gives an old script path, except where it describes the forwarders
-- [ ] 2.3 Commit subjects pass the lint and hold no `feat` or `fix`
+- [x] 2.1 The document guards pass
+- [x] 2.2 No current document gives an old script path, except where it describes the forwarders
+- [x] 2.3 Commit subjects pass the lint and hold no `feat` or `fix`
 
 #### Manual
 
