@@ -1,10 +1,10 @@
 ---
 change_id: claude-usage-queued-command-prefix
 title: Claude token figures lost when the host puts queued commands before the step prompt
-status: impl_reviewed
+status: archived
 created: 2026-12-22
 updated: 2026-12-22
-archived_at: null
+archived_at: 2026-12-22T23:02:51Z
 ---
 
 ## Notes
