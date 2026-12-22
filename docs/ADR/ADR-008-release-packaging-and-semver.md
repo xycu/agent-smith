@@ -164,7 +164,8 @@ Rules, written as scenarios (the form of ADR-004):
 
 ### Rules
 
-- **GIVEN** `.codex-plugin/plugin.json` **WHEN** a release is made **THEN** its `version` **MUST** equal the plugin version, and `release-please-config.json` **MUST** list the file with the `jsonpath` `$.version`.
+- **GIVEN** `.codex-plugin/plugin.json` **WHEN** a release is made **THEN** its `version` **MUST** equal the plugin version.
+- **GIVEN** `release-please-config.json` **WHEN** it lists the `.codex-plugin/plugin.json` extra-file **THEN** its `jsonpath` **MUST** be `$.version`.
 - **GIVEN** `.codex-plugin/plugin.json` **WHEN** it is edited **THEN** its `name`, `description` and `skills` **MUST** equal those of `.claude-plugin/plugin.json`.
 
 ### Consequences
