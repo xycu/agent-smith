@@ -46,5 +46,10 @@
       "agents.restricted": false,
       "advisor.enabled": false
     }
+  },
+  "startCommit": "2ac295b6bd6370b1286ba585c0626a5343a55fdf",
+  "rigor": {
+    "level": "thorough",
+    "by": "hot paths skills/10x-pipeline/scripts/claude-usage.mjs, skills/10x-pipeline/scripts/flow.mjs, skills/10x-pipeline/scripts/isolation.mjs +31"
   }
 }

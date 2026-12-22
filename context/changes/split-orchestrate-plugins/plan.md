@@ -38,6 +38,7 @@ Move whole files with `git mv`, fix the paths, then update the documents. Both p
 ## Critical Implementation Details
 
 - **Ordering:** no other pull request that touches the router, its tests or `policy.json` should merge between the start of this change and the merge of `chain-interface`. Such a change would conflict with the moves.
+- **Commit types:** use `refactor`, `test`, `docs` or `chore`, never `feat`, `fix`, `perf` or `revert`, also for review fixes. The pull request title takes the highest type on the branch (`TYPE_RANK` in `open-pr.mjs`), and that title becomes the squash subject on `main`.
 - **Running copy:** the plugin that drives a pipeline run is the main checkout or the installed copy, not the run worktree. Do not change files outside the run worktree.
 
 ## Phase 1: Move Shared Files and Fix Paths
@@ -93,12 +94,14 @@ await import(pathToFileURL(process.argv[1]));
 
 **Contract**: `PATTERNS` in `test-shards.mjs` includes `shared/test/*.test.mjs`, and the duration keys follow the moves. `SCAN_DIRS` in `no-recursive-delete.test.mjs` includes `shared`. The mixed and 10x test files stay in their folders, so `plan-rows.test.mjs`, which skips itself when its path stops resolving, is not affected. A new test covers the three forwarders.
 
+Two guard tests list a script folder and would pass without checking the moved files: "the router scripts never mention AskUserQuestion" in `archive-gate.test.mjs` and "router scripts never call gh" in `pr-comment.test.mjs`. Both must scan `shared/scripts/` and the `scripts/` folders of both skills, and assert that they read `flow.mjs`. The scratch plugin copies in `agents.test.mjs`, `provenance.test.mjs`, `rule-levels.test.mjs` and `prepare-run.test.mjs` must also copy `shared/`.
+
 ### Success Criteria:
 
 #### Automated Verification:
 
 - The full suite passes, because the move touches every test file: `node --test --test-concurrency=2 shared/test/*.test.mjs skills/*/test/*.test.mjs tools/test/*.test.mjs`
-- The suite reports no new skipped test compared with the baseline commit
+- The suite reports no new skipped test compared with the baseline commit. Judge the run of the bullet above by its skip reasons, with no second run at the baseline: a platform, privilege, `GH_LIVE` or missing-CLI reason is expected; a skip caused by a missing file or folder (`no context/archive here` in `plan-rows.test.mjs`, the `existsSync` skip in `agents-md-no-imports.test.mjs`) fails the row
 - Git pairs every moved script with its old path, the three with a forwarder as copies and the others as renames: `git diff -B -M --summary 3255a38f -- shared/scripts skills/10x-pipeline/scripts`
 - The smoke check from `AGENTS.md` returns `action: "run"` for both chains through `shared/scripts/route.mjs`
 - `node skills/10x-pipeline/scripts/claude-capture.mjs --versions` prints the supported version and exits 0
@@ -131,14 +134,14 @@ Describe the new layout and record the decision.
 
 **Intent**: Replace the old script paths and describe `shared/`.
 
-**Contract**: `AGENTS.md` stays within 12,288 bytes and gets new values for the hard rules on routing decisions, the commands, the import order and the layout. The new shared test folder has its own index. `docs/REFERENCE.md` gets an upgrade note: a run that is in progress during the upgrade records provenance drift, and its headless Claude steps are refused because the hook files changed.
+**Contract**: `AGENTS.md` stays within 12,288 bytes and gets new values for the hard rules on routing decisions, the commands, the import order and the layout. The new shared test folder has its own index. The full-suite commands in `AGENTS.md`, `CONTRIBUTING.md` and `openspec/config.yaml` add `shared/test/*.test.mjs`; without it they run fewer tests and report no error. `docs/REFERENCE.md` gets an upgrade note: a run that is in progress during the upgrade records provenance drift, and its headless Claude steps are refused because the hook files changed.
 
 ### Success Criteria:
 
 #### Automated Verification:
 
 - The document guards pass: `node --test tools/test/agents-md-size.test.mjs tools/test/agents-md-no-imports.test.mjs skills/10x-pipeline/test/no-recursive-delete.test.mjs`
-- No current document outside `docs/ADR/`, `context/` and `CHANGELOG.md` gives an old script path, except where it describes the forwarders
+- No current document outside `docs/ADR/`, `context/` and `CHANGELOG.md` gives an old script path, except where it describes the forwarders: every hit of `git grep -nE '(^|[^a-z/])scripts/|10x-pipeline/scripts|CLAUDE_SKILL_DIR\}/scripts' -- '*.md' '*.yaml' '*.json' ':!context' ':!docs/ADR' ':!CHANGELOG.md' ':!openspec/changes'` names `preplan.mjs`, describes a forwarder, or is the folder wording in `openspec/specs/openspec-project-config/spec.md`
 - `node tools/commit-lint.mjs main..HEAD` exits 0, and no subject has the type `feat` or `fix`
 
 #### Manual Verification:
@@ -168,7 +171,7 @@ Describe the new layout and record the decision.
 
 - Users do nothing. The three forwarders stay until stage 3.
 - Finish runs with headless Claude steps before upgrading. Their steps are refused afterwards because the hook files changed. This already happens with any release that changes those files.
-- The commit types open no release. Release PR https://github.com/xycu/agent-smith/pull/328 (1.19.1) is still open: whatever is on `main` when it merges ships with it. Merge it first to keep the move out of 1.19.1.
+- The commit types open no release. Release PR https://github.com/xycu/agent-smith/pull/328 (1.19.1) is merged as `36d42f23`, the base of this run branch, so the move ships in a later release. Outside `context/`, that commit changes only the version files and the changelog.
 - To roll back, revert the squash commit. If `chain-interface` is merged too, revert that first. No stored data changes format.
 
 ## References

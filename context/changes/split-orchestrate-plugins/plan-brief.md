@@ -49,7 +49,7 @@ Files move with `git mv` and keep their names and content, apart from paths and 
 ## Open Risks & Assumptions
 
 - Runs with headless Claude steps that are in progress during the upgrade are refused afterwards, because the hook files change. Finish them first.
-- Release PR 328 (1.19.1) is open. If it merges after this change, version 1.19.1 includes the move.
+- Release PR 328 (1.19.1) is merged, so the move ships in a later release.
 
 ## Success Criteria (Summary)
 
