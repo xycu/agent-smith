@@ -55,5 +55,15 @@
       "hookFiles"
     ]
   },
-  "startCommit": "718fef04f932d988aa651d4c8996107c6ac0f5d0"
+  "startCommit": "718fef04f932d988aa651d4c8996107c6ac0f5d0",
+  "outcome": {
+    "action": "done",
+    "reason": "impl review APPROVED",
+    "manualPending": [
+      "2.3 On a qualified live host with a queued prefix, compare the immediate router figure with the standalone figure for the same background step."
+    ],
+    "manualNotProved": [
+      "2.3 On a qualified live host with a queued prefix, compare the immediate router figure with the standalone figure for the same background step. — not proved: Needs an immediate router figure from the candidate router, and none can be produced here: this run's router is the installed plugin 1.19.0 without the fix, and both collector modes of a step are boun"
+    ]
+  }
 }
