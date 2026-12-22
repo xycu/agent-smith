@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.1](https://github.com/xycu/agent-smith/compare/v1.19.0...v1.19.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **test-shard-durations-refresh:** Refresh the test shard durations and stop them going stale ([#319](https://github.com/xycu/agent-smith/issues/319)) ([3255a38](https://github.com/xycu/agent-smith/commit/3255a38f4df30c36fbab0c36388a0026280fbdad))
+
 ## [1.19.0](https://github.com/xycu/agent-smith/compare/v1.18.3...v1.19.0) (2026-11-30)
 
 
