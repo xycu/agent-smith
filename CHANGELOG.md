@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.3](https://github.com/xycu/agent-smith/compare/v1.19.2...v1.19.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **claude-usage-queued-command-prefix:** Claude token figures lost when the host puts queued commands before the step prompt ([#332](https://github.com/xycu/agent-smith/issues/332)) ([b8e1c78](https://github.com/xycu/agent-smith/commit/b8e1c78d7680dfccff7b536764314e9d8d46a495))
+
 ## [1.19.2](https://github.com/xycu/agent-smith/compare/v1.19.1...v1.19.2) (2026-12-22)
 
 
