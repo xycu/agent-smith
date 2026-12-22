@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "factors": {
+    "ambiguity": { "score": 1, "evidence": "change.md fixes the outcome (accept leading queued_command chain, keep refusing resumed or inherited history) and gives one direction; open details are the exact time bound and the telemetry-path wording." },
+    "novelty": { "score": 1, "evidence": "skills/10x-pipeline/scripts/claude-transcript.mjs already walks parentUuid lineage and refuses with ambiguous-history (lines 312, 344); the change adapts that existing check." },
+    "coupling": { "score": 2, "evidence": "change.md names claude-transcript.mjs and claude-usage.mjs; the same root rule feeds the router next path and the standalone collector, so several modules share one usage-evidence result." },
+    "discovery": { "score": 1, "evidence": "change.md names the lines (312, 344) and the telemetry file; a grep confirmed both modules and their tests." },
+    "volume": { "score": 2, "evidence": "Edits in two scripts plus new fixtures and refusal tests in claude-usage.test.mjs and usage-evidence.test.mjs, a moderate amount of work across about 4 files." },
+    "verification": { "score": 2, "evidence": "Existing tests cover ambiguous-history, but new fixtures with queued_command records and refusal cases are needed; the done-when also asks for a repeat live run on a host with this record shape, which is a manual check." }
+  },
+  "unknowns": [
+    "Exact time bound for queued_command attachments relative to the launch time is not stated in change.md.",
+    "Whether the bound telemetry path in claude-usage.mjs shares the transcript root check or has its own copy was not read in full.",
+    "The live repeat on a host with queued_command records needs a human run and cannot be checked here."
+  ],
+  "confidence": "medium"
+}

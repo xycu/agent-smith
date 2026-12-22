@@ -7,7 +7,9 @@
   "isolated": true,
   "branch": "agent-smith/claude-usage-queued-command-prefix",
   "rigor": {
-    "requested": "standard"
+    "requested": "standard",
+    "level": "standard",
+    "by": "--rigor standard"
   },
   "baseSha": "f03a08ad50111532fa099f634746280b20cece31",
   "provenance": {
@@ -49,5 +51,6 @@
       "agents.restricted": false,
       "advisor.enabled": false
     }
-  }
+  },
+  "startCommit": "718fef04f932d988aa651d4c8996107c6ac0f5d0"
 }
