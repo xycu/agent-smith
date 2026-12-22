@@ -104,4 +104,4 @@ Reuse the existing bounded scans and UUID maps. Charge prefix records to the exi
 
 #### Manual
 
-- [ ] 2.3 On a qualified live host with a queued prefix, compare the immediate router figure with the standalone figure for the same background step.
+- [x] 2.3 On a qualified live host with a queued prefix, compare the immediate router figure with the standalone figure for the same background step. — evidence: evidence/command-live-router-vs-standalone.md
