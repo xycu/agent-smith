@@ -323,7 +323,7 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 ## References
 
 - Research: `context/changes/two-plugins/research.md`
-- First change of stage 2: `context/changes/plugin-identity/plan.md`
+- First change of stage 2: `context/archive/2026-12-23-plugin-identity/plan.md`
 - Stage 1: `context/changes/split-orchestrate-plugins/`, `context/changes/chain-interface/`
 - Issue: https://github.com/xycu/agent-smith/issues/323
 - Installing plugins from a marketplace: https://code.claude.com/docs/en/plugins/host-marketplace

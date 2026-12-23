@@ -2,7 +2,7 @@
 
 > Full plan: `context/changes/two-plugins/plan.md`
 > Research: `context/changes/two-plugins/research.md`
-> Goes first: `context/changes/plugin-identity/plan-brief.md`
+> Goes first: `context/archive/2026-12-23-plugin-identity/plan-brief.md`
 
 ## What & Why
 
