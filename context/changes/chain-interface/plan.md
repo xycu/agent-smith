@@ -357,10 +357,10 @@ The loader adds one import per command. The suite gets longer where shared tests
 
 #### Automated
 
-- [x] 4.1 The one-chain test passes for both chains
-- [x] 4.2 The routing comparison finds no difference from the baseline, apart from the accepted ones
-- [x] 4.3 The full suite passes on the final code
-- [x] 4.4 Commit subjects pass the lint and hold no `feat` or `fix`
+- [x] 4.1 The one-chain test passes for both chains — bfd96f59
+- [x] 4.2 The routing comparison finds no difference from the baseline, apart from the accepted ones — bfd96f59
+- [x] 4.3 The full suite passes on the final code — bfd96f59
+- [x] 4.4 Commit subjects pass the lint and hold no `feat` or `fix` — bfd96f59
 
 #### Manual
 
