@@ -122,7 +122,8 @@ export async function discoverCodex({ skill, family, effort, cwd, env }) {
       child.kill();
       try { await closed; } finally { clearTimeout(timeout); }
     }
-    if (expired) throw new Error("Codex toolkit discovery timed out.");
+    // The timer also covers shutdown: a reply that already arrived stays valid.
+    if (expired && resolved === undefined) throw new Error("Codex toolkit discovery timed out.");
     return resolved;
   } catch (error) {
     throw new CodexDiscoveryError(stage, error);

@@ -80,6 +80,10 @@ if (args.includes("app-server")) {
       fs.appendFileSync(discoveryLog, JSON.stringify({ ...request, args, cwd: process.cwd(), env: seenEnv }) + "\\n");
       if (request.id === undefined) return;
       let result = {};
+      if (mode.lingeringDiscovery && request.method === "model/list") {
+        process.on("SIGTERM", () => {});
+        setInterval(() => {}, 1000);
+      }
       if (mode.oversizedDiscovery && ["skills/list", "model/list"].includes(request.method)) {
         process.stdout.write(" ".repeat(4 * 1024 * 1024 + 1));
         return;

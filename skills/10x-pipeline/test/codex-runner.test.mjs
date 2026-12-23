@@ -778,6 +778,14 @@ test("a step without a skill discovers families only and skips discovery for an 
   }
 });
 
+test("a resolved model survives an app-server that only exits on the discovery timeout", () => {
+  const w = withoutSkill("astra");
+  setMode(w, { lingeringDiscovery: true });
+  const result = execute(w);
+  assert.equal(result.json.completed, true, result.stdout + result.stderr);
+  assert.equal(result.json.resolvedModel, "gpt-6.3-astra");
+});
+
 test("model discovery refuses before sandbox and exec on an empty, failed, oversized or paginated catalog", () => {
   for (const [withSkill, mode, reason] of [
     [true, { models: [] }, /^Codex lists no astra model that supports effort \w+\. Set an exact model in the ladder\. No model launched\.$/],
