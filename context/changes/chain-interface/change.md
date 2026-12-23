@@ -1,7 +1,7 @@
 ---
 change_id: chain-interface
 title: Add the chain interface and split files by layer (stage 1, part 2 of the split)
-status: implemented
+status: impl_reviewed
 created: 2026-12-22
 updated: 2026-12-23
 archived_at: null
