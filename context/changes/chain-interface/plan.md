@@ -142,11 +142,19 @@ Give each layer its own policy, prompt and rule files. The merged result stays t
 
 #### 3. Prompts and rules
 
-**File**: `shared/prompts/worktree.md`, `shared/prompts/advisor.md`, `shared/rules/top.md`, `shared/scripts/flow.mjs`, `isolation.mjs`, the `README.md` files of `prompts/` and `rules/`, both `SKILL.md` files, `AGENTS.md`, `README.md`, `docs/REFERENCE.md`
+**File**: `shared/prompts/worktree.md`, `shared/prompts/advisor.md`, `shared/rules/top.md`, `shared/scripts/flow.mjs`, `isolation.mjs`, the `README.md` files of `prompts/` and `rules/`, both `SKILL.md` files, `AGENTS.md`, `README.md`, `docs/REFERENCE.md`, `docs/ADR/ADR-026-shared-core-and-chain-interface.md`
 
 **Intent**: Move the three files that every chain uses.
 
-**Contract**: `@prompts/<file>` resolves in the 10x skill first and then in `shared/`, so existing project overrides keep working. No file name may exist in both folders. The indexes, the Tuning section of both `SKILL.md` files, `AGENTS.md`, `README.md` and `docs/REFERENCE.md` name the new places. The OpenSpec skill files no longer point into the 10x skill. `checkRules` and `ruleFilesHash` cover `shared/rules/` and the installed chains. `top.md` changes only in file paths, if any test it names has moved. The rendered prompts are otherwise unchanged.
+**Contract**: `@prompts/<file>` resolves in the 10x skill first and then in `shared/`, so existing project overrides keep working. `@10x-pipeline/prompts/<file>` falls back to `shared/` in the same way, because an override may use that documented form for `worktree.md` or `advisor.md`. No file name may exist in both folders. The indexes, the Tuning section of both `SKILL.md` files, `AGENTS.md`, `README.md` and `docs/REFERENCE.md` name the new places. The OpenSpec skill files no longer point into the 10x skill. `checkRules` and `ruleFilesHash` cover `shared/rules/` and the installed chains. `top.md` changes only in file paths, if any test it names has moved. The rendered prompts are otherwise unchanged. An amendment to ADR-026 records that `top.md`, the two shared prompts and the shared policy now live in `shared/`, because ADR-026 says today that the router reads `top.md` from the skill directories.
+
+#### 4. Tests that read the moved files
+
+**File**: the tests and helpers in the three test folders, `tools/test-durations.json`, the `README.md` of each test folder
+
+**Intent**: Keep the suite working with the new file places.
+
+**Contract**: A plugin copy made by a test (for example `pluginCopy` in the `agents` and `provenance` tests, and the copy in the `prepare-run` test) takes all of `shared/` except its tests, not only `shared/scripts/`. Tests and helpers that read `codex-policy.json`, `rules/top.md`, `worktree.md`, `advisor.md` or a moved policy key by path follow the new place, and so does the assertion on the Tuning line in the `openspec-skill` test. Every new test file of this change, in this and later phases, has a duration key and an index row.
 
 ### Success Criteria:
 
@@ -174,7 +182,7 @@ Replace the chain branches in the router with calls to one interface, and move t
 
 **Intent**: Give shared code one place that knows both chains as data and loads the one a command needs.
 
-**Contract**: The table holds, for each chain, its id, skill folder, live root, archive root and archive name rule. The loader imports `skills/<folder>/scripts/chain.mjs` at run time. For a known chain whose folder is missing, it fails with a message that names the chain, and commands turn that into their usual halt or usage error. The module imports nothing from the other router modules.
+**Contract**: The table holds, for each chain, its id, skill folder, live root, archive root and archive name rule. The loader imports `skills/<folder>/scripts/chain.mjs` at run time. Each entry point that needs a chain module (`route`, `prepare-run`, `open-pr`, `pr-comment`, `run-claude`, `run-codex`, `claude-usage`) awaits the loader once, before its first such call. The loader imports every installed chain, because the placeholder check reads the templates of both chains. Shared functions then get a module through a synchronous lookup, so `paths`, `validateAction` and the other synchronous callers stay synchronous. No shared module loads a chain at its top level. For a known chain whose folder is missing, it fails with a message that names the chain, and commands turn that into their usual halt or usage error. The module imports nothing from the other router modules.
 
 #### 2. Chain modules
 
@@ -184,10 +192,10 @@ Replace the chain branches in the router with calls to one interface, and move t
 
 **Contract**: Both export the same members.
 
-- Values: archive step name, identity file, files counted by `compare`, required CLI, prompt placeholders.
+- Values: archive step name, identity file, files counted by `compare`, required CLI, prompt placeholders, owned steps (the predicate that `providersByStep` uses).
 - Functions: `paths`, `changeProblem`, `initProblem`, `archivedInPlace`, `policyProblem`, `planSummary`, `decide`, `verifyStep`, `beforeStep`, `finalTemplate`, `promptVars`, `failedStepRecovery`, `tierShift`, `timedFiles`, `archivePath`, `archiveProblem`, `verifyArchive`, `doneFields`, `statusFields`, `reportSections`.
 
-A chain that has nothing to add returns an empty value, so shared code needs no check for a missing member. A test compares the member lists of the two modules.
+A chain that has nothing to add returns an empty value, so shared code needs no check for a missing member. `planSummary` also gives the plan paths that `measureRisk` reads. `policyProblem` holds the checks of keys that only one chain fills, such as `limits.maxPlanRevisions`, so the shared validation passes without that chain. A test compares the member lists of the two modules.
 
 #### 3. 10x code
 
@@ -246,7 +254,7 @@ Show that each chain works without the other, and that routing matches the basel
 
 **Intent**: Catch hidden reads across chains, such as policy, prompts, rules and hashes.
 
-**Contract**: For each chain, the test copies the plugin without the other skill folder into a scratch folder and runs `init`, `next` and `status` there. A command for the missing chain halts with the loader's message and writes nothing. An existing run folder of the missing chain still blocks the use of its name.
+**Contract**: For each chain, the test copies the plugin without the other skill folder into a scratch folder and runs `init`, `next` and `status` there. It also runs `prepare-run.mjs` and then `init` in the run worktree with isolation on, because that is the default path. A command for the missing chain halts with the loader's message and writes nothing. An existing run folder of the missing chain still blocks the use of its name.
 
 #### 2. Routing comparison
 
@@ -254,14 +262,14 @@ Show that each chain works without the other, and that routing matches the basel
 
 **Intent**: Compare the real router output of the baseline and the new code once, as evidence for this change.
 
-**Contract**: The script takes the paths of two checkouts and plays the same scripted runs against both. The runs cover both chains, every rigor level, failed steps and retries, every review verdict, a neutral retry, a spent budget and the archive step. The baseline checkout is a detached worktree at the baseline commit. The script compares the router's JSON output, the run log and the merged policy after replacing times, commit ids, temporary folders and the changed file paths. The provenance hashes are left out, because the moved files change them. `parity.md` names the baseline commit and lists the runs, the result and every accepted difference. The script stays in the change folder and is not part of the suite.
+**Contract**: The script takes the paths of two checkouts and plays the same scripted runs against both. The runs cover both chains, every rigor level, failed steps and retries, every review verdict, a neutral retry, a spent budget and the archive step. The baseline checkout is an export of the baseline commit (`git archive`) in a scratch folder, which writes nothing under `.git/`. The script compares the router's JSON output, the run log and the merged policy after replacing times, commit ids, temporary folders and the changed file paths. The provenance hashes are left out, because the moved files change them. `parity.md` names the baseline commit and lists the runs, the result and every accepted difference. The script stays in the change folder and is not part of the suite.
 
 ### Success Criteria:
 
 #### Automated Verification:
 
 - The one-chain test passes for both chains: `node --test tools/test/one-chain.test.mjs`
-- `parity.mjs` finds no difference between a worktree at the baseline commit and the new code, apart from those listed in its contract
+- `parity.mjs` finds no difference between a checkout of the baseline commit and the new code, apart from those listed in its contract
 - The full suite passes
 - `node tools/commit-lint.mjs main..HEAD` exits 0, and no subject has the type `feat` or `fix`
 
@@ -279,7 +287,7 @@ Show that each chain works without the other, and that routing matches the basel
 
 - Chain table and loader: known chain, unknown chain, chain folder missing.
 - Policy merge: both chains, each chain alone, unreadable file of an installed chain.
-- Prompt lookup: file in the 10x skill, file in `shared/`, file in neither.
+- Prompt lookup: file in the 10x skill, file in `shared/`, file in neither, for both the `@prompts/` and the `@10x-pipeline/prompts/` form.
 
 ### Integration Tests:
 

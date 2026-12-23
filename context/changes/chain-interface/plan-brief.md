@@ -33,7 +33,7 @@ Neither chain runs without the other's folder today. This change removes that de
 
 ## Architecture / Approach
 
-Shared code knows both chains only as a data table: folders and archive name rules. For each command it loads the module of the chosen chain and calls the same functions on it, for example to decide the next step or verify a finished one. The policy merges in the order shared, 10x, OpenSpec, project override.
+Shared code knows both chains only as a data table: folders and archive name rules. Each command loads the modules of the installed chains once and calls the same functions on the module of the chosen chain, for example to decide the next step or verify a finished one. The policy merges in the order shared, 10x, OpenSpec, project override.
 
 ## Phases at a Glance
 
