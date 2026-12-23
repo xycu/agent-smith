@@ -10,7 +10,21 @@ export const runner = fileURLToPath(new URL("../scripts/run-claude.mjs", import.
 export const peer = fileURLToPath(new URL("./fake-claude.mjs", import.meta.url));
 export const shell = path => "'" + path.replaceAll("'", "'\\''") + "'";
 
-export function fixture(chain = "10x", policy = {}, mode = {}) {
+// Exercise the actual registrations, including both handlers for SubagentStop.
+export function runHooks(root, input, env) {
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(root, "hooks/hooks.json"), "utf8"));
+  const groups = hooks[input.hook_event_name].filter(group => !group.matcher || group.matcher === (input.tool_name ?? input.source));
+  assert.ok(groups.length, input.hook_event_name);
+  return groups.flatMap(group => group.hooks).map(({ command, timeout }) => {
+    const match = /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/(shared\/scripts\/[\w-]+\.mjs)"$/.exec(command);
+    assert.ok(match, command);
+    return spawnSync(process.execPath, [path.join(root, match[1])], {
+      input: JSON.stringify(input), env: { ...env, CLAUDE_PLUGIN_ROOT: root }, encoding: "utf8", timeout: timeout * 1000,
+    });
+  });
+}
+
+export function fixture(chain = "10x", policy = {}, mode = {}, plugin) {
   const p = chainFixture(chain).makeProject({ id: chainFixture(chain).DATED_CHANGE, policy });
   gitInit(p);
   commitFiles(p, ["README.md"]);
@@ -21,14 +35,15 @@ export function fixture(chain = "10x", policy = {}, mode = {}) {
   fs.writeFileSync(path.join(dir, "openspec"), '#!/bin/sh\n[ "$1" = "--version" ] && echo 2.0.0\n', { mode: 0o755 });
   fs.writeFileSync(path.join(dir, "SKILL.md"), "# Fixture skill");
   const env = { ...gitEnv(p), CLAUDE_FIXTURE_DIR: dir, TMPDIR: tmp, PATH: dir + path.delimiter + process.env.PATH };
-  const call = args => run(p, [...args, "--chain", chain], { env });
+  const call = args => run(p, [...args, "--chain", chain], { env, script: plugin?.route });
   const action = call(["init", p.id, "--goal", "fix typo", "--host", "codex", "--provider-mode", "claude", "--rigor", "standard"]).json;
   assert.equal(action.action, "run", JSON.stringify(action));
   assert.equal(action.provider, "claude");
   const setMode = value => fs.writeFileSync(path.join(dir, "mode.json"), JSON.stringify({ chain, ...value }));
   setMode(mode);
   const execute = (input = action) => {
-    const result = spawnSync(process.execPath, [runner, p.id, "--chain", chain], { cwd: p.root, env,
+    const script = plugin ? path.join(plugin.root, "shared/scripts/run-claude.mjs") : runner;
+    const result = spawnSync(process.execPath, [script, p.id, "--chain", chain], { cwd: p.root, env,
       encoding: "utf8", input: JSON.stringify(input), timeout: 15000 });
     assert.equal(result.error, undefined, result.error?.message);
     return JSON.parse(result.stdout);

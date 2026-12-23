@@ -281,19 +281,19 @@ Each hook reads one small JSON file more. The hook limits of three and five seco
 
 #### Automated
 
-- [x] 1.1 Full test suite passes
-- [x] 1.2 A script with a fixed agent or command name fails the boundary test
-- [x] 1.3 The step guard and the lifecycle hook exit with code 2 on a missing manifest and on an invalid name
-- [x] 1.4 The outputs of init and next in one scripted run per chain equal those of the base commit
+- [x] 1.1 Full test suite passes — 9907717c
+- [x] 1.2 A script with a fixed agent or command name fails the boundary test — 9907717c
+- [x] 1.3 The step guard and the lifecycle hook exit with code 2 on a missing manifest and on an invalid name — 9907717c
+- [x] 1.4 The outputs of init and next in one scripted run per chain equal those of the base commit — 9907717c
 
 ### Phase 2: Separate Session Variables and Prove Hook Separation
 
 #### Automated
 
-- [ ] 2.1 Full test suite passes
-- [ ] 2.2 The separation test passes for both directions
-- [ ] 2.3 The separation test fails when both copies use the same variable prefix
-- [ ] 2.4 The variables of agent-smith keep their names, proven by a test
+- [x] 2.1 Full test suite passes
+- [x] 2.2 The separation test passes for both directions
+- [x] 2.3 The separation test fails when both copies use the same variable prefix
+- [x] 2.4 The variables of agent-smith keep their names, proven by a test
 
 #### Manual
 

@@ -7,15 +7,13 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { removeTree } from "./remove-tree.mjs";
 import { readBoundedFile } from "./usage.mjs";
-import { CAPTURE_ENV, CAPTURE_LIMITS, CLAUDE_CAPTURE_MIN_VERSION, appendCapture, captureFile, claudeCaptureSupported, endpointPattern,
+import { pluginIdentity } from "./plugin-identity.mjs";
+import { CAPTURE_LIMITS, CLAUDE_CAPTURE_MIN_VERSION, appendCapture, captureFile, claudeCaptureSupported, endpointPattern,
   markCaptureFailure, object, privateRoot, projectTelemetry, readCaptureBinding, sessionIdentifier } from "./claude-capture-data.mjs";
 
 const script = fileURLToPath(import.meta.url);
 const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 const guidance = "Use the ordinary claude command, or use Claude Code " + CLAUDE_CAPTURE_MIN_VERSION + " or later.";
-const settingsConflict = key => /^(?:OTEL_|BETA_TRACING_|CLAUDE_CODE_OTEL_|CLAUDE_CODE_ENHANCED_TELEMETRY_BETA$)/.test(key)
-  || [CAPTURE_ENV, "AGENT_SMITH_CLAUDE_SESSION", "CLAUDE_CODE_ENABLE_TELEMETRY", "DISABLE_TELEMETRY",
-    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"].includes(key);
 const conflict = () => new Error("Existing telemetry configuration or managed Claude policy prevents local capture.");
 const httpProxies = ["HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"];
 
@@ -24,7 +22,10 @@ function exists(file) {
   catch (error) { if (error.code === "ENOENT") return false; throw error; }
 }
 
-function preflightSettings(config) {
+function preflightSettings(config, claudeEnv) {
+  const settingsConflict = key => /^(?:OTEL_|BETA_TRACING_|CLAUDE_CODE_OTEL_|CLAUDE_CODE_ENHANCED_TELEMETRY_BETA$)/.test(key)
+    || [claudeEnv.capture, claudeEnv.session, "CLAUDE_CODE_ENABLE_TELEMETRY", "DISABLE_TELEMETRY",
+      "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"].includes(key);
   const { env, platform } = process;
   if (Object.keys(env).some(settingsConflict) || env.CLAUDECODE) throw conflict();
   const managed = platform === "darwin" ? "/Library/Application Support/ClaudeCode" : "/etc/claude-code";
@@ -76,7 +77,7 @@ function installedVersion(executable) {
 }
 
 export function execClaude([executable, hostVersion, sessionId, endpoint, transcriptRoot]) {
-  const root = process.env[CAPTURE_ENV];
+  const root = process.env[pluginIdentity().claudeEnv.capture];
   privateRoot(root);
   if (!path.isAbsolute(executable) || !path.isAbsolute(transcriptRoot) || !sessionIdentifier(sessionId)
       || !endpointPattern.test(endpoint) || !claudeCaptureSupported(hostVersion)) throw new Error("Invalid capture startup binding.");
@@ -141,7 +142,8 @@ async function launch() {
     throw new Error("Local capture requires the Node.js process.execve API on macOS or Linux.");
   }
   const config = path.resolve(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"));
-  preflightSettings(config);
+  const { claudeEnv } = pluginIdentity();
+  preflightSettings(config, claudeEnv);
   const executable = claudeExecutable();
   const version = installedVersion(executable);
   const configRoot = exists(config) ? fs.realpathSync(config) : config;
@@ -175,7 +177,7 @@ async function launch() {
       catch { process.stderr.write("Could not start the bound Claude process.\\n"); process.exitCode = 2; }`;
     child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "--input-type=module", "-e", exec,
       executable, version, expected.sessionId, endpoint, transcriptRoot], {
-      stdio: "inherit", env: { ...process.env, [CAPTURE_ENV]: root },
+      stdio: "inherit", env: { ...process.env, [claudeEnv.capture]: root },
     });
     expected.pid = child.pid;
     const code = await new Promise((resolve, reject) => {

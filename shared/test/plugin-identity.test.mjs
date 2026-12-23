@@ -8,6 +8,19 @@ import { cleanupAll, pluginCopy } from "./helpers.mjs";
 
 after(cleanupAll);
 
+test("Claude variables keep their original names and use shell-safe prefixes for renamed plugins", async () => {
+  for (const [name, prefix] of [["agent-smith", "AGENT_SMITH"], ["10x-orchestrate", "_10X_ORCHESTRATE"], ["openspec-orchestrate", "OPENSPEC_ORCHESTRATE"]]) {
+    const { root } = pluginCopy({ name, skills: [] });
+    const { pluginIdentity } = await import(pathToFileURL(path.join(root, "shared/scripts/plugin-identity.mjs")));
+    assert.deepEqual(pluginIdentity().claudeEnv, {
+      session: prefix + "_CLAUDE_SESSION",
+      agent: prefix + "_CLAUDE_AGENT",
+      commit: prefix + "_CLAUDE_COMMIT",
+      capture: prefix + "_CLAUDE_CAPTURE",
+    });
+  }
+});
+
 test("plugin identity reads its own manifest on demand and validates the whole name", async () => {
   const { root } = pluginCopy();
   const file = path.join(root, ".claude-plugin/plugin.json");

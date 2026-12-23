@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, run, git, gitEnv, gitInit, init, next, writeResult, writeOverride, readLogEntries, entry,
+  claudeEnv, cleanupAll, run, git, gitEnv, gitInit, init, next, writeResult, writeOverride, readLogEntries, entry,
   skipEntry, preUpgradeDispatch,
 } from "../../../shared/test/helpers.mjs";
 import { attachResult } from "../../../shared/scripts/flow.mjs";
@@ -206,8 +206,8 @@ test("telemetry intake needs a unique launch after the saved checkpoint and cros
   for (const cause of ["competing launch", "wrong ID", "missing checkpoint"]) {
     const p = makeProject({ policy: { claudeCapture: { mode: "telemetry", require: false } } });
     const capture = boundClaudeFixture({ project: p });
-    const env = { ...capture.env, AGENT_SMITH_CLAUDE_SESSION: "" };
-    start(p, "10x", { env: cause === "missing checkpoint" ? { ...env, AGENT_SMITH_CLAUDE_CAPTURE: "" } : env });
+    const env = { ...capture.env, [claudeEnv.session]: "" };
+    start(p, "10x", { env: cause === "missing checkpoint" ? { ...env, [claudeEnv.capture]: "" } : env });
     if (cause === "competing launch") capture.native.push({ ...capture.native[0], tool_use_id: "tool-competing" });
     capture.write();
     output(p, "10x");

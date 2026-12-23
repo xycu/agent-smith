@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, entry, run, init, writeResult, readLogEntries, readReportFile, preUpgradeDispatch,
+  claudeEnv, cleanupAll, entry, run, init, writeResult, readLogEntries, readReportFile, preUpgradeDispatch,
 } from "./helpers.mjs";
 import { codexFixture, execute } from "./codex-helpers.mjs";
 import { boundClaudeFixture, claudeUsageFixture } from "./claude-helpers.mjs";
@@ -60,7 +60,7 @@ for (const { id: chain } of chains) {
         action = first.json;
         preUpgradeDispatch(project);
         capture = boundClaudeFixture({ project, chain, n: action.n + 1, step: action.step });
-        env = { ...capture.env, AGENT_SMITH_CLAUDE_SESSION: "" };
+        env = { ...capture.env, [claudeEnv.session]: "" };
       }
       // Emulate a retained pre-upgrade failed attempt, then continue on the current reader/producer revision.
       writeResult(project, { status: "failed", note: "retained legacy attempt", usage: { totalTokens: 7 } });
@@ -123,7 +123,7 @@ for (const { id: chain } of chains) {
       if (chain === "10x") chainFixture("10x").freshReview(project, "plan-review");
       const step = chain === "openspec" ? "os-verify" : "impl-review";
       const capture = enabled ? boundClaudeFixture({ project, chain, step }) : null;
-      const env = { AGENT_SMITH_CLAUDE_CAPTURE: "", AGENT_SMITH_CLAUDE_SESSION: "", ...capture?.env };
+      const env = { [claudeEnv.capture]: "", [claudeEnv.session]: "", ...capture?.env };
       const dispatch = run(project, ["init", project.id, "--goal", "fix typo", "--chain", chain], { env });
       const action = dispatch.json;
       assert.equal(action?.action, "run", dispatch.stdout + dispatch.stderr);

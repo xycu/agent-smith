@@ -1,3 +1,4 @@
+import { pluginIdentity } from "./plugin-identity.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -6,7 +7,11 @@ import { claudeCaptureSupported, readBoundedFile, USAGE_LIMITS } from "./usage.m
 
 export { CLAUDE_CAPTURE_MIN_VERSION, claudeCaptureSupported } from "./usage.mjs";
 
-export const CAPTURE_ENV = "AGENT_SMITH_CLAUDE_CAPTURE";
+export function nativeCaptureRoot(env) {
+  const { claudeEnv } = pluginIdentity();
+  return env[claudeEnv.session] ? null : env[claudeEnv.capture];
+}
+
 export const CAPTURE_LIMITS = {
   bodyBytes: 8 * 1024 * 1024,
   recordBytes: 1024 * 1024,
@@ -148,8 +153,8 @@ function probeCaptureFile(root, kind) {
 }
 
 export function claudeCaptureReadiness(env = process.env) {
-  const root = env[CAPTURE_ENV];
-  if (!root || env.AGENT_SMITH_CLAUDE_SESSION) return "disabled";
+  const root = nativeCaptureRoot(env);
+  if (!root) return "disabled";
   try {
     const binding = readCaptureBinding(root);
     probeCaptureFile(root, "native");

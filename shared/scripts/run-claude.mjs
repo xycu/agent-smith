@@ -93,7 +93,7 @@ export async function runClaude(id, chain, action) {
     const mod = await loadChains(chain);
     lock = acquireRunLock(id, chain, fail);
     const required = validateAction(action, id, chain, "claude");
-    const { name, stepAgent, scoreAgent } = pluginIdentity();
+    const { name, stepAgent, scoreAgent, claudeEnv } = pluginIdentity();
     const scorer = action.agent === scoreAgent && mod.advisoryStep !== null && required.step === mod.advisoryStep;
     if (!(scorer || action.agent === stepAgent) || required.advisor) {
       fail("Headless Claude cannot prove this exact agent mapping or native advisor requirement.");
@@ -315,7 +315,7 @@ export async function runClaude(id, chain, action) {
       "--plugin-dir", pluginRoot, "--session-id", session, "--agent", action.agent, "--model", action.model, "--effort", action.effort,
       ...(scorer ? ["--tools", scoreTools.join(","), "--strict-mcp-config"] : [])];
     child = spawn("claude", args, { cwd: ROOT, detached: true, stdio: ["pipe","pipe","pipe"], env: { ...process.env,
-      AGENT_SMITH_CLAUDE_SESSION: session, AGENT_SMITH_CLAUDE_AGENT: action.agent, AGENT_SMITH_CLAUDE_COMMIT: required.mayCommit ? "1" : "0",
+      [claudeEnv.session]: session, [claudeEnv.agent]: action.agent, [claudeEnv.commit]: required.mayCommit ? "1" : "0",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", CLAUDE_CODE_FORK_SUBAGENT: "0", CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "2" } });
     child.on("spawn", () => {
       launchedCli = true;

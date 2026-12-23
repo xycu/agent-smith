@@ -127,6 +127,7 @@ Add the quoted repository-relative path as a key in `tools/test-durations.json` 
 | `agents-md-no-imports.test.mjs` | `AGENTS.md`, and `CLAUDE.md` when present, has no `@path` import outside a code span |
 | `both-skills.test.mjs` | Every case that needs both skills: equal anti-stall and `Bash timeout:` text, disjoint policy fragments, prompt references across skills, equal tiers of mirrored steps, OpenSpec policy and rule files in a 10x run, and names shared by the two chains |
 | `chain-boundary.test.mjs` | Checks runtime import boundaries, chain folder references, loader errors, matching skill exports, and that the tests of one skill do not use the other |
+| `plugin-separation.test.mjs` | Runs both renamed plugins’ hooks side by side for native and headless steps, including passive capture and a fake CLI |
 | `child-suites-env.test.mjs` | Shared, tool and skill suites run under hostile Git variables and leave the victim repository byte-identical |
 | `one-chain.test.mjs` | Each skill installed alone, including worktree setup, dispatch, status, missing-chain refusal and name collisions |
 | `agents-md-size.test.mjs` | `AGENTS.md` stays at or under 12288 bytes; new detail goes into the index files |

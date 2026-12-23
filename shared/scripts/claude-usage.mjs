@@ -5,7 +5,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 import { claudePathId, cleanInvocation, cleanUsage, normalizeAccounting, readBoundedLines, unavailableEvidence } from "./usage.mjs";
-import { CAPTURE_ENV, CAPTURE_LIMITS, CLAUDE_USAGE_LIMITS, counters, textContent, transcriptBuckets, assertCaptureAvailable, attributes, captureFile, captureStat, claudeCaptureSupported,
+import { nativeCaptureRoot, CAPTURE_LIMITS, CLAUDE_USAGE_LIMITS, counters, textContent, transcriptBuckets, assertCaptureAvailable, attributes, captureFile, captureStat, claudeCaptureSupported,
   fail, hash, identifier, integer, launchLineage, numeric, object, projectNative, readCaptureBinding, scalar, tokenBuckets, validProcess } from "./claude-capture-data.mjs";
 
 import { measureClaudeTranscript } from "./claude-transcript.mjs";
@@ -25,8 +25,8 @@ function routerDescription(router) {
 
 export function claudeCaptureCheckpoint(env = process.env) {
   try {
-    if (!env[CAPTURE_ENV] || env.AGENT_SMITH_CLAUDE_SESSION) return null;
-    const root = env[CAPTURE_ENV];
+    const root = nativeCaptureRoot(env);
+    if (!root) return null;
     const { sessionId } = readCaptureBinding(root);
     return { sessionId, offset: captureStat(root, "native").size };
   } catch {
@@ -94,8 +94,8 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
     let binding, checkpoint;
     const observed = descriptor.invocation ?? {};
     if (sources === undefined) {
-      const root = env[CAPTURE_ENV];
-      if (!root || env.AGENT_SMITH_CLAUDE_SESSION) fail("capture-disabled");
+      const root = nativeCaptureRoot(env);
+      if (!root) fail("capture-disabled");
       invocation = null;
       binding = readCaptureBinding(root);
       hostVersion = binding.hostVersion;

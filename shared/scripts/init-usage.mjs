@@ -74,7 +74,7 @@ export async function claudeUsagePreflight(policy, selection, neutralReplay, id,
     ? "Native Claude transcript capture is unavailable. Open a Claude Code session with a readable current session transcript."
     : readiness === "disabled" ? OFF + " Start a fresh Claude session with the capture launcher."
     : UNAVAILABLE + " Exit this session and relaunch Claude using the documented capture setup.";
-  if (!policy.claudeCapture.require || process.env.AGENT_SMITH_CLAUDE_SESSION) return { warning };
+  if (!policy.claudeCapture.require || process.env[pluginIdentity().claudeEnv.session]) return { warning };
   const recovery = transcript ? "Check CLAUDE_CODE_SESSION_ID and the projects directory under CLAUDE_CONFIG_DIR or ~/.claude"
     : `Run node "${path.join(PLUGIN_ROOT, "shared/scripts", "claude-capture.mjs")}" from a terminal outside Claude Code in the project root`;
   const { skill } = chainInfo(chain);

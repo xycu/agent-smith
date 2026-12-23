@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, run, git, gitAvailable, gitEnv, gitInit, commitFiles, writeLog, writeMetaFile, readMetaFile, readLogEntries,
+  claudeEnv, cleanupAll, run, git, gitAvailable, gitEnv, gitInit, commitFiles, writeLog, writeMetaFile, readMetaFile, readLogEntries,
   readReportFile, entry, ruleTail, writeOverride,
 } from "../../../shared/test/helpers.mjs";
 import { boundClaudeFixture, collectInput } from "../../../shared/test/claude-helpers.mjs";
@@ -164,7 +164,7 @@ test("the archive action, a simulated move, verify-archive and next after the mo
   const project = finishedRun();
   writeOverride(project, { claudeCapture: { mode: "telemetry", require: false } });
   const capture = boundClaudeFixture({ project, chain: "openspec", n: null, step: "os-archive" });
-  const env = { ...capture.env, AGENT_SMITH_CLAUDE_SESSION: "" };
+  const env = { ...capture.env, [claudeEnv.session]: "" };
   const res = run(project, ["next", project.id], { env: { ...gitEnv(project), ...env } });
   assert.equal(res.json.action, "archive");
   const input = res.json.collectorInput;

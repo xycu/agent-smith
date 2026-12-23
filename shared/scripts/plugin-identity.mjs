@@ -19,10 +19,17 @@ export function pluginIdentity() {
   if (typeof name !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) {
     throw new Error("Invalid name in .claude-plugin/plugin.json: use lowercase letters and digits separated by single hyphens.");
   }
+  const prefix = name.toUpperCase().replaceAll("-", "_").replace(/^(?=\d)/, "_");
   return {
     name,
     stepAgent: `${name}:step`,
     scoreAgent: `${name}:score`,
+    claudeEnv: {
+      session: prefix + "_CLAUDE_SESSION",
+      agent: prefix + "_CLAUDE_AGENT",
+      commit: prefix + "_CLAUDE_COMMIT",
+      capture: prefix + "_CLAUDE_CAPTURE",
+    },
     command: skill => `/${name}:${skill}`,
   };
 }

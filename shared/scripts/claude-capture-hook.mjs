@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CAPTURE_ENV, CAPTURE_LIMITS, appendNative, markCaptureFailure, projectNative, readCaptureBinding } from "./claude-capture-data.mjs";
+import { nativeCaptureRoot, CAPTURE_LIMITS, appendNative, markCaptureFailure, projectNative, readCaptureBinding } from "./claude-capture-data.mjs";
 
 async function capture(root) {
   let binding;
@@ -28,5 +28,5 @@ async function capture(root) {
   }
 }
 
-const root = process.env[CAPTURE_ENV];
-if (root && !process.env.AGENT_SMITH_CLAUDE_SESSION) await capture(root);
+const root = nativeCaptureRoot(process.env);
+if (root) await capture(root);

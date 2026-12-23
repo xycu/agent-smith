@@ -7,8 +7,9 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { removeTree } from "../scripts/remove-tree.mjs";
+import { pluginIdentity } from "../scripts/plugin-identity.mjs";
 
-export const pluginName = JSON.parse(fs.readFileSync(new URL("../../.claude-plugin/plugin.json", import.meta.url), "utf8")).name;
+export const { name: pluginName, claudeEnv } = pluginIdentity();
 export const SPAWN_TIMEOUT_MS = 120000;
 
 // A spawn that timed out, could not start or was killed by a signal fails the calling test with the command in the message.
@@ -43,15 +44,19 @@ export function copyShared(root) {
   });
 }
 
-// A scratch copy of the plugin tree without the test folders. It holds the skills that are installed here.
-export function pluginCopy() {
+// A scratch copy without test folders. By default keep the current name and all installed skills.
+export function pluginCopy({ name, skills } = {}) {
   const { root } = scratch();
   const repo = path.resolve(import.meta.dirname, "../..");
   copyShared(root);
   for (const dir of [".claude-plugin", "agents", "hooks"]) fs.cpSync(path.join(repo, dir), path.join(root, dir), { recursive: true });
-  for (const name of fs.readdirSync(path.join(repo, "skills"))) {
-    const skill = path.join(repo, "skills", name);
-    fs.cpSync(skill, path.join(root, "skills", name), { recursive: true, filter: src => src !== path.join(skill, "test") });
+  if (name !== undefined) {
+    const manifest = path.join(root, ".claude-plugin/plugin.json");
+    fs.writeFileSync(manifest, JSON.stringify({ ...JSON.parse(fs.readFileSync(manifest, "utf8")), name }));
+  }
+  for (const folder of skills ?? fs.readdirSync(path.join(repo, "skills"))) {
+    const skill = path.join(repo, "skills", folder);
+    fs.cpSync(skill, path.join(root, "skills", folder), { recursive: true, filter: src => src !== path.join(skill, "test") });
   }
   return { root, route: path.join(root, "shared/scripts/route.mjs") };
 }

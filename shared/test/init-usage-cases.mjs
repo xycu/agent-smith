@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { CAPTURE_ENV, CLAUDE_CAPTURE_MIN_VERSION, captureFile } from "../scripts/claude-capture-data.mjs";
+import { CLAUDE_CAPTURE_MIN_VERSION, captureFile } from "../scripts/claude-capture-data.mjs";
 import { CODEX_USAGE_FLOOR } from "../scripts/codex-usage.mjs";
-import { gitEnv, run } from "./helpers.mjs";
+import { claudeEnv, gitEnv, run } from "./helpers.mjs";
 
 export const WARNING = /^Warning: Usage capture preflight\./;
 export const SETUP = /docs\/REFERENCE\.md#accounting-activation-and-rollback/;
@@ -54,8 +54,8 @@ if (version) {
     CODEX_HOME: home,
     CLAUDE_CODE_SESSION_ID: "",
     CLAUDE_CONFIG_DIR: path.join(project.base, "claude-home"),
-    [CAPTURE_ENV]: "",
-    AGENT_SMITH_CLAUDE_SESSION: "",
+    [claudeEnv.capture]: "",
+    [claudeEnv.session]: "",
     GH_TOKEN: "fixture-only",
     GITHUB_ENTERPRISE_TOKEN: "fixture-only",
     CODEX_TEST_KEEP: "retained",

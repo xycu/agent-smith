@@ -18,10 +18,10 @@ export function guardRevision(root, agent) {
 }
 
 async function receipt() {
-  const { stepAgent } = pluginIdentity();
-  const session = process.env.AGENT_SMITH_CLAUDE_SESSION;
+  const { stepAgent, claudeEnv } = pluginIdentity();
+  const session = process.env[claudeEnv.session];
   if (!session) return;
-  const agent = process.env.AGENT_SMITH_CLAUDE_AGENT;
+  const agent = process.env[claudeEnv.agent];
   const chunks = [];
   let size = 0;
   for await (const bytes of process.stdin) {

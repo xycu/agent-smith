@@ -1,5 +1,6 @@
 // Fresh Agent calls in the current Claude session: a foreground root, or a background root settled by its finished metadata.
 // Retain projections, never raw transcript records.
+import { pluginIdentity } from "./plugin-identity.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -62,7 +63,7 @@ function budgetForSession() {
 }
 
 export function claudeTranscriptReadiness(env = process.env) {
-  if (!env.CLAUDE_CODE_SESSION_ID || env.AGENT_SMITH_CLAUDE_SESSION) return "disabled";
+  if (!env.CLAUDE_CODE_SESSION_ID || env[pluginIdentity().claudeEnv.session]) return "disabled";
   try {
     const budget = budgetForSession();
     const { main } = locateSession(env, budget, nativeSessionId(env));

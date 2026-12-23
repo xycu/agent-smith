@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { CAPTURE_ENV, CAPTURE_LIMITS, captureFile } from "../../../shared/scripts/claude-capture-data.mjs";
+import { CAPTURE_LIMITS, captureFile } from "../../../shared/scripts/claude-capture-data.mjs";
 import {
-  cleanupAll, entry, readLogEntries, run, seedRun, writeMetaFile, writeResult,
+  claudeEnv, cleanupAll, entry, readLogEntries, run, seedRun, writeMetaFile, writeResult,
 } from "../../../shared/test/helpers.mjs";
 import { makeProject } from "./fixture.mjs";
 import {
@@ -44,7 +44,7 @@ test("native launcher probe rejects bad prerequisites without reading the captur
     const fake = fakeCodex(project);
     const sources = capture(project);
     damage(sources);
-    const { warning } = init(project, { ...fake.env, [CAPTURE_ENV]: sources.root });
+    const { warning } = init(project, { ...fake.env, [claudeEnv.capture]: sources.root });
     assert.match(warning, UNAVAILABLE, label);
     expectCalls(project, fake);
   }
@@ -52,9 +52,9 @@ test("native launcher probe rejects bad prerequisites without reading the captur
   const fake = fakeCodex(project);
   const { root, native, telemetry } = capture(project);
   for (const file of [native, telemetry]) fs.writeFileSync(file, PRIVATE);
-  assert.equal(init(project, { ...fake.env, [CAPTURE_ENV]: root }).warning, "");
+  assert.equal(init(project, { ...fake.env, [claudeEnv.capture]: root }).warning, "");
   writeResult(project, { status: "orchestrator-error", note: "no child started" });
-  assert.match(init(project, { ...fake.env, [CAPTURE_ENV]: root, AGENT_SMITH_CLAUDE_SESSION: "headless" }).warning, OFF);
+  assert.match(init(project, { ...fake.env, [claudeEnv.capture]: root, [claudeEnv.session]: "headless" }).warning, OFF);
 });
 
 function preload(project, source) {
@@ -98,7 +98,7 @@ fs.openSync = (file, flags, ...args) => {
   return open(file, flags, ...args);
 };
 `);
-    const { warning } = init(project, { ...fake.env, ...hooks, [CAPTURE_ENV]: root });
+    const { warning } = init(project, { ...fake.env, ...hooks, [claudeEnv.capture]: root });
     if (mode === "growth") {
       assert.equal(warning, "");
       assert.equal(fs.readFileSync(native, "utf8"), PRIVATE);
@@ -205,7 +205,7 @@ test("the capture gate never halts for a Codex host, a headless Claude child or 
   const fake = fakeCodex(project);
   assert.match(init(project, fake.env, ["--host", "codex", "--provider-mode", "split"]).warning, HEADLESS);
   const headless = makeProject({ policy: GATE });
-  assert.match(init(headless, { ...fakeCodex(headless).env, AGENT_SMITH_CLAUDE_SESSION: "headless" }).warning, OFF);
+  assert.match(init(headless, { ...fakeCodex(headless).env, [claudeEnv.session]: "headless" }).warning, OFF);
   const codexOnly = makeProject({ policy: GATE });
   const old = fakeCodex(codexOnly, { stdout: "codex-cli 0.168.9" });
   const { warning } = init(codexOnly, old.env, ["--provider-mode", "codex"]);

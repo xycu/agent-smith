@@ -1,4 +1,5 @@
 import { chainFixture, chains } from "./chains.mjs";
+import { runHooks } from "./claude-runner-cases.mjs";
 // Model-free stream-json peer. Exercise the installed candidate hook commands through real processes.
 import fs from "node:fs";
 import path from "node:path";
@@ -21,11 +22,14 @@ const send = value => process.stdout.write(JSON.stringify(value) + "\n");
 const event = value => send({ session_id: session, ...value });
 const hook = (name, extra = {}) => {
   const input = { session_id: session, agent_type: agent, cwd: process.cwd(), hook_event_name: name, ...extra };
-  const script = path.join(root, "shared/scripts", name === "PreToolUse" ? "step-guard.mjs" : "claude-hook.mjs");
-  const out = spawnSync(process.execPath, [script], { env: environment, input: JSON.stringify(input), encoding: "utf8" });
-  event({ type: "system", subtype: "hook_response", hook_event: name, outcome: out.status === 0 ? "success" : "error",
-    exit_code: out.status, stdout: out.stdout, stderr: out.stderr });
-  return out;
+  const own = runHooks(root, input, environment);
+  const other = mode.otherPlugin ? runHooks(mode.otherPlugin, input, environment) : [];
+  for (const out of [...own, ...other]) {
+    event({ type: "system", subtype: "hook_response", hook_event: name, outcome: out.status === 0 ? "success" : "error",
+      exit_code: out.status, stdout: out.stdout, stderr: out.stderr });
+  }
+  for (const out of other) assert.deepEqual([out.status, out.stdout, out.stderr], [0, "", ""]);
+  return own[0];
 };
 const lines = createInterface({ input: process.stdin });
 const replies = new Map();
@@ -77,7 +81,7 @@ async function handle(message) {
   if (first) {
     first = false;
     const tools = agent.endsWith(":score") ? ["Read","Write","Glob","Grep", ...mode.extraTool ? ["Bash"] : []] : ["Read","Write","Bash","Agent","Skill","Edit"];
-    event({ type: "system", subtype: "init", plugins: [{ name: "agent-smith", path: root }], tools: tools.filter(t => t !== mode.missingTool), skills: [skill],
+    event({ type: "system", subtype: "init", plugins: [{ name: pluginName, path: root }], tools: tools.filter(t => t !== mode.missingTool), skills: [skill],
       model: arg("--model"), effort: arg("--effort"), cwd: process.cwd(),
       permissionMode: mode.missingPermissionMode ? undefined : mode.permissionMode ?? "dontAsk" });
     const trials = JSON.parse(message.message.content.split("\n").at(-1));
@@ -116,15 +120,19 @@ async function handle(message) {
   }
   if (mode.leaf) {
     assert.deepEqual(await callback("PreToolUse", "Agent", leafInput, "parent-call"), {});
+    const tool = { tool_name: "Agent", tool_input: leafInput, tool_use_id: "parent-call" };
+    hook("PreToolUse", tool);
     hook("SubagentStart", { agent_id: "leaf" });
     if (mode.earlyStop) stop(reply);
     const nested = await callback("PreToolUse", "Agent", leafInput, "nested-call", { agent_id: "leaf" });
     assert.equal(nested.hookSpecificOutput.permissionDecision, "deny");
     event({ type: "assistant", parent_tool_use_id: "parent-call", message: { role: "assistant", content: [{ type: "text", text: "foreign RESULT" }] } });
     hook("SubagentStop", { agent_id: "leaf" });
-    if (!mode.uncollected) await callback("PostToolUse", "Agent", leafInput, "parent-call", {
-      tool_response: { status: "completed", agentId: "leaf", content: [{ type: "text", text: "bounded evidence" }] },
-    });
+    if (!mode.uncollected) {
+      const tool_response = { status: "completed", agentId: "leaf", content: [{ type: "text", text: "bounded evidence" }] };
+      hook("PostToolUse", { ...tool, tool_response });
+      await callback("PostToolUse", "Agent", leafInput, "parent-call", { tool_response });
+    }
   }
   if (mode.scorerCall) {
     const denied = await callback("PreToolUse", "Bash", { command: "pwd" }, "restricted");

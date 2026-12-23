@@ -16,10 +16,10 @@ function codeOnly(source) {
 
 const sources = fs.globSync(["shared/scripts/**/*.mjs", "skills/*/scripts/**/*.mjs"], { cwd: root });
 
-test("scripts derive agent and command names from the plugin manifest", () => {
+test("scripts derive agent, command and session variable names from the plugin manifest", () => {
   for (const file of sources) {
     const source = fs.readFileSync(path.join(root, file), "utf8");
-    assert.doesNotMatch(source, /agent-smith:(?:step|score)\b|\/agent-smith:/, file);
+    assert.doesNotMatch(source, /agent-smith:(?:step|score)\b|\/agent-smith:|AGENT_SMITH_CLAUDE_/, file);
   }
 });
 

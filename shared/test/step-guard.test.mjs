@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, pluginName, scratch, gitInit, git, gitEnv } from "./helpers.mjs";
+import { claudeEnv, cleanupAll, pluginName, scratch, gitInit, git, gitEnv } from "./helpers.mjs";
 
 after(cleanupAll);
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -525,7 +525,7 @@ test("every shipped hook starts on Claude Code and Codex from a plugin path with
     // Unbound hooks are silent, so a bound session proves that the lifecycle script itself ran.
     const bound = start(hooks.hooks.SessionStart[0].hooks[0], { session_id: "bound", agent_type: stepAgent,
       hook_event_name: "SessionStart", source: "startup", cwd: p.root },
-    { AGENT_SMITH_CLAUDE_SESSION: "bound", AGENT_SMITH_CLAUDE_AGENT: stepAgent });
+    { [claudeEnv.session]: "bound", [claudeEnv.agent]: stepAgent });
     assert.equal(bound.status, 0, bound.stderr);
     assert.match(bound.stderr, /^agent-smith-hook \{"session":"bound","event":"SessionStart"/, host);
     const guard = hooks.hooks.PreToolUse[0].hooks[0];
@@ -612,7 +612,7 @@ test("guarded leaf identities retain denials without broadening the orchestrator
 });
 
 test("headless Bash binds main and leaf identities, including oversized and missing identity events", () => {
-  const env = { ...process.env, AGENT_SMITH_CLAUDE_SESSION: "fixture", AGENT_SMITH_CLAUDE_AGENT: stepAgent, AGENT_SMITH_CLAUDE_COMMIT: "1" };
+  const env = { ...process.env, [claudeEnv.session]: "fixture", [claudeEnv.agent]: stepAgent, [claudeEnv.commit]: "1" };
   const runHook = (command, extra = {}) => invoke(payload(command, { session_id: "fixture", agent_id: undefined, ...extra }), script, { env });
   assert.equal(runHook("git status").decision, null);
   assert.equal(runHook("git add -- proof.txt").decision, null);
@@ -621,7 +621,7 @@ test("headless Bash binds main and leaf identities, including oversized and miss
   for (const command of ["X=1 git commit -m x", "(git add -- f)"]) {
     assert.equal(runHook(command, { agent_id: "leaf" }).decision.permissionDecision, "deny");
     const withoutCommit = invoke(payload(command, { session_id: "fixture", agent_id: undefined }), script,
-      { env: { ...env, AGENT_SMITH_CLAUDE_COMMIT: "0" } });
+      { env: { ...env, [claudeEnv.commit]: "0" } });
     assert.equal(withoutCommit.decision.permissionDecision, "deny");
   }
   for (const extra of [{ session_id: "foreign" }, { agent_type: "unmapped" }, { agent_type: undefined }]) {

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { claudeCaptureCheckpoint, collectClaudeUsage, CLAUDE_USAGE_LIMITS } from "../scripts/claude-usage.mjs";
 import { claudeTranscriptReadiness } from "../scripts/claude-transcript.mjs";
 import { captureFile } from "../scripts/claude-capture-data.mjs";
-import { cleanupAll, cleanEnv } from "./helpers.mjs";
+import { claudeEnv, cleanupAll, cleanEnv } from "./helpers.mjs";
 import {
   boundClaudeFixture, claudeUsageFixture, transcriptFixture, eventValue, otelAttribute,
   prependQueuedCommands, setEvent,
@@ -542,7 +542,7 @@ test("default-off, a failed opt-in and unsupported host are distinct and explici
   const off = collectClaudeUsage(f.descriptor, {});
   unavailable(off, "capture-disabled");
   assert.match(off.usageEvidence.explanation, /node <absolute-plugin-scripts>\/claude-capture.mjs/);
-  unavailable(collectClaudeUsage(f.descriptor, { ...f.env, AGENT_SMITH_CLAUDE_CAPTURE: path.join(f.root, "missing") }), "missing-source");
+  unavailable(collectClaudeUsage(f.descriptor, { ...f.env, [claudeEnv.capture]: path.join(f.root, "missing") }), "missing-source");
   fs.writeFileSync(captureFile(f.root, "binding"), JSON.stringify({ ...f.binding, hostVersion: "2.1.310" }));
   unavailable(collectClaudeUsage(f.descriptor, f.env), "unsupported-host");
   assert.equal(collectClaudeUsage(claudeUsageFixture().descriptor, f.env).usage.totalTokens, 151);

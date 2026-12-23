@@ -5,8 +5,8 @@ import path from "node:path";
 import { once } from "node:events";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { CAPTURE_ENV, CAPTURE_LIMITS, claudeCaptureSupported } from "../scripts/claude-capture-data.mjs";
-import { cleanupAll, scratch } from "./helpers.mjs";
+import { CAPTURE_LIMITS, claudeCaptureSupported } from "../scripts/claude-capture-data.mjs";
+import { claudeEnv, cleanupAll, scratch } from "./helpers.mjs";
 
 after(cleanupAll);
 const launcher = fileURLToPath(new URL("../scripts/claude-capture.mjs", import.meta.url));
@@ -25,7 +25,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const root = process.env.${CAPTURE_ENV};
+const root = process.env.${claudeEnv.capture};
 if (process.argv[2] === "--version") {
   console.log(${JSON.stringify(version + " (Claude Code)")});
 } else {
@@ -93,7 +93,7 @@ test("fresh launcher binds private, minimized and bounded capture to one Claude 
       assert.equal(result.stdout + result.stderr, "");
     };
     capture({ ...record, session_id: "foreign-session" });
-    capture(record, { AGENT_SMITH_CLAUDE_SESSION: "external-guarded-session" });
+    capture(record, { ${claudeEnv.session}: "external-guarded-session" });
     assert.equal(read("hooks.jsonl"), "");
     capture(record);
     assert.ok(JSON.parse(read("hooks.jsonl")).promptHash);

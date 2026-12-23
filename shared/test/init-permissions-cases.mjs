@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { CAPTURE_ENV } from "../scripts/claude-capture-data.mjs";
 import { CODEX_USAGE_FLOOR } from "../scripts/codex-usage.mjs";
-import { git, gitEnv, run } from "./helpers.mjs";
+import { claudeEnv, git, gitEnv, run } from "./helpers.mjs";
 import { chainFixture } from "./chains.mjs";
 
 export const undefinedProfile = name => `Error: default_permissions refers to undefined profile \`${name}\``;
@@ -64,7 +63,7 @@ if (version) {
       PATH: path.dirname(executable) + path.delimiter + process.env.PATH,
       CODEX_HOME: home,
       CLAUDE_CONFIG_DIR: path.join(project.base, "claude-user"),
-      [CAPTURE_ENV]: "",
+      [claudeEnv.capture]: "",
       GH_TOKEN: "fixture-token",
       GITHUB_ENTERPRISE_TOKEN: "fixture-token",
       CODEX_TEST_KEEP: "retained",

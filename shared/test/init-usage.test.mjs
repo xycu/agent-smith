@@ -2,8 +2,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { CAPTURE_ENV } from "../scripts/claude-capture-data.mjs";
-import { cleanupAll, pluginName, readLogEntries, writeLog, writeOverride, writeResult } from "./helpers.mjs";
+import { claudeEnv, cleanupAll, pluginName, readLogEntries, writeLog, writeOverride, writeResult } from "./helpers.mjs";
 import { chains } from "./chains.mjs";
 import {
   OFF, UNAVAILABLE, HEADLESS, TRANSCRIPT, TELEMETRY, WRONG_VERSION, PRIVATE, PIN, fakeCodex, init,
@@ -23,7 +22,7 @@ for (const { id: chain, makeProject: make } of chains) {
 
     const { root } = capture(project);
     writeResult(project, { status: "orchestrator-error", note: "no child started" });
-    const resumed = init(project, { ...fake.env, [CAPTURE_ENV]: root });
+    const resumed = init(project, { ...fake.env, [claudeEnv.capture]: root });
     assert.equal(resumed.warning, "");
     assert.deepEqual(resumed.action, { ...first.action, neutralRetry: { count: 1, cap: 2 } });
     assert.deepEqual(readLogEntries(project).at(-1).pendingCapture, {
@@ -37,7 +36,7 @@ for (const { id: chain, makeProject: make } of chains) {
       const project = { ...make(), chain };
       const fake = fakeCodex(project, { stdout: "codex-cli 12.34.56-beta.1+build\n", permissionWarning: true });
       const launcher = host === "codex" ? capture(project).root : "";
-      const { stderr, warning } = init(project, { ...fake.env, [CAPTURE_ENV]: launcher }, ["--host", host, "--provider-mode", "split"]);
+      const { stderr, warning } = init(project, { ...fake.env, [claudeEnv.capture]: launcher }, ["--host", host, "--provider-mode", "split"]);
       assert.match(stderr, /^Warning: Codex could not resolve its default_permissions profile/m);
       assert.match(warning, host === "codex" ? HEADLESS : TRANSCRIPT);
       assert.match(warning, WRONG_VERSION);
@@ -81,7 +80,7 @@ for (const { id: chain, makeProject: make, skill } of chains) {
     writeOverride(project, { claudeCapture: { require: true } });
     writeResult(project, { status: "orchestrator-error", note: "no child started" });
     assert.match(haltInit(project, env), OFF);
-    const replay = init(project, { ...env, [CAPTURE_ENV]: capture(project).root });
+    const replay = init(project, { ...env, [claudeEnv.capture]: capture(project).root });
     assert.equal(replay.action.claudeCaptureMode, "telemetry");
     assert.equal(replay.warning, "");
     assert.equal(readLogEntries(project).at(-1).pendingCapture.checkpoint.offset, 0);
@@ -100,7 +99,7 @@ for (const { id: chain, makeProject: make, skill } of chains) {
       const fake = fakeCodex(project);
       const sources = capture(project);
       damage?.(sources);
-      const reason = haltInit(project, { ...fake.env, [CAPTURE_ENV]: damage ? sources.root : "" });
+      const reason = haltInit(project, { ...fake.env, [claudeEnv.capture]: damage ? sources.root : "" });
       assert.match(reason, wording, label);
       assert.match(reason, /node "\/[^"]+\/scripts\/claude-capture\.mjs"/, label);
       assert.match(reason, /outside Claude Code/, label);
@@ -116,7 +115,7 @@ for (const { id: chain, makeProject: make, skill } of chains) {
     const fake = fakeCodex(project);
     assert.match(haltInit(project, fake.env), OFF);
     const { root } = capture(project);
-    const resumed = init(project, { ...fake.env, [CAPTURE_ENV]: root });
+    const resumed = init(project, { ...fake.env, [claudeEnv.capture]: root });
     assert.equal(resumed.warning, "");
     const optOut = { ...make({ policy: TELEMETRY }), chain };
     assert.match(init(optOut, fakeCodex(optOut).env).warning, OFF);

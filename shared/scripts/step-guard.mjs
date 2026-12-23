@@ -659,11 +659,11 @@ function isGuarded(agentType, hasAgentId, stepAgent) {
   return agentType === stepAgent && hasAgentId;
 }
 
-function eventProblem(event, stepAgent) {
+function eventProblem(event, { stepAgent, claudeEnv }) {
   if (!event || typeof event !== "object" || Array.isArray(event)) throw new Error("Expected a hook event object.");
-  const session = process.env.AGENT_SMITH_CLAUDE_SESSION;
+  const session = process.env[claudeEnv.session];
   if (session) {
-    const expected = event.agent_id === undefined ? process.env.AGENT_SMITH_CLAUDE_AGENT : stepAgent;
+    const expected = event.agent_id === undefined ? process.env[claudeEnv.agent] : stepAgent;
     if (event.session_id !== session || event.agent_type !== expected || expected !== stepAgent) {
       return "Headless Bash guard identity mismatch or restricted agent.";
     }
@@ -678,7 +678,7 @@ function eventProblem(event, stepAgent) {
     for (const scanned of commands(command)) {
       for (const words of resolve(scanned)) {
         if (session && basename(words[0]) === "git" && ["add", "commit"].includes(gitOptions(words).sub)
-            && (event.agent_id !== undefined || process.env.AGENT_SMITH_CLAUDE_COMMIT !== "1")) {
+            && (event.agent_id !== undefined || process.env[claudeEnv.commit] !== "1")) {
           return "This step or leaf has no staging or commit permission.";
         }
         const problem = commandProblem(words);
@@ -863,7 +863,9 @@ function overflowIdentity(stepAgent) {
   };
 }
 
-async function readEventProblem({ stepAgent }) {
+async function readEventProblem(identity) {
+  const { stepAgent, claudeEnv } = identity;
+  const session = process.env[claudeEnv.session];
   let prefix = Buffer.allocUnsafe(MAX_INPUT_BYTES);
   let size = 0;
   let overflow = null;
@@ -876,7 +878,7 @@ async function readEventProblem({ stepAgent }) {
     chunk.copy(prefix, size, 0, retained);
     size += retained;
     if (retained === chunk.length) continue;
-    if (process.env.AGENT_SMITH_CLAUDE_SESSION) throw new Error("Headless Bash hook input exceeds 64 KiB.");
+    if (session) throw new Error("Headless Bash hook input exceeds 64 KiB.");
     overflow = overflowIdentity(stepAgent);
     overflow.write(prefix);
     prefix = null;
@@ -884,11 +886,11 @@ async function readEventProblem({ stepAgent }) {
   }
   if (!overflow) {
     const event = JSON.parse(prefix.toString("utf8", 0, size));
-    const problem = eventProblem(event, stepAgent);
-    if (process.env.AGENT_SMITH_CLAUDE_SESSION && typeof event?.tool_input?.command === "string") {
+    const problem = eventProblem(event, identity);
+    if (session && typeof event?.tool_input?.command === "string") {
       const bytes = await crypto.subtle.digest("SHA-256", Buffer.from(event.tool_input.command));
       const hash = Buffer.from(bytes).toString("hex");
-      process.stderr.write(`agent-smith-bash ${process.env.AGENT_SMITH_CLAUDE_SESSION} ${hash}\n`);
+      process.stderr.write(`agent-smith-bash ${session} ${hash}\n`);
     }
     return problem;
   }
