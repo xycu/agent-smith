@@ -11,7 +11,7 @@ import {
   readReportFile, entry, ruleTail, writeOverride,
 } from "../../../shared/test/helpers.mjs";
 import { boundClaudeFixture, collectInput } from "../../10x-pipeline/test/claude-helpers.mjs";
-import { makeOpenspecProject, writeArtifacts, writeVerify, moveToArchive } from "./openspec-helpers.mjs";
+import { DATED_CHANGE, makeOpenspecProject, writeArtifacts, writeVerify, moveToArchive } from "./openspec-helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
@@ -59,11 +59,13 @@ const folderStatus = (project) => git(project, ["status", "--porcelain", "--", r
 
 test("PASS with --archive commits only openspec/changes/<id>/ and returns the os-archive action", { skip: noGit }, () => {
   const project = finishedRun();
+  const earliest = today();
   const res = nextIn(project);
+  const latest = today();
   assert.equal(res.status, 0, res.stdout + res.stderr);
   const j = res.json;
   assert.equal(j.action, "archive");
-  assert.equal(j.archivePath, `openspec/changes/archive/${today()}-demo`);
+  assert.ok([earliest, latest].some((day) => j.archivePath === `openspec/changes/archive/${day}-demo`), j.archivePath);
   assert.match(j.commit, /^[0-9a-f]{7,}$/);
   assert.deepEqual(j.ignored, []);
   assert.equal(j.report, "openspec/changes/demo/agent-smith/report.md");
@@ -109,8 +111,8 @@ test("an open task row never reaches the archive: it routes to os-apply and make
 });
 
 test("an existing archive target halts before the commit with committed false", { skip: noGit }, () => {
-  const project = finishedRun();
-  const target = `openspec/changes/archive/${today()}-demo`;
+  const project = finishedRun({ id: DATED_CHANGE });
+  const target = `openspec/changes/archive/${DATED_CHANGE}`;
   fs.mkdirSync(path.join(project.root, target), { recursive: true });
   const res = nextIn(project);
   assert.equal(res.json.action, "halt", res.stdout);

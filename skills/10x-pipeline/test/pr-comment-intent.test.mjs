@@ -8,13 +8,13 @@ import {
   planText, gitInit, gitEnv, commitFiles,
 } from "../../../shared/test/helpers.mjs";
 import { writeReview } from "../../../shared/test/ahead.mjs";
-import { makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { DATED_CHANGE, makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 
 after(cleanupAll);
 const PASS = "Verdict: PASS\nCritical: 0\nWarnings: 0\n\n## Critical\n\n## Warnings\n";
 
 function projectFor(chain, complete = false) {
-  const project = chain === "openspec" ? makeOpenspecProject() : makeProject({ plan: complete ? planText({ done: 1 }) : null });
+  const project = chain === "openspec" ? makeOpenspecProject({ id: DATED_CHANGE }) : makeProject({ plan: complete ? planText({ done: 1 }) : null });
   if (!complete) return project;
   if (chain === "openspec") {
     writeArtifacts(project, { proposal: true, specs: 1, tasks: { done: 1 }, verify: PASS });

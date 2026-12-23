@@ -8,7 +8,7 @@ import {
   readLogEntries, readMetaFile, writeMetaFile, readReportFile, planText, preUpgradeDispatch,
 } from "../../../shared/test/helpers.mjs";
 import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
-import { makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { DATED_CHANGE, makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 import { codexFixture, execute, calls, setMode, runnerLeftovers } from "../../../shared/test/codex-helpers.mjs";
 
 after(cleanupAll);
@@ -16,11 +16,11 @@ const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import
 const DEFAULT = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
 const PASS = "Verdict: PASS\nCritical: 0\nWarnings: 0\n\n## Critical\n\n## Warnings\n";
 const DONE = 'RESULT: {"status":"done","note":"matrix fixture"}';
-const changePrefix = (chain) => chain === "openspec" ? "openspec/changes/demo" : "context/changes/demo";
+const changePrefix = (chain, id = "demo") => `${chain === "openspec" ? "openspec" : "context"}/changes/${id}`;
 const gw = (project, args) => git(project, ["-C", project.root, ...args]);
 
-function projectFor(chain, policy, isolated = false) {
-  const main = chain === "openspec" ? makeOpenspecProject({ policy }) : makeProject({ policy });
+function projectFor(chain, policy, isolated = false, id = "demo") {
+  const main = chain === "openspec" ? makeOpenspecProject({ id, policy }) : makeProject({ id, policy });
   if (chain === "10x") fs.writeFileSync(path.join(main.changeDir, "change.md"), "---\nchange_id: demo\nstatus: planned\ncreated: 2026-01-01\n---\n");
   gitInit(main);
   git(main, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
@@ -78,7 +78,7 @@ function finishStep(w) {
     legacyNativeFigure(w.project);
     writeResult(w.project, { status: "done", note: "native result fixture", usage: { totalTokens: 13 } });
   }
-  const next = run(w.project, ["next", "demo", "--chain", w.chain], { env: w.env });
+  const next = run(w.project, ["next", w.project.id, "--chain", w.chain], { env: w.env });
   assert.equal(next.status, 0, next.stdout + next.stderr);
   w.action = next.json;
 }
@@ -86,11 +86,11 @@ function finishStep(w) {
 function finishRun(w, { mixedScope = false } = {}) {
   for (let remaining = 12; w.action.action === "run" && remaining > 0; remaining--) finishStep(w);
   assert.equal(w.action.action, "done", JSON.stringify(w.action));
-  const status = run(w.project, ["status", "demo", "--report", "--chain", w.chain], { env: w.env });
+  const status = run(w.project, ["status", w.project.id, "--report", "--chain", w.chain], { env: w.env });
   assert.equal(status.status, 0, status.stdout);
   assert.ok(status.json.steps.filter((step) => !step.skipped).every((step) => ["claude", "openai"].includes(step.provider)));
   assert.match(readReportFile(w.project), /openai/);
-  const compared = run(w.project, ["compare", "demo", "--chain", w.chain, "--baseline", w.project.root, "--routed", w.project.root, "--unpinned"], { env: w.env });
+  const compared = run(w.project, ["compare", w.project.id, "--chain", w.chain, "--baseline", w.project.root, "--routed", w.project.root, "--unpinned"], { env: w.env });
   assert.equal(compared.json.comparable, !mixedScope, compared.stdout);
   if (mixedScope) {
     assert.ok(compared.json.reasons.includes("usage-scope-mismatch"));
@@ -130,12 +130,12 @@ for (const chain of ["10x", "openspec"]) {
 
   test(`${chain}: OpenAI runner results drive completion, report, comparison and guarded archive`, () => {
     const policy = { ...PRESET, codex: { profile: null } };
-    const project = projectFor(chain, policy);
+    const project = projectFor(chain, policy, false, chain === "openspec" ? DATED_CHANGE : "demo");
     const w = codexFixture(chain, { project, policy, mode: { reply: DONE } });
     assert.equal(w.action.provider, "openai");
     finishRun(w);
     assert.ok(readLogEntries(project).filter((entry) => !entry.skipped).every((entry) => entry.ok && entry.provider === "openai"));
-    const ended = run(project, ["init", "demo", "--chain", chain, "--archive"], { env: w.env });
+    const ended = run(project, ["init", project.id, "--chain", chain, "--archive"], { env: w.env });
     assert.equal(ended.json.action, "archive", ended.stdout);
     w.action = ended.json;
     const denied = execute(w, { ...w.action, archivePath: "context/archive/wrong" });
@@ -144,12 +144,12 @@ for (const chain of ["10x", "openspec"]) {
     fs.mkdirSync(path.dirname(moved), { recursive: true });
     if (chain === "10x") fs.writeFileSync(path.join(project.changeDir, "change.md"), "---\nchange_id: demo\nstatus: archived\ncreated: 2026-01-01\narchived_at: 2026-11-14\n---\n");
     setMode(w, { reply: DONE, moveFrom: project.changeDir, moveTo: moved,
-      commitPaths: [changePrefix(chain), w.action.archivePath], commitMessage: "chore(archive): close demo" });
+      commitPaths: [changePrefix(chain, project.id), w.action.archivePath], commitMessage: "chore(archive): close demo" });
     const archived = execute(w);
     assert.equal(archived.json.completed, true, archived.stdout);
     assert.equal(fs.existsSync(project.changeDir), false);
     assert.equal(gw(project, ["log", "-1", "--format=%s"]), "chore(archive): close demo");
-    const verified = run(project, ["verify-archive", "demo", "--chain", chain, "--path", w.action.archivePath], { env: w.env });
+    const verified = run(project, ["verify-archive", project.id, "--chain", chain, "--path", w.action.archivePath], { env: w.env });
     assert.equal(verified.json.archived, true, verified.stdout);
     assert.equal(execute(w).json.launched, false);
     assert.deepEqual(runnerLeftovers(w), []);

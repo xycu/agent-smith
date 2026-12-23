@@ -238,9 +238,9 @@ process.stdin.on("end", async () => {
 });
 `;
 
-export function codexFixture(chain = "10x", { profile = null, mode = {}, project: existingProject = null, host = "codex", policy: selectedPolicy = null } = {}) {
+export function codexFixture(chain = "10x", { id = "demo", profile = null, mode = {}, project: existingProject = null, host = "codex", policy: selectedPolicy = null } = {}) {
   const policy = selectedPolicy ?? { ...PRESET, codex: { profile } };
-  const project = existingProject ?? (chain === "openspec" ? makeOpenspecProject({ policy }) : makeProject({ policy }));
+  const project = existingProject ?? (chain === "openspec" ? makeOpenspecProject({ id, policy }) : makeProject({ id, policy }));
   if (existingProject && selectedPolicy) writeOverride(project, policy);
   const fixture = path.join(project.base, "fake-codex");
   const bin = path.join(fixture, "bin");

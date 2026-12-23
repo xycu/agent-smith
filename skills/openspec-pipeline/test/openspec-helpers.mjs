@@ -6,6 +6,10 @@ import { makeProject, run } from "../../../shared/test/helpers.mjs";
 import { stampAhead } from "../../../shared/test/ahead.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
+// The archive path of an undated id carries today's date, so it changes when a test crosses midnight. A dated id keeps
+// its name (openspecArchivePath).
+export const DATED_CHANGE = "2026-01-02-dated";
+
 // A tasks.md with `done` ticked and `open` open rows, numbered 1.1, 1.2, ...
 export function tasksText({ done = 0, open = 0 } = {}) {
   const rows = [];

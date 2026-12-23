@@ -9,7 +9,7 @@ import {
   cleanupAll, makeProject, run, writeResult, readLogEntries, writeLog, entry, readMetaFile, writeMetaFile,
   writePlan, planText, writeReview, readReportFile, gitEnv, gitInit, commitFiles,
 } from "../../../shared/test/helpers.mjs";
-import { makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { DATED_CHANGE, makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 import { waitForFile } from "../../../shared/test/codex-helpers.mjs";
 
 after(cleanupAll);
@@ -18,7 +18,7 @@ const peer = fileURLToPath(new URL("fake-claude.mjs", import.meta.url));
 const shell = path => "'" + path.replaceAll("'", "'\\''") + "'";
 
 function fixture(chain = "10x", policy = {}, mode = {}) {
-  const p = chain === "10x" ? makeProject({ policy }) : makeOpenspecProject({ policy });
+  const p = chain === "10x" ? makeProject({ policy }) : makeOpenspecProject({ id: DATED_CHANGE, policy });
   gitInit(p);
   commitFiles(p, ["README.md"]);
   const dir = makeProject().root;
