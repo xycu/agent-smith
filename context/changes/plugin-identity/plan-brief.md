@@ -49,6 +49,7 @@ One module reads the plugin name and derives the agent names, the commands and t
 
 ## Open Risks & Assumptions
 
+- Markdown and JSON still name `agent-smith:` agents, so a renamed copy is complete only after the build of `two-plugins`.
 - Runs in progress record drift, and headless Claude steps refuse to continue after the upgrade. Users finish such runs first.
 - The headless runner still stops when any other enabled plugin fails to load. That is unchanged.
 - OpenSpec cases may uncover real defects. They get their own issue unless a case needs the fix.

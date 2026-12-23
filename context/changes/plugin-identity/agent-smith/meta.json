@@ -46,5 +46,10 @@
       "agents.restricted": false,
       "advisor.enabled": false
     }
+  },
+  "startCommit": "f0899ed3bc89fa304fda82a91dff6353eaaf7afd",
+  "rigor": {
+    "level": "thorough",
+    "by": "hot paths skills/10x-pipeline/scripts/flow.mjs, skills/10x-pipeline/test/accounting-readers.test.mjs, skills/10x-pipeline/test/advisor.test.mjs +45"
   }
 }

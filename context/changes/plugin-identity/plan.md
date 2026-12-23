@@ -16,6 +16,7 @@ The base is `main` at `4fe15a66`, after stage 1. Line numbers are from that comm
 ## Desired End State
 
 - A copy of the plugin with another name in its manifests guards its own steps, ignores the steps of other plugins and completes a headless run while they are enabled.
+- Until the build of `two-plugins`, text in Markdown and JSON still names `agent-smith:` agents, for example the delegation rule in `shared/rules/top.md` and the `score` entry of the 10x policy. In a renamed copy made from this change, steps that delegate or use restricted agents are therefore not yet covered.
 - For the name `agent-smith`, every output of the router, the hooks and the runners is the same as before this change, apart from the recorded hook and provenance hashes.
 - The seven files run every case that applies to OpenSpec for both chains. Cases that depend on 10x steps or files live in the 10x test folder.
 - Users see no change.
@@ -25,6 +26,7 @@ The base is `main` at `4fe15a66`, after stage 1. Line numbers are from that comm
 - `shared/scripts/step-guard.mjs:6` holds the agent name as a constant, and `isGuarded` (`:658`) ignores every other agent. A wrong name there switches the guard off without an error.
 - `shared/scripts/step-guard.mjs` has no imports today. An error in an imported module would end the process before its own error handling, which exits with code 2.
 - `shared/scripts/isolation.mjs:83` and `guardRevision` in `shared/scripts/claude-hook.mjs:10` list the same hook files. A file that the hooks import belongs in both lists.
+- `shared/test/step-guard.test.mjs:587` fails when the source of the guard holds `import` or `require`. The test at `:498` copies the hook scripts into a scratch plugin without `plugin.json`.
 - A plugin name may start with a digit, a variable name may not. `dash` and `zsh` drop such a variable.
 - The OpenSpec chain has no plan for the router to measure, so churn never changes its route. Only the read-only `risk` command applies to both chains.
 
@@ -61,7 +63,7 @@ One module supplies the name. Hooks, guard, runner, dispatch and command texts u
 
 **Intent**: Own the plugin name and the values derived from it, so no other file spells them.
 
-**Contract**: Reads `name` from `.claude-plugin/plugin.json` of its own plugin folder and accepts only lowercase letters, digits and single hyphens. Supplies the step agent (`<name>:step`), the score agent (`<name>:score`) and the command of a skill (`/<name>:<skill>`). Throws a clear error on a missing or invalid manifest. Uses only `node:` modules and imports nothing from the plugin.
+**Contract**: Reads `name` from `.claude-plugin/plugin.json` of its own plugin folder and accepts only lowercase letters, digits and single hyphens. Supplies the step agent (`<name>:step`), the score agent (`<name>:score`) and the command of a skill (`/<name>:<skill>`). Throws a clear error on a missing or invalid manifest. Reads when asked, not when the module loads, so a scratch copy without a manifest can still load the scripts that import it. Uses only `node:` modules and imports nothing from the plugin.
 
 #### 2. Hooks and step guard
 
@@ -69,7 +71,7 @@ One module supplies the name. Hooks, guard, runner, dispatch and command texts u
 
 **Intent**: Guard and record the agents of the own plugin only.
 
-**Contract**: The fixed agent names go away. Every failure to read the name exits with code 2. `guardRevision` also covers the new module.
+**Contract**: The fixed agent names go away. Every failure to read the name exits with code 2. The guard loads the identity module with `await import("./plugin-identity.mjs")` inside its own `try`, so a broken module also exits with code 2. `guardRevision` also covers the new module.
 
 #### 3. Runner, dispatch and command texts
 
@@ -81,11 +83,11 @@ One module supplies the name. Hooks, guard, runner, dispatch and command texts u
 
 #### 4. Provenance
 
-**File**: `shared/scripts/isolation.mjs`
+**File**: `shared/scripts/isolation.mjs`, `docs/REFERENCE.md`, `skills/10x-pipeline/test/provenance.test.mjs`
 
 **Intent**: Record a change of the identity module as a change of the hooks.
 
-**Contract**: `hookFilesHash` lists `shared/scripts/plugin-identity.mjs`.
+**Contract**: `hookFilesHash` lists `shared/scripts/plugin-identity.mjs`. So do the `hookFiles` sentence in `docs/REFERENCE.md` and the drift cases of `provenance.test.mjs`. The case for a missing hook input leaves it out, because the router needs the module to start.
 
 #### 5. Tests
 
@@ -93,7 +95,7 @@ One module supplies the name. Hooks, guard, runner, dispatch and command texts u
 
 **Intent**: Let the tests pass under any plugin name, and keep new fixed names out of the code.
 
-**Contract**: The helpers export the name read from the manifest, and the tests build their expectations from it. A new test in `chain-boundary.test.mjs` fails when a script in `shared/scripts/` or `skills/*/scripts/` contains a fixed agent or command name. A new test covers a missing manifest and an invalid name: the guard and the lifecycle hook exit with code 2. The new test file gets its row in the index of its folder.
+**Contract**: The helpers export the name read from the manifest, and the tests build their expectations from it. Expectations of text that comes from Markdown or JSON stay literal, such as `step-safety-cases.mjs` for `top.md` and `SCORE_AGENT` in `agents.test.mjs`. The standalone-guard test in `step-guard.test.mjs` allows exactly the one dynamic import of the identity module and keeps every other ban, and its bans on network and process calls also cover that module. The hook-start test copies `.claude-plugin/plugin.json` into its scratch plugin. A new test in `chain-boundary.test.mjs` fails when a script in `shared/scripts/` or `skills/*/scripts/` contains a fixed agent or command name. A new test covers a missing manifest and an invalid name: the guard and the lifecycle hook exit with code 2. The new test file gets its row in the index of its folder.
 
 ### Success Criteria:
 
@@ -143,7 +145,7 @@ Each plugin gets its own variables. Tests run two copies with different names si
 - A capture folder of B in the environment of a headless run of A: B records nothing and marks no failure.
 - A complete headless step through `run-claude.mjs` with the fake CLI, which runs the hooks of both copies.
 
-`pluginCopy` in the helpers accepts a name and a list of skills for this.
+`pluginCopy` in the helpers accepts a name and a list of skills for this. `fake-claude.mjs` reports the plugin name from the manifest of `--plugin-dir`, so the headless step also proves the loaded-plugin check in `run-claude.mjs`, which the boundary test of phase 1 does not see.
 
 ### Success Criteria:
 
@@ -174,7 +176,7 @@ Every case that applies to both chains runs for both. The shared tests then pass
 
 **Intent**: Decide the place of each of the 143 cases before moving code, so that none gets lost.
 
-**Contract**: One row per case with its target: both chains, or 10x only with the reason. A case is 10x only when it needs a 10x step (`plan`, `plan-review`, `implement`, `tdd`, replan), a plan file with its paths, or `baseline-policy.json`. Starting point:
+**Contract**: One row per `test()` call, 143 in all, with its target: both chains, or 10x only with the reason. A call inside a loop names its variants, and the test names that the runner reports are compared before and after the phase. A case is 10x only when it needs a 10x step (`plan`, `plan-review`, `implement`, `tdd`, replan), a plan file with its paths, or `baseline-policy.json`. Starting point:
 
 | File | Both chains | 10x only |
 | --- | --- | --- |
@@ -200,7 +202,7 @@ Every case that applies to both chains runs for both. The shared tests then pass
 
 **Intent**: Run the shared cases for each installed chain and move the rest.
 
-**Contract**: The shared files loop over the installed chains and never ask for a fixed one. No assertion gets weaker for 10x. An existing OpenSpec case goes away only when a shared case now asserts the same, and `coverage.md` names the pair. A real defect found in the OpenSpec chain gets its own issue, unless the fix is needed for the case to pass.
+**Contract**: The seven files loop over the installed chains and never ask for a fixed one. No assertion gets weaker for 10x. An existing OpenSpec case goes away only when a shared case now asserts the same, and `coverage.md` names the pair. A real defect found in the OpenSpec chain gets its own issue, unless the fix is needed for the case to pass.
 
 #### 4. Indexes and durations
 
@@ -224,8 +226,8 @@ Every case that applies to both chains runs for both. The shared tests then pass
 
 - Full test suite passes
 - `coverage.md` lists all 143 cases, and every title from before the phase still runs or has a named replacement
-- The files in `shared/test/` pass in a copy without the 10x skill and in a copy without the OpenSpec skill, apart from `codex-rules.test.mjs`, which `two-plugins` moves
-- No file in `shared/test/` asks for a fixed chain with `chainFixture("10x")` or `chainFixture("openspec")`, proven by a test
+- The files in `shared/test/` pass in a copy without the 10x skill and in a copy without the OpenSpec skill, apart from `codex-rules.test.mjs`, which `two-plugins` moves. Such a copy holds the manifests, `agents/`, `hooks/`, `shared/` and one folder in `skills/`, tests included
+- No file in `shared/test/` asks for a fixed chain with `chainFixture("10x")` or `chainFixture("openspec")` when it loads, proven by a test. Calls inside a branch on an installed chain stay
 - `node tools/version-check.mjs` passes and no version field changed
 
 #### Manual Verification:
@@ -248,8 +250,8 @@ Every case that applies to both chains runs for both. The shared tests then pass
 
 ### Manual Testing Steps:
 
-1. Make a copy of the plugin with another name and install it from a local marketplace in a throwaway configuration folder.
-2. Start a Codex-hosted run with `--provider-mode split` in a scratch project, so that one step runs as headless Claude with the plugin from this branch.
+1. Make a copy of the plugin with another name and install it from a local marketplace in a throwaway configuration folder. The owner signs in there.
+2. With `CLAUDE_CONFIG_DIR` set to that folder, check that `claude plugin list` shows the copy as enabled. Then, in the same environment, start a Codex-hosted run with `--provider-mode split` in a scratch project, so that one step runs as headless Claude with the plugin from this branch.
 3. Check that the step completes and that the log shows no denied Bash call from the other copy.
 
 ## Performance Considerations
