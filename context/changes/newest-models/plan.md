@@ -234,10 +234,10 @@ A step that names a skill reuses the session it already starts. A step without o
 
 #### Automated
 
-- [x] 2.1 Ladder, provenance and handoff tests pass
-- [x] 2.2 Runner, lock and state tests pass on the new ladder
-- [x] 2.3 Live KPI tests pass
-- [x] 2.4 No versioned slug remains in a shipped or project ladder
+- [x] 2.1 Ladder, provenance and handoff tests pass — f9efb6c7
+- [x] 2.2 Runner, lock and state tests pass on the new ladder — f9efb6c7
+- [x] 2.3 Live KPI tests pass — f9efb6c7
+- [x] 2.4 No versioned slug remains in a shipped or project ladder — f9efb6c7
 
 #### Manual
 
