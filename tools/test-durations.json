@@ -124,6 +124,7 @@
   "tools/test/live-kpi-history.test.mjs": 8.3,
   "tools/test/live-kpi-workflow.test.mjs": 4.3,
   "tools/test/live-kpi.test.mjs": 0.1,
+  "tools/test/one-chain.test.mjs": 3.6,
   "tools/test/pr-title-workflow.test.mjs": 0.1,
   "tools/test/release-gate.test.mjs": 0.1,
   "tools/test/test-durations.test.mjs": 0.1,

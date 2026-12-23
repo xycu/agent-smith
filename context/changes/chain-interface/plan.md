@@ -348,19 +348,19 @@ The loader adds one import per command. The suite gets longer where shared tests
 
 #### Automated
 
-- [x] 3.1 The full suite passes without a changed assertion, apart from tests that import a moved function
-- [x] 3.2 The boundary test passes
-- [x] 3.3 The boundary test fails on a temporary chain import in a shared file
-- [x] 3.4 A test proves that both chain modules export the same members
+- [x] 3.1 The full suite passes without a changed assertion, apart from tests that import a moved function — 52865753
+- [x] 3.2 The boundary test passes — 52865753
+- [x] 3.3 The boundary test fails on a temporary chain import in a shared file — 52865753
+- [x] 3.4 A test proves that both chain modules export the same members — 52865753
 
 ### Phase 4: Prove One-Chain Runs and Unchanged Routing
 
 #### Automated
 
-- [ ] 4.1 The one-chain test passes for both chains
-- [ ] 4.2 The routing comparison finds no difference from the baseline, apart from the accepted ones
-- [ ] 4.3 The full suite passes on the final code
-- [ ] 4.4 Commit subjects pass the lint and hold no `feat` or `fix`
+- [x] 4.1 The one-chain test passes for both chains
+- [x] 4.2 The routing comparison finds no difference from the baseline, apart from the accepted ones
+- [x] 4.3 The full suite passes on the final code
+- [x] 4.4 Commit subjects pass the lint and hold no `feat` or `fix`
 
 #### Manual
 
