@@ -364,6 +364,6 @@ The loader adds one import per command. The suite gets longer where shared tests
 
 #### Manual
 
-- [ ] 4.5 CI is green on the pull request, including all six test shards
-- [ ] 4.6 One real run of each chain finishes with the expected models and efforts
+- [x] 4.5 CI is green on the pull request, including all six test shards — efb93778
+- [x] 4.6 One real run of each chain finishes with the expected models and efforts — efb93778
 - [ ] 4.7 The first scheduled Live KPI run after the merge is green
