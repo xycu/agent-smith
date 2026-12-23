@@ -1,0 +1,3 @@
+- 4.5 — CI runs on the pull request, and no remote-tracking branch for the run branch exists yet (`git branch -r --list '*chain-interface*'` is empty at 957ad35c); this step may not push or call gh, and local tests do not prove CI.
+- 4.6 — a live pipeline run of each chain is needed; this unattended leaf step does not start real orchestrator sessions, and the one-chain test and parity comparison do not show a real run.
+- 4.7 — the scheduled Live KPI run happens on main only after the merge, which has not happened.
