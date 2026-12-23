@@ -71,7 +71,7 @@ The verdict and the counts describe the code before the fixes of this review.
   - Tradeoff: Several cases are about the conflict between the two chains and have no form with one chain.
   - Confidence: LOW — not every case was checked for this.
   - Blind spot: Coverage could shrink without a failing test.
-- **Decision**: PENDING. The plan gives no place for a test that needs both skills, so a move now would be a guess. The owner has to decide where these tests live and whether that work belongs to this change or to stage 2.
+- **Decision**: APPLIED in 2395cd84. The owner chose this change over stage 2. Cases that need both skills moved to `tools/test/both-skills.test.mjs`. Cases that only copied the plugin or scanned every skill now use the installed skills and stay in place. In copies with one skill, the 10x tests pass (1248 passed, 2 skipped) and the OpenSpec tests pass. The seven shared files that ask for the 10x fixture stay open for stage 2, as planned.
 
 ### F4 — Three documents describe the layout before the split
 
