@@ -10,6 +10,10 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 
 | File | Scope |
 | --- | --- |
+| `churn.test.mjs` | Plan path matching, diff hits, rigor changes and the plan review decision |
+| `compare.test.mjs` | Baseline policy shape, routing, plan review, scoring and real usage totals |
+| `isolation.test.mjs` | Missing `change.md` prevents the start commit |
+| `rollback.test.mjs` | Implement retries, review freshness, TDD, replan and recovery after a committed repair |
 | `route.test.mjs` | `init`, `next`, `status` and the main routing paths |
 | `init-permissions.test.mjs` | Codex configuration diagnostics and Claude worktree Git advice on init, provider and resume scoping, and stderr/stdout separation |
 | `init-usage.test.mjs` | Both-chain transcript and telemetry readiness, replay after policy edits and pre-mode entries, private launcher source probes, bounded model-free Codex version checks, split and legacy provider selection, neutral replay scoping, and the `claudeCapture.require` halting gate (off, unavailable, ready, opt-out and the never-halt cases) |
@@ -22,7 +26,7 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | `change-status.test.mjs` | Change status in done results and skill instructions |
 | `crlf-plan.test.mjs` | Reading plans with CRLF line endings |
 | `file-guard.test.mjs` | Plan file tokens and symlink protection for score and manual evidence files |
-| `fixture.mjs` | Test project, init, first step, first skill and change paths for this chain |
+| `fixture.mjs` | Project setup, first-step artifacts, step names and change paths for 10x |
 | `forwarders.test.mjs` | The three documented commands forward arguments and preserve stdout, stderr and exit status. |
 
 ## Pre-plan steps and loops
@@ -129,7 +133,7 @@ Add the quoted repository-relative path as a key in `tools/test-durations.json` 
 | `chain-boundary.test.mjs` | Checks runtime import boundaries, chain folder references, loader errors, matching skill exports, and that the tests of one skill do not use the other |
 | `plugin-separation.test.mjs` | Runs both renamed plugins’ hooks side by side for native and headless steps, including passive capture and a fake CLI |
 | `child-suites-env.test.mjs` | Shared, tool and skill suites run under hostile Git variables and leave the victim repository byte-identical |
-| `one-chain.test.mjs` | Each skill installed alone, including worktree setup, dispatch, status, missing-chain refusal and name collisions |
+| `one-chain.test.mjs` | Each skill installed alone, including worktree setup, dispatch, status, missing-chain refusal, name collisions and loading the shared tests |
 | `agents-md-size.test.mjs` | `AGENTS.md` stays at or under 12288 bytes; new detail goes into the index files |
 | `ci-runner.test.mjs` | `runs-on` lines of `ci.yml` and `pr-title.yml` (self-hosted with the fork fallback; ADR-020), the uid guard as the first step of the `test` job and of `pr-title.yml`, that each job of `ci.yml` and the job of `pr-title.yml` has `timeout-minutes: 15`, that the suite step sets `TMPDIR` to `${{ runner.temp }}`, six duration-balanced test shards with two concurrent files each and fail-fast disabled, and that `release.yml` stays hosted |
 | `test-durations.test.mjs` | Checks every discovered file has a positive, finite weight and reports the exact keys to add, remove or remeasure |

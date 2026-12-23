@@ -2,9 +2,10 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { chainFixture } from "../../shared/test/chains.mjs";
 import {
-  cleanupAll, copyShared, git, gitEnv, gitInit, readMetaFile, run, scratch, writeResult,
+  cleanEnv, cleanupAll, copyShared, git, gitEnv, gitInit, readMetaFile, run, scratch, writeResult,
 } from "../../shared/test/helpers.mjs";
 
 after(cleanupAll);
@@ -32,6 +33,23 @@ for (const [chain, absent] of [["10x", "openspec"], ["openspec", "10x"]]) {
   const fixture = chainFixture(chain);
   const init = ["init", "demo", "--goal", "fix typo", "--chain", chain];
   const missing = ["init", "demo", "--goal", "fix typo", "--chain", absent];
+
+  test(chain + " alone loads shared tests without requesting a missing fixture", () => {
+    const root = path.resolve(install(fixture.skill), "../..");
+    for (const dir of ["shared/test", `skills/${fixture.skill}/test`]) {
+      fs.cpSync(path.join(source, dir), path.join(root, dir), { recursive: true });
+    }
+    // Register the suites with just this chain installed. The impossible pattern keeps test bodies
+    // out of this check, so calls gated on the installed chain are fine. fake-claude is a CLI.
+    const cwd = path.join(root, "shared/test");
+    const modules = fs.readdirSync(cwd).filter(file => file.endsWith(".mjs") && file !== "fake-claude.mjs");
+    const env = cleanEnv();
+    delete env.NODE_TEST_CONTEXT;
+    const result = spawnSync(process.execPath, ["--test", "--test-isolation=none", "--test-name-pattern=(?!)", ...modules], {
+      cwd, env, encoding: "utf8", timeout: 30000,
+    });
+    assert.equal(result.status, 0, result.error?.message ?? result.stdout + result.stderr);
+  });
 
   test(chain + " alone runs init, next and status and respects the missing chain's ownership", () => {
     const script = path.join(install(fixture.skill), "route.mjs");

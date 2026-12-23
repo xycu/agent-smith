@@ -74,7 +74,7 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
   guardArchived(p, id);
   const missing = mod.changeProblem(p, id, "next");
   if (missing) halt(missing);
-  const meta = mutationMeta(p) ?? { id, goal: "" };
+  const meta = mutationMeta(p) ?? { id, goal: "", ...(chain === DEFAULT_CHAIN ? {} : { chain }) };
   const adapter = hostOf(meta) === "claude" ? await import("./claude-usage.mjs").catch(() => null) : null;
   if (isolationOn(policy) && meta.isolated !== true) {
     halt("isolation.require is on and meta.json does not record an isolated run. Run init first, in the run worktree. Nothing was written.");

@@ -290,10 +290,10 @@ Each hook reads one small JSON file more. The hook limits of three and five seco
 
 #### Automated
 
-- [x] 2.1 Full test suite passes
-- [x] 2.2 The separation test passes for both directions
-- [x] 2.3 The separation test fails when both copies use the same variable prefix
-- [x] 2.4 The variables of agent-smith keep their names, proven by a test
+- [x] 2.1 Full test suite passes — a68fa9e5
+- [x] 2.2 The separation test passes for both directions — a68fa9e5
+- [x] 2.3 The separation test fails when both copies use the same variable prefix — a68fa9e5
+- [x] 2.4 The variables of agent-smith keep their names, proven by a test — a68fa9e5
 
 #### Manual
 
@@ -303,11 +303,11 @@ Each hook reads one small JSON file more. The hook limits of three and five seco
 
 #### Automated
 
-- [ ] 3.1 Full test suite passes
-- [ ] 3.2 coverage.md lists all 143 cases, and every earlier title still runs or has a named replacement
-- [ ] 3.3 The shared tests pass in a copy without the 10x skill and in a copy without the OpenSpec skill, apart from codex-rules
-- [ ] 3.4 No file in shared/test/ asks for a fixed chain, proven by a test
-- [ ] 3.5 The version check passes and no version field changed
+- [x] 3.1 Full test suite passes
+- [x] 3.2 coverage.md lists all 143 cases, and every earlier title still runs or has a named replacement
+- [x] 3.3 The shared tests pass in a copy without the 10x skill and in a copy without the OpenSpec skill, apart from codex-rules
+- [x] 3.4 No file in shared/test/ asks for a fixed chain, proven by a test
+- [x] 3.5 The version check passes and no version field changed
 
 #### Manual
 

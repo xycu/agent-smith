@@ -70,3 +70,11 @@ export function freshReview(project, name, opts) {
   writeReview(project, name, opts);
   stampAhead(`${project.changeDir}/reviews/${name}.md`);
 }
+
+export const firstFile = "plan.md";
+export const changeFile = "change.md";
+export const secondStep = "plan-review";
+export const codeStep = "implement";
+export function writeFirstStep(project, rows = 1) {
+  freshPlan(project, planText({ rowsPerPhase: rows }));
+}

@@ -27,3 +27,11 @@ The file move preserves command behavior and stored run formats. A run in progre
 The router loads `shared/policy.json`, then each installed skill’s policy in 10x and OpenSpec order, then the project override. The OpenAI ladder lives in `shared/codex-policy.json`. Both `@prompts/` and `@10x-pipeline/prompts/` check the 10x prompt directory first and fall back to `shared/prompts/` for `worktree.md` and `advisor.md`.
 
 This updates ADR-023 D1, D2, D6 and D7. The router reads `shared/rules/top.md` by fixed path for every step and hashes the shared rule tree and those of installed skills. Chain and step rules stay in their respective skills. Existing runs can record provenance drift. No change to stored run data or project overrides is required.
+
+## Amendment 2 — Plugin identity and Claude hook variables
+
+The runtime reads `name` from the installed `.claude-plugin/plugin.json` to qualify agent names and pipeline commands. This lets two installations share the same source while their hooks recognize separate sessions. A missing or invalid manifest makes the step guard and lifecycle hook fail closed.
+
+A valid name consists of lowercase ASCII letters and digits in groups separated by single hyphens. To form the environment prefix, uppercase the name, replace each hyphen with an underscore and prepend an underscore if the first character is a digit. This keeps the result valid as a shell variable. Append `_CLAUDE_SESSION`, `_CLAUDE_AGENT`, `_CLAUDE_COMMIT` or `_CLAUDE_CAPTURE`. For example, `10x-orchestrate` gives `_10X_ORCHESTRATE_CLAUDE_SESSION`. The current `agent-smith` variables keep their names.
+
+Finish headless Claude runs before upgrading. The changed hook files cause provenance drift, and the runner refuses a step when the installed hooks differ from those recorded at `init`. In every open Claude Code session using a local plugin directory, run `/reload-plugins` after the upgrade or start a new session. Stored run data and project overrides need no migration.

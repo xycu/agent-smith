@@ -6,24 +6,24 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | --- | --- |
 | `ahead.mjs` | Stamps test artifacts ahead of the step start on coarse filesystem clocks |
 | `at-or-above.test.mjs` | `atOrAbove` rigor comparison; an unknown level fails closed |
-| `churn.test.mjs` | **Stage 2 open work, requires 10x.** `risk` command: churn hot paths, plan hits and diff hits |
+| `churn.test.mjs` | `risk` windows, thresholds, exclusions, unavailable sources and read-only behavior |
 | `claude-capture.test.mjs` | fake Claude launcher and passive hook: consent, fresh session and process binding, private loopback destination, minimized bounded logs, settings conflicts, preserved guards and exit/signal cleanup |
-| `coauthor.test.mjs` | **Stage 2 open work, requires 10x.** the `coAuthor` trailer (ADR-021): start commit, step commit, rollback snapshot, pre-archive and late-usage commits carry it; `coAuthor: null` gives none; a malformed value halts; parity of `coAuthorProblem`/`coAuthorTrailer` in `state.mjs` with `coAuthorLine` in `open-pr.mjs` |
+| `coauthor.test.mjs` | the `coAuthor` trailer (ADR-021): start commit, step commit, rollback snapshot, pre-archive and late-usage commits carry it; `coAuthor: null` gives none; a malformed value halts; parity of `coAuthorProblem`/`coAuthorTrailer` in `state.mjs` with `coAuthorLine` in `open-pr.mjs` |
 | `codex-helpers.mjs` | external-command fixture shared by Codex runner and process-contention tests, with a configurable model catalog, fragmented JSONL, recorded argv/stdin/cwd, recorded token-like environment of each fake process, a controllable child lifetime and a model-free descendant with readiness, termination, release and collection barriers |
 | `codex-rules.test.mjs` | `.codex/rules/project.rules` refuses `git push` and every `gh` form by a table checked with an in-test prefix evaluator and, when Codex is installed, with `codex execpolicy check`; no `gh` or `git push` allow remains |
 | `codex-usage.test.mjs` | hand-authored accounting fixtures for strict releases 0.169.0 or later across root and child metadata and rollout headers, evidence version bounds, schema and reconciliation failures, copied-child boundaries, cache subsets, duplicates and safe bounded sources |
-| `compare.test.mjs` | **Stage 2 open work, requires 10x.** `compare`: totals, coverage, tokens by model and tier, verdict, `--unpinned`, failure classification in JSON and Markdown |
+| `compare.test.mjs` | `compare`: totals, coverage, tokens by model and tier, verdict, `--unpinned`, failure classification in JSON and Markdown |
 | `file-guard.test.mjs` | Guarded regular-file reads and symlink rejection |
 | `helpers-timeout.test.mjs` | the `run` and `git` helpers of `helpers.mjs` report timeouts and signals with the command that failed. Successful subprocess status and parsed JSON are covered by `route.test.mjs` and the explicit-script cases in `helpers-env.test.mjs` |
-| `helpers.mjs` | Scratch directories, process and Git helpers, override and run file fixtures, cleanup |
-| `isolation.test.mjs` | **Stage 2 open work, requires 10x.** the isolation gate of `init` and `next`. Builds real linked worktrees with hermetic git; turn on with `isolation: { require: true }` |
-| `override-json.test.mjs` | **Stage 2 open work, requires 10x.** a project override that does not parse, or is not an object, halts every command with the file name; a missing file is no override |
+| `helpers.mjs` | Scratch projects, chain-specific CLI calls, repositories, linked worktrees, override and run file fixtures, cleanup |
+| `isolation.test.mjs` | the isolation gate of `init` and `next`. Builds real linked worktrees with hermetic git; turn on with `isolation: { require: true }` |
+| `override-json.test.mjs` | a project override that does not parse, or is not an object, halts every command with the file name; a missing file is no override |
 | `policy-layers.test.mjs` | Each installed chain with only shared defaults, including missing and unreadable policy files |
 | `pr-common.test.mjs` | `pr-common.mjs`, the helpers shared by both PR scripts |
-| `rollback.test.mjs` | **Stage 2 open work, requires 10x.** failed-step rollback, preserved interrupted index-snapshot ancestry, undo on halt, and committed re-plan repair through rollback (ADR-010) |
+| `rollback.test.mjs` | failed-step rollback, interrupted index snapshots, undo on halt and timestamp recovery (ADR-010) |
 | `plugin-identity.test.mjs` | manifest names, derived agents and commands, and fail-closed hooks on a missing or invalid manifest |
 | `step-guard.test.mjs` | scoped plugin Bash hook, registration, start of every shipped hook the way Claude Code and Codex invoke it, the Codex manifest without hooks, fail-closed input, direct-command denial, command shapes, wrappers, ANSI-C quoting, Git option abbreviations, safe commands, recording clients, side-effect boundaries and paths with spaces |
-| `stepcommit.test.mjs` | **Stage 2 open work, requires 10x.** the start and step commits (ADR-010) |
+| `stepcommit.test.mjs` | the start and step commits (ADR-010) |
 | `usage-evidence.test.mjs` | Additive bounded evidence normalization, safe counters and zero, privacy, exact host identities and guarded local input reads |
 | `accounting-readers-cases.mjs` | Common fixtures for accounting-readers.test.mjs across test folders |
 | `accounting-readers.test.mjs` | normalized coverage and safe aggregates, zero/missing/subtotals, scope verdicts, routing-rate estimates, late refresh/archive exclusion, byte-identical ledgers and both-chain real Codex/Claude producer-to-intake-to-reader fixtures; no live qualification |
