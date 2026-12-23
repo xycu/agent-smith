@@ -241,5 +241,5 @@ A step that names a skill reuses the session it already starts. A step without o
 
 #### Manual
 
-- [ ] 2.5 A live Codex step on an `astra` rung completes, and its report row names `gpt-6.3-astra` or a newer Astra
-- [ ] 2.6 A live Codex step at effort `max` completes on the resolved Astra model
+- [x] 2.5 A live Codex step on an `astra` rung completes, and its report row names `gpt-6.3-astra` or a newer Astra — evidence: evidence/script-live-codex-astra-max.txt
+- [x] 2.6 A live Codex step at effort `max` completes on the resolved Astra model — evidence: evidence/script-live-codex-astra-max.txt
