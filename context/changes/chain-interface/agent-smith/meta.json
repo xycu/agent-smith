@@ -51,5 +51,19 @@
   "rigor": {
     "level": "thorough",
     "by": "hot paths skills/10x-pipeline/policy.json, skills/10x-pipeline/scripts/claude-capture-data.mjs, skills/10x-pipeline/scripts/claude-usage.mjs +43"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "impl review NEEDS ATTENTION",
+    "manualPending": [
+      "4.5 CI is green on the pull request, including all six test shards",
+      "4.6 One real run of each chain finishes with the expected models and efforts",
+      "4.7 The first scheduled Live KPI run after the merge is green"
+    ],
+    "manualNotProved": [
+      "4.5 CI is green on the pull request, including all six test shards — not proved: CI runs on the pull request, and the run branch is not on origin ('git ls-remote --heads origin agent-smith/chain-interface' returned no ref, exit 0, at 8a916662), so there is no pull request head for",
+      "4.6 One real run of each chain finishes with the expected models and efforts — not proved: a finished live run of each chain on the new code is needed; this unattended leaf step does not start orchestrator sessions, and the one-chain test and parity comparison do not show a real run.",
+      "4.7 The first scheduled Live KPI run after the merge is green — not proved: the scheduled Live KPI run happens on main only after the merge, which has not happened."
+    ]
   }
 }
