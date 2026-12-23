@@ -18,6 +18,7 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | `helpers.mjs` | Scratch directories, process and Git helpers, override and run file fixtures, cleanup |
 | `isolation.test.mjs` | **Stage 2 open work, requires 10x.** the isolation gate of `init` and `next`. Builds real linked worktrees with hermetic git; turn on with `isolation: { require: true }` |
 | `override-json.test.mjs` | **Stage 2 open work, requires 10x.** a project override that does not parse, or is not an object, halts every command with the file name; a missing file is no override |
+| `policy-layers.test.mjs` | Each installed chain with only shared defaults, including missing and unreadable policy files |
 | `pr-common.test.mjs` | `pr-common.mjs`, the helpers shared by both PR scripts |
 | `rollback.test.mjs` | **Stage 2 open work, requires 10x.** failed-step rollback, preserved interrupted index-snapshot ancestry, undo on halt, and committed re-plan repair through rollback (ADR-010) |
 | `step-guard.test.mjs` | scoped plugin Bash hook, registration, start of every shipped hook the way Claude Code and Codex invoke it, the Codex manifest without hooks, fail-closed input, direct-command denial, command shapes, wrappers, ANSI-C quoting, Git option abbreviations, safe commands, recording clients, side-effect boundaries and paths with spaces |

@@ -11,7 +11,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  cleanEnv, cleanupAll, writeLog, writeMetaFile, readMetaFile, entry, init, run, gitAvailable, gitEnv,
+  cleanEnv, cleanupAll, copyShared, writeLog, writeMetaFile, readMetaFile, entry, init, run, gitAvailable, gitEnv,
   gitInit, commitFiles, ruleTail as expectedTail,
 } from "../../../shared/test/helpers.mjs";
 import { ruleTail, checkPrompts } from "../../../shared/scripts/flow.mjs";
@@ -25,7 +25,7 @@ const OS_DIR = path.resolve(SKILL_DIR, "../openspec-pipeline");
 const REPO = path.resolve(SKILL_DIR, "../..");
 const POLICY = pluginPolicy();
 const SUFFIX = POLICY.prompts.suffix;
-const TOP = fs.readFileSync(path.join(SKILL_DIR, "rules/top.md"), "utf8").trim();
+const TOP = fs.readFileSync(path.resolve(import.meta.dirname, "../../../shared/rules/top.md"), "utf8").trim();
 const TOP_LINES = TOP.split("\n");
 const RESULT_LINE = TOP_LINES.at(-1);
 const RESEARCH = fs.readFileSync(path.join(SKILL_DIR, "rules/steps/research.md"), "utf8").trim();
@@ -57,12 +57,12 @@ function inOrder(text, parts, label) {
   }
 }
 
-// A scratch rule tree in the plugin layout: <root>/skills/10x-pipeline and <root>/skills/openspec-pipeline.
+// A scratch rule tree in the plugin layout with shared and skill directories.
 function ruleTree(files) {
   const root = tmp("as-rules-");
-  const dirs = { "10x": path.join(root, "skills/10x-pipeline"), openspec: path.join(root, "skills/openspec-pipeline") };
+  const dirs = { shared: path.join(root, "shared"), "10x": path.join(root, "skills/10x-pipeline"), openspec: path.join(root, "skills/openspec-pipeline") };
   for (const [rel, text] of Object.entries(files)) {
-    const file = path.join(root, "skills", rel);
+    const file = path.join(root, rel);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     if (text === null) fs.mkdirSync(file);
     else fs.writeFileSync(file, text);
@@ -80,7 +80,8 @@ function pluginCopy() {
     fs.cpSync(dir, path.join(root, "skills", name), { recursive: true, filter: (src) => src !== tests });
   }
   fs.cpSync(path.join(REPO, ".claude-plugin"), path.join(root, ".claude-plugin"), { recursive: true });
-  for (const dir of ["agents", "hooks", "shared/scripts"]) fs.cpSync(path.join(REPO, dir), path.join(root, dir), { recursive: true });
+  copyShared(root);
+  for (const dir of ["agents", "hooks"]) fs.cpSync(path.join(REPO, dir), path.join(root, dir), { recursive: true });
   return { root, route: path.join(root, "shared/scripts/route.mjs") };
 }
 
@@ -117,12 +118,12 @@ test("(b) a prompts.suffix override replaces the defaults and keeps every line o
 
 test("(c) ruleTail reads the step file and the chain file of both chains and skips a missing file or a bad step name", () => {
   const dirs = ruleTree({
-    "10x-pipeline/rules/top.md": "TOP\n",
-    "10x-pipeline/rules/chain.md": "C10 {id}\n",
-    "10x-pipeline/rules/steps/plan.md": "S10 {id} {goal}\n",
-    "10x-pipeline/rules/x.md": "BAD\n",
-    "openspec-pipeline/rules/chain.md": "COS {id}\n",
-    "openspec-pipeline/rules/steps/os-apply.md": "SOS {id}\n",
+    "shared/rules/top.md": "TOP\n",
+    "skills/10x-pipeline/rules/chain.md": "C10 {id}\n",
+    "skills/10x-pipeline/rules/steps/plan.md": "S10 {id} {goal}\n",
+    "skills/10x-pipeline/rules/x.md": "BAD\n",
+    "skills/openspec-pipeline/rules/chain.md": "COS {id}\n",
+    "skills/openspec-pipeline/rules/steps/os-apply.md": "SOS {id}\n",
   });
   const policy = { prompts: { suffix: "SUF", "chain-openspec": "DOS {id}" } };
   const vars = { id: "d", goal: "g" };
@@ -130,22 +131,22 @@ test("(c) ruleTail reads the step file and the chain file of both chains and ski
   assert.equal(ruleTail(policy, { chain: "openspec", step: "os-apply", vars, dirs }), "DOS d\n\nSUF\n\nSOS d\n\nCOS d\n\nTOP");
   assert.equal(ruleTail(policy, { chain: "10x", step: "implement", vars, dirs }), "SUF\n\nC10 d\n\nTOP", "a missing step file reads as none");
   assert.equal(ruleTail(policy, { chain: "10x", step: "../x", vars, dirs }), "SUF\n\nC10 d\n\nTOP", "a step name outside the pattern is not read");
-  assert.equal(ruleTail(policy, { chain: "openspec", step: "os-propose", vars, dirs: ruleTree({ "10x-pipeline/rules/top.md": "TOP" }) }),
+  assert.equal(ruleTail(policy, { chain: "openspec", step: "os-propose", vars, dirs: ruleTree({ "shared/rules/top.md": "TOP" }) }),
     "DOS d\n\nSUF\n\nTOP", "no chain file and no step file");
 });
 
 // ---- (d) a missing or unreadable rule file halts --------------------------------
 
 test("(d) a missing top.md throws, and checkPrompts turns it into the halt text", () => {
-  const dirs = ruleTree({ "10x-pipeline/rules/chain.md": "C10\n" });
+  const dirs = ruleTree({ "skills/10x-pipeline/rules/chain.md": "C10\n" });
   const policy = { prompts: { suffix: "SUF" }, steps: { plan: {} } };
-  assert.throws(() => ruleTail(policy, { step: "plan", dirs }), { message: "skills/10x-pipeline/rules/top.md cannot be read" });
+  assert.throws(() => ruleTail(policy, { step: "plan", dirs }), { message: "shared/rules/top.md cannot be read" });
   assert.throws(() => checkPrompts(policy, dirs),
-    { message: "skills/10x-pipeline/rules/top.md cannot be read. The result file and the log are untouched: restore the plugin file and run next again." });
+    { message: "shared/rules/top.md cannot be read. The result file and the log are untouched: restore the plugin file and run next again." });
 });
 
 test("(d) an unreadable chain.md (a folder in its place) throws in ruleTail and in checkPrompts", () => {
-  const dirs = ruleTree({ "10x-pipeline/rules/top.md": "TOP\n", "openspec-pipeline/rules/chain.md": null });
+  const dirs = ruleTree({ "shared/rules/top.md": "TOP\n", "skills/openspec-pipeline/rules/chain.md": null });
   const policy = { prompts: { suffix: "SUF" }, steps: { "os-apply": {} } };
   assert.throws(() => ruleTail(policy, { chain: "openspec", step: "os-apply", dirs }), { message: "skills/openspec-pipeline/rules/chain.md cannot be read" });
   assert.throws(() => checkPrompts(policy, dirs), /^Error: skills\/openspec-pipeline\/rules\/chain\.md cannot be read\. /);
@@ -154,11 +155,11 @@ test("(d) an unreadable chain.md (a folder in its place) throws in ruleTail and 
 
 test("(d) init in a plugin copy without rules/top.md halts and writes nothing", () => {
   const copy = pluginCopy();
-  fs.unlinkSync(path.join(copy.root, "skills/10x-pipeline/rules/top.md"));
+  fs.unlinkSync(path.join(copy.root, "shared/rules/top.md"));
   const project = makeProject();
   const res = runCopy(copy, project, ["init", project.id, "--goal", "fix typo"]);
   assert.equal(res.json?.action, "halt", res.stdout);
-  assert.match(res.json.reason, /skills\/10x-pipeline\/rules\/top\.md cannot be read\. Restore the plugin file\. Nothing was written\./);
+  assert.match(res.json.reason, /shared\/rules\/top\.md cannot be read\. Restore the plugin file\. Nothing was written\./);
   assert.equal(fs.existsSync(path.join(project.agentDir, "meta.json")), false);
   assert.equal(fs.existsSync(path.join(project.agentDir, "run.jsonl")), false);
 });
@@ -186,7 +187,7 @@ test("(f) top.md uses no placeholder, chain files and archive step files only {i
   // top.md is not rendered; the archive site renders the chain file and the archive step files with {id} only, so any
   // other placeholder would render empty there; a run step renders its step file with the template's names.
   const files = [];
-  for (const dir of [SKILL_DIR, OS_DIR]) {
+  for (const dir of [path.join(REPO, "shared"), SKILL_DIR, OS_DIR]) {
     for (const rel of fs.readdirSync(path.join(dir, "rules"), { recursive: true })) {
       if (rel.endsWith(".md") && path.basename(rel) !== "README.md") files.push(path.join(dir, "rules", rel));
     }
@@ -225,6 +226,8 @@ test("(g) the ruleFiles provenance section is a hash and changes when a rule fil
   assert.deepEqual({ ...after, ruleFiles: null }, { ...before, ruleFiles: null }, "only ruleFiles moves");
   fs.writeFileSync(path.join(copy.root, "skills/10x-pipeline/rules/README.md"), "Index only.\n");
   assert.equal(record().ruleFiles, after.ruleFiles, "README.md is not a rule file");
+  fs.appendFileSync(path.join(copy.root, "shared/rules/top.md"), "Changed.\n");
+  assert.notEqual(record().ruleFiles, after.ruleFiles);
 });
 
 // ---- (h) the precedence rules of top.md -----------------------------------------

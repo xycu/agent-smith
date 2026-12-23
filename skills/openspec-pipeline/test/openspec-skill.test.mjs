@@ -100,7 +100,7 @@ test("the router is the shared 10x-pipeline route.mjs, and it exists next to the
 test("the old base-directory placeholder is gone and Tuning names policy.json through ${CLAUDE_SKILL_DIR}", () => {
   assert.equal(skill.includes("<this skill's base directory>"), false);
   const tuning = lines.find((l) => l.includes("policy.json` holds the defaults"));
-  assert.ok(tuning && tuning.startsWith("- `${CLAUDE_SKILL_DIR}/../10x-pipeline/policy.json`"), tuning);
+  assert.ok(tuning && tuning.startsWith("- `${CLAUDE_SKILL_DIR}/../../shared/policy.json`"), tuning);
   assert.ok(tuning.includes("live in `${CLAUDE_SKILL_DIR}/policy.json`"), tuning);
 });
 

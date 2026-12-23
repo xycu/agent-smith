@@ -1,10 +1,10 @@
 // Loop rules of the pre-plan-steps change. Black-box through the CLI.
 // The characterization of today's behaviour lives in loops-existing.test.mjs and is never edited.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   cleanupAll, init, next, run, seedRun, entry, writeResult, readLogEntries, readMetaFile,
 } from "../../../shared/test/helpers.mjs";
@@ -51,8 +51,7 @@ test("verdict on the entry: plan-revise and fix keep the review verdict, plan ke
 
 // ---- Phase 4: the backward loops ----------------------------------------------------
 
-const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+const policy = pluginPolicy();
 
 const RESEARCH = "---\nstatus: complete\n---\n# Research\n";
 const BRIEF = "---\ntype: refactor-plan\n---\n# Brief\n";

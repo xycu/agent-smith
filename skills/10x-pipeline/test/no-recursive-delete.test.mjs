@@ -504,9 +504,9 @@ test("guard: no scanned file uses a recursive or forced directory delete", () =>
 
 test("guard: the rule stays where agents read it", () => {
   // The rule lives in the always-true rules/top.md (ADR-023), which no policy key or project override changes.
-  const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+  const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "../../shared/policy.json"), "utf8"));
   assert.ok(!policy.prompts.suffix.includes("`rm -rf`"), "the overridable suffix no longer carries the ban");
-  const top = fs.readFileSync(path.join(SKILL_DIR, "rules/top.md"), "utf8").split("\n");
+  const top = fs.readFileSync(path.resolve(import.meta.dirname, "../../../shared/rules/top.md"), "utf8").split("\n");
   assert.ok(top.some((l) => l.includes("**GIVEN**") && l.includes("**MUST NOT**") && l.includes("`rm -rf`") && l.includes("recursive: true")), "top.md ban");
   assert.ok(top.some((l) => l.includes("**GIVEN**") && l.includes("**MUST**") && l.includes("one by one") && l.includes("`rmdir`") && l.includes("deepest first")), "top.md procedure");
   for (const name of ["fs.rm", "fs.rmSync", "fs.rmdir", "fs.rmdirSync"]) {

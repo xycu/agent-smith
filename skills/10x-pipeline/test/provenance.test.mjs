@@ -2,6 +2,7 @@
 // Black-box through the CLI in scratch projects. Test names start with the plan row number.
 // A test that changes a plugin file (a prompt, plugin.json, agents/) edits a scratch copy of the plugin tree and
 // spawns that copy's route.mjs. The repository files are never edited.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,7 +12,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import {
-  cleanEnv, cleanupAll, run, init, next, writeResult, readMetaFile, writeMetaFile, writeLog, writeOverride,
+  cleanEnv, cleanupAll, copyShared, run, init, next, writeResult, readMetaFile, writeMetaFile, writeLog, writeOverride,
   entry,
 } from "../../../shared/test/helpers.mjs";
 import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
@@ -19,7 +20,7 @@ import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(SKILL_DIR, "../..");
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
-const DEFAULT = readJson(path.join(SKILL_DIR, "policy.json"));
+const DEFAULT = pluginPolicy();
 const BASELINE = readJson(path.join(SKILL_DIR, "baseline-policy.json"));
 const PLUGIN = readJson(path.join(REPO, ".claude-plugin/plugin.json"));
 const HEX16 = /^[0-9a-f]{16}$/;
@@ -69,7 +70,7 @@ function pluginCopy() {
   fs.cpSync(osSkill, path.join(root, "skills/openspec-pipeline"), { recursive: true, filter: (src) => src !== osTests });
   fs.cpSync(path.join(REPO, ".claude-plugin"), path.join(root, ".claude-plugin"), { recursive: true });
   if (fs.existsSync(path.join(REPO, "agents"))) fs.cpSync(path.join(REPO, "agents"), path.join(root, "agents"), { recursive: true });
-  fs.cpSync(path.join(REPO, "shared/scripts"), path.join(root, "shared/scripts"), { recursive: true });
+  copyShared(root);
   fs.cpSync(path.join(REPO, "hooks"), path.join(root, "hooks"), { recursive: true });
   return { root, skill, route: path.join(root, "shared/scripts/route.mjs") };
 }
@@ -132,7 +133,7 @@ test("changing a shipped fallback rung is visible as split-run ladder drift", ()
   const project = makeProject();
   const first = runCopy(copy, project, ["init", project.id, "--goal", "fix typo", "--provider-mode", "split"]);
   assert.equal(first.json.action, "run", first.stdout);
-  const file = path.join(copy.skill, "codex-policy.json");
+  const file = path.join(copy.root, "shared/codex-policy.json");
   const preset = readJson(file);
   preset.ladder[2].model = "changed-model";
   fs.writeFileSync(file, JSON.stringify(preset));

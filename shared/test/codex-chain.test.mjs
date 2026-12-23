@@ -11,7 +11,7 @@ import { PRESET, codexFixture, execute, calls, setMode, runnerLeftovers } from "
 import { chains, chainFixture } from "./chains.mjs";
 
 after(cleanupAll);
-const DEFAULT = JSON.parse(fs.readFileSync(new URL("../../skills/10x-pipeline/policy.json", import.meta.url), "utf8"));
+const DEFAULT = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
 const PASS = "Verdict: PASS\nCritical: 0\nWarnings: 0\n\n## Critical\n\n## Warnings\n";
 const DONE = 'RESULT: {"status":"done","note":"matrix fixture"}';
 const changePrefix = (chain, id = "demo") => `${chain === "openspec" ? "openspec" : "context"}/changes/${id}`;

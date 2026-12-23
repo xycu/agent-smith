@@ -21,7 +21,7 @@ const ON = { prompts: { byFile: true } };
 const FAULT = { status: "orchestrator-error", note: "dispatch unavailable" };
 const taskPath = p => path.join(p.agentDir, "prompt.md");
 const pending = p => readLogEntries(p).filter(e => !e.skipped).at(-1);
-const preset = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url)));
+const preset = JSON.parse(fs.readFileSync(new URL("../../../shared/codex-policy.json", import.meta.url)));
 const bytes = value => Buffer.byteLength(value);
 const measure = (p, action, label) => ({
   label, chain: action.chain, provider: action.provider, step: action.step,

@@ -1,4 +1,5 @@
 // Archive re-entry guard and verify-archive through the CLI. Archive folders are made by hand; no git needed.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -338,7 +339,7 @@ test("verify-archive answers when PATH holds no git", () => {
 
 // ---- --archive flag, persistence and init checks (Phase 2) -------------------
 
-const POLICY = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
+const POLICY = pluginPolicy();
 
 // init with the hermetic environment, so no global ignore file or parent repository leaks in.
 function initArchive(project, ...extra) {
@@ -631,7 +632,7 @@ test("a string archive or suffix override that starts with @prompts/ or @<skill>
   const file = (name, dir = "..") => fs.readFileSync(new URL(`${dir}/prompts/${name}`, import.meta.url), "utf8").trim();
   // The archive text goes through render() and the suffix does not, so compare the first line and the raw suffix.
   assert.ok(res.json.prompt.startsWith(file("os-archive.md", "../../openspec-pipeline").split("\n")[0].replaceAll("{id}", "demo")), res.json.prompt);
-  assert.ok(res.json.prompt.endsWith("\n\n" + ruleTail(file("advisor.md"))));
+  assert.ok(res.json.prompt.endsWith("\n\n" + ruleTail(file("advisor.md", "../../../shared"))));
 });
 
 test("a string archive or suffix reference that does not resolve halts before the pre-archive commit", { skip: noGit }, () => {

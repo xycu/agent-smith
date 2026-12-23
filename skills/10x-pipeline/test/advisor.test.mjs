@@ -2,6 +2,7 @@
 // the prompts of the listed templates, the `advisor` log flag, malformed `advisor` blocks, the prompt file, the
 // provenance link and the docs. Black-box through the CLI in scratch projects. Test names start with the plan row
 // number. A test turns the advisor on with `policy: { advisor: { enabled: true } }`. No repository file is edited.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -19,9 +20,9 @@ after(cleanupAll);
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(SKILL_DIR, "../..");
 const readRepo = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
-const DEFAULT = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+const DEFAULT = pluginPolicy();
 const SUFFIX = DEFAULT.prompts.suffix;
-const ADVISOR_FILE = path.join(SKILL_DIR, "prompts/advisor.md");
+const ADVISOR_FILE = path.join(REPO, "shared/prompts/advisor.md");
 const ADVISOR_SOURCE = fs.readFileSync(ADVISOR_FILE, "utf8");
 // The advisor rules as the router appends them: the trimmed file text (it has no {placeholder}, see 3.4).
 const ADVISOR = ADVISOR_SOURCE.trim();

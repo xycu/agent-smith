@@ -2,7 +2,18 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const SKILL = path.resolve(import.meta.dirname, "../../skills/10x-pipeline");
+export const SHARED_DIR = path.resolve(import.meta.dirname, "..");
+export const SKILL_DIR = path.resolve(SHARED_DIR, "../skills/10x-pipeline");
+export const CHAIN_DIRS = { "10x": SKILL_DIR, openspec: path.resolve(SHARED_DIR, "../skills/openspec-pipeline") };
+
+// Only an absent skill is optional. A broken install must still report its policy error.
+export function installedLayers() {
+  return [SHARED_DIR, ...Object.values(CHAIN_DIRS).filter(dir => fs.lstatSync(dir, { throwIfNoEntry: false }))];
+}
+
+export function pluginPolicyFiles() {
+  return installedLayers().map(dir => path.join(dir, "policy.json"));
+}
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -12,9 +23,8 @@ export function readPolicyObject(file) {
   return value;
 }
 
-export function readIsolationPolicy(root, skill = SKILL, projectPolicy) {
-  const policies = [readPolicyObject(path.join(skill, "policy.json")),
-    readPolicyObject(path.join(skill, "../openspec-pipeline/policy.json"))];
+export function readIsolationPolicy(root, files = pluginPolicyFiles(), projectPolicy) {
+  const policies = files.map(readPolicyObject);
   const override = path.join(root, "context/foundation/agent-smith-policy.json");
   let present = true;
   try { fs.lstatSync(override); } catch (error) {

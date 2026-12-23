@@ -1,8 +1,8 @@
 // Shared fixtures, plan renderer and walkers of the budget tests (budget-*.test.mjs); registers no tests.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
 import {
   init, next, run, writeResult, readLogEntries, gitInit, commitFiles, gitAvailable,
 } from "../../../shared/test/helpers.mjs";
@@ -10,8 +10,7 @@ import { buildPlan } from "./phase-helpers.mjs";
 import { makeProject, writeReview } from "./fixture.mjs";
 
 export const noGit = gitAvailable() ? false : "git is not installed";
-const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+export const policy = pluginPolicy();
 
 // ---- fixtures ---------------------------------------------------------------
 

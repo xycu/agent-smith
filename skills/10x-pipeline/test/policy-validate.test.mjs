@@ -5,14 +5,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { cleanupAll, init, next, run, writeResult } from "../../../shared/test/helpers.mjs";
-import { policyProblems } from "../../../shared/scripts/state.mjs";
+import { pluginPolicy, policyProblems } from "../../../shared/scripts/state.mjs";
 import * as flow from "../../../shared/scripts/flow.mjs";
 import * as steps from "../../../shared/scripts/steps.mjs";
 import { makeProject } from "./fixture.mjs";
 
 after(cleanupAll);
 
-const SHIPPED = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
+const SHIPPED = pluginPolicy();
 const BASELINE = JSON.parse(fs.readFileSync(new URL("../baseline-policy.json", import.meta.url), "utf8"));
 const FILE = "agent-smith-policy.json";
 const GOAL = "fix typo";

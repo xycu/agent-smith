@@ -32,7 +32,7 @@ function ruleProblems(line) {
 }
 
 // The rule lives in the always-true rules/top.md (ADR-023), which no policy key or project override changes.
-const TOP = fs.readFileSync(path.join(SKILL_DIR, "rules/top.md"), "utf8").split("\n");
+const TOP = fs.readFileSync(path.resolve(import.meta.dirname, "../../../shared/rules/top.md"), "utf8").split("\n");
 const suffixRules = () => TOP.filter((l) => l.includes("**GIVEN**") && l.includes("calls for delegation"));
 const IMPLEMENT_RULE = "- **GIVEN** `/10x-goal-implement` delegates phase code or a gate fix **WHEN** you run it in this step **THEN** you **MUST** apply the shared child contract, collect the work and retain gates, Progress and authorized commits in this enclosing step.";
 

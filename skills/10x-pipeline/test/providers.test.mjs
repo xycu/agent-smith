@@ -6,13 +6,13 @@ import {
   cleanupAll, init, run, writeOverride, writeResult, readLogEntries, readMetaFile, writeMetaFile, writeLog,
   entry,
 } from "../../../shared/test/helpers.mjs";
-import { providerOf, policyProblems } from "../../../shared/scripts/state.mjs";
+import { providerOf, policyProblems, pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { makeProject } from "./fixture.mjs";
 
 after(cleanupAll);
 
-const DEFAULT = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
-const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
+const DEFAULT = pluginPolicy();
+const PRESET = JSON.parse(fs.readFileSync(new URL("../../../shared/codex-policy.json", import.meta.url), "utf8"));
 const GPT = { ...PRESET, codex: { profile: "fixture-git-profile", permissions: "fixture-grant" } };
 
 test("the GPT overlay preserves all eight tier/effort positions without changing Claude defaults", () => {

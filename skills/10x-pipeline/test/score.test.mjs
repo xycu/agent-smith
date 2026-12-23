@@ -3,6 +3,7 @@
 // Phase 2 covers scheduling, verification by file, the log copy and the neutral failures (`score gate`,
 // `score validation`, `score failure`). Phase 3 covers the tier shift read from the log and the report (`score shift`,
 // `score report`). These tests opt in with `policy: { score: { minRigor: "standard" } }`.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -18,7 +19,7 @@ after(cleanupAll);
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PROMPTS_DIR = path.join(SKILL_DIR, "prompts");
-const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+const policy = pluginPolicy();
 const SUFFIX = policy.prompts.suffix;
 const GOAL = "Add a retry counter to the status output so the report shows how often each step ran again";
 

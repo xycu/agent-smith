@@ -329,20 +329,20 @@ The loader adds one import per command. The suite gets longer where shared tests
 
 #### Automated
 
-- [x] 1.1 The full suite passes after the division
-- [x] 1.2 Every earlier test title still runs, with the comparison saved in `test-titles.md`
-- [x] 1.3 No script changed in this phase
-- [x] 1.4 Neither chain's tests import from the other chain
+- [x] 1.1 The full suite passes after the division — 7d2a45a3
+- [x] 1.2 Every earlier test title still runs, with the comparison saved in `test-titles.md` — 7d2a45a3
+- [x] 1.3 No script changed in this phase — 7d2a45a3
+- [x] 1.4 Neither chain's tests import from the other chain — 7d2a45a3
 
 ### Phase 2: Split Policy, Prompts and Rules by Layer
 
 #### Automated
 
-- [ ] 2.1 The policy and prompt tests pass
-- [ ] 2.2 A test proves that no prompt file name exists in both folders
-- [ ] 2.3 The merged policy equals the baseline policy, apart from the listed prompt references
-- [ ] 2.4 The policy loads for OpenSpec without the 10x folder
-- [ ] 2.5 The Live KPI tool tests pass
+- [x] 2.1 The policy and prompt tests pass
+- [x] 2.2 A test proves that no prompt file name exists in both folders
+- [x] 2.3 The merged policy equals the baseline policy, apart from the listed prompt references
+- [x] 2.4 The policy loads for OpenSpec without the 10x folder
+- [x] 2.5 The Live KPI tool tests pass
 
 ### Phase 3: Add the Chain Interface and the Boundary Test
 

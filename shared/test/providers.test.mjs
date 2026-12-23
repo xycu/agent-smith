@@ -11,7 +11,7 @@ import { chains, chainFixture } from "./chains.mjs";
 
 after(cleanupAll);
 
-const DEFAULT = JSON.parse(fs.readFileSync(new URL("../../skills/10x-pipeline/policy.json", import.meta.url), "utf8"));
+const DEFAULT = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
 const GPT = { ...PRESET, codex: { profile: "fixture-git-profile", permissions: "fixture-grant" } };
 const PASS = "Verdict: PASS\nCritical: 0\nWarnings: 0\n\n## Critical\n\n## Warnings\n";
 const noGit = !gitAvailable() && "git is unavailable";
@@ -29,7 +29,8 @@ function snapshot(dir) {
   return files;
 }
 
-for (const { id: chain } of chains) {
+for (const { id: chain, skill } of chains) {
+  const steps = JSON.parse(fs.readFileSync(new URL(`../../skills/${skill}/policy.json`, import.meta.url), "utf8")).steps;
   const make = (policy) => chainFixture(chain).makeProject({ policy });
   const start = (project, extra = []) => init(project, "fix typo", [...extra, "--chain", chain]);
 
@@ -97,7 +98,7 @@ for (const { id: chain } of chains) {
         const assignments = result.json.providersByStep;
         const hostProvider = host === "codex" ? "openai" : "claude";
         const other = host === "codex" ? "claude" : "openai";
-        const roles = chain === "10x" ? Object.keys(DEFAULT.steps) : ["os-propose", "os-apply", "os-apply-fix", "os-verify", "os-archive"];
+        const roles = chain === "10x" ? Object.keys(steps) : ["os-propose", "os-apply", "os-apply-fix", "os-verify", "os-archive"];
         assert.deepEqual(Object.keys(assignments).sort(), roles.sort());
         for (const role of roles) {
           const external = ["plan", "implement", "os-propose", "os-apply"].includes(role);

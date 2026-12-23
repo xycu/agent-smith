@@ -1,6 +1,7 @@
 // Tests for shared/scripts/pr-comment.mjs. A fake `gh` (a /bin/sh shim first on PATH) answers from canned files,
 // so no test needs the network. Opt-in live tests (GH_LIVE=1) are run by a human.
 // Plain node: built-ins only.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -532,7 +533,7 @@ test("guard: router scripts never call gh and policy.json has no prComment key",
     const source = fs.readFileSync(path.join(REPO, file), "utf8");
     assert.equal(/["'`]gh["'`]/.test(source), false, `${file} must not call gh`);
   }
-  const policy = JSON.parse(fs.readFileSync(path.join(REPO, "skills/10x-pipeline/policy.json"), "utf8"));
+  const policy = pluginPolicy();
   assert.equal("prComment" in policy, false);
 });
 

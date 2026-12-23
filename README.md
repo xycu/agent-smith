@@ -127,7 +127,7 @@ These compatibility statements follow Anthropic documentation reviewed on 2026-1
 
 ## ⚙️ Configure
 
-Override project-tunable policy keys in `context/foundation/agent-smith-policy.json`. Defaults live in `skills/10x-pipeline/policy.json`; the OpenSpec chain's steps and prompts live in `skills/openspec-pipeline/policy.json`, which the router merges with it. The always-true step rules live in `skills/10x-pipeline/rules/` and `skills/openspec-pipeline/rules/`; no override reaches them (ADR-023, `skills/10x-pipeline/rules/README.md`).
+Override project-tunable policy keys in `context/foundation/agent-smith-policy.json`. The router loads `shared/policy.json`, then `skills/10x-pipeline/policy.json` and `skills/openspec-pipeline/policy.json` for installed skills, then the project override. The OpenAI ladder lives in `shared/codex-policy.json`. Both chains use `shared/prompts/advisor.md` and `shared/prompts/worktree.md`. No override reaches `shared/rules/top.md` or the rules under `skills/*/rules/` (ADR-023, `skills/10x-pipeline/rules/README.md`).
 
 ```json
 { "prices": { "usdPerMillionTokens": { "opus": 30, "sonnet": 6, "haiku": 2, "fable": 12 } } }

@@ -36,6 +36,12 @@ export function cleanupAll() {
   }
 }
 
+export function copyShared(root) {
+  fs.cpSync(path.resolve(import.meta.dirname, ".."), path.join(root, "shared"), {
+    recursive: true, filter: src => src !== import.meta.dirname,
+  });
+}
+
 export const ROUTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/route.mjs");
 
 // The shipped rule folders of ADR-023, read here without the router code.
@@ -54,7 +60,7 @@ export function ruleTail(suffix, { chain = "10x", step = "", id = "demo" } = {})
     suffix.trim(),
     step ? fill(readRule(path.join(dir, "steps", `${step}.md`))) : "",
     fill(readRule(path.join(dir, "chain.md"))),
-    readRule(path.join(RULE_DIRS["10x"], "top.md")),
+    readRule(path.resolve(import.meta.dirname, "../rules/top.md")),
   ].filter(Boolean).join("\n\n");
 }
 

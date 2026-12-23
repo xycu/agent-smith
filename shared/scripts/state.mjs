@@ -1,3 +1,4 @@
+import { SHARED_DIR, pluginPolicyFiles } from "./run-identity.mjs";
 import fs from "node:fs";
 import { liveRunDirectory, lockRunDirectory } from "./run-lock.mjs";
 import path from "node:path";
@@ -7,9 +8,6 @@ import { execFileSync } from "node:child_process";
 import { accountingFor, nativeClaudeSession } from "./usage.mjs";
 
 export const PLUGIN_ROOT = path.resolve(import.meta.dirname, "../..");
-export const SKILL_DIR = path.join(PLUGIN_ROOT, "skills/10x-pipeline");
-// The OpenSpec chain's skill folder: its policy fragment, prompts, rules and module (ADR-013 Amendment 1).
-export const OPENSPEC_DIR = path.join(PLUGIN_ROOT, "skills/openspec-pipeline");
 export const ROOT = process.cwd();
 export const ID_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;
 
@@ -52,14 +50,15 @@ export function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; }
 }
 
-// The plugin policy: the 10x policy.json deep-merged with the OpenSpec fragment (skills/openspec-pipeline/policy.json,
-// the os- steps and prompts; ADR-013 Amendment 1), without the project override. null when either file is unreadable
-// or not an object.
+// Merge the shared defaults followed by each installed skill in order. The project override comes last.
 export function pluginPolicy() {
-  const base = readJson(path.join(SKILL_DIR, "policy.json"), null);
-  const fragment = readJson(path.join(OPENSPEC_DIR, "policy.json"), null);
-  if (!isObject(base) || !isObject(fragment)) return null;
-  return deepMerge(base, fragment);
+  let policy = {};
+  for (const file of pluginPolicyFiles()) {
+    const layer = readJson(file, null);
+    if (!isObject(layer)) return null;
+    policy = deepMerge(policy, layer);
+  }
+  return policy;
 }
 
 // The plugin policy deep-merged with the project override. null when a plugin policy file is unreadable; each caller
@@ -87,7 +86,7 @@ function mergedPolicy(onError = halt) {
 export function loadPolicy(onError = halt) {
   const policy = mergedPolicy(onError);
   if (!policy) {
-    const files = [path.join(SKILL_DIR, "policy.json"), path.join(OPENSPEC_DIR, "policy.json")];
+    const files = pluginPolicyFiles();
     const bad = files.filter((file) => !isObject(readJson(file, null)));
     onError(`Cannot read ${(bad.length ? bad : files).join(" or ")}`);
   }
@@ -124,7 +123,7 @@ function providerLadder(policy, provider) {
   const custom = policy.ladder;
   if (custom.every((r) => providerOf(r) === provider)) return custom;
   const file = provider === "openai" ? "codex-policy.json" : "policy.json";
-  const shipped = readJson(path.join(SKILL_DIR, file), null)?.ladder;
+  const shipped = readJson(path.join(SHARED_DIR, file), null)?.ladder;
   if (!Array.isArray(shipped) || !shipped.length || shipped.some((r) => !r || providerOf(r) !== provider)) {
     throw new Error(`Invalid shipped ${provider} ladder in ${file}`);
   }
@@ -1039,7 +1038,7 @@ export function globToRegex(glob) {
 // The churn exclude globs as regexes: the override's list, else the shipped one, else none. Independent of the other churn keys.
 export function churnExcludes(policy) {
   let exclude = policy.risk?.churn?.exclude;
-  if (!Array.isArray(exclude)) exclude = readJson(path.join(SKILL_DIR, "policy.json"), {}).risk?.churn?.exclude;
+  if (!Array.isArray(exclude)) exclude = readJson(path.join(SHARED_DIR, "policy.json"), {}).risk?.churn?.exclude;
   if (!Array.isArray(exclude)) exclude = [];
   return exclude.filter((g) => typeof g === "string").map(globToRegex);
 }

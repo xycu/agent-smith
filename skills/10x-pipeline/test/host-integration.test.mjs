@@ -1,4 +1,5 @@
 // Host-independent instruction/packaging contracts and provider-aware manual verification.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,8 +11,8 @@ import { promptText, ruleTail } from "../../../shared/scripts/flow.mjs";
 import { makeProject, freshPlan as writePlan, freshReview as writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
-const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
-const POLICY = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
+const PRESET = JSON.parse(fs.readFileSync(new URL("../../../shared/codex-policy.json", import.meta.url), "utf8"));
+const POLICY = pluginPolicy();
 const AUTO = [{ text: "implementation complete", done: true }];
 const BROWSER = "Browser navigation displays the saved result";
 const REASON = "Browser unavailable (OpenAI runner has no Claude-in-Chrome integration), no covering proof";

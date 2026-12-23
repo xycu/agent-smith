@@ -83,7 +83,6 @@ test("prose checker rejects stray keywords", () => {
 });
 
 test("policy.json prompts of both skills follow the rule form", () => {
-  // The plugin policy: skills/10x-pipeline/policy.json merged with skills/openspec-pipeline/policy.json.
   const policy = pluginPolicy();
   // A prompt is a string or an array of strings; a part may be a @prompts/<file>.md reference (the files are checked below).
   const lines = Object.values(policy.prompts).flatMap((s) => (Array.isArray(s) ? s : [s]).flatMap((part) => String(part).split("\n")));
@@ -91,7 +90,7 @@ test("policy.json prompts of both skills follow the rule form", () => {
 });
 
 test("skills/10x-pipeline/prompts/*.md and skills/openspec-pipeline/prompts/*.md follow the rule form", () => {
-  for (const dir of [path.join(SKILL_DIR, "prompts"), path.join(SKILL_DIR, "../openspec-pipeline/prompts")]) {
+  for (const dir of [path.join(REPO, "shared/prompts"), path.join(SKILL_DIR, "prompts"), path.join(SKILL_DIR, "../openspec-pipeline/prompts")]) {
     const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md");
     assert.ok(files.length > 0, `no prompt files found in ${dir}`);
     for (const f of files) {
@@ -104,9 +103,9 @@ test("skills/10x-pipeline/prompts/*.md and skills/openspec-pipeline/prompts/*.md
 test("skills/*/rules/*.md and skills/*/rules/steps/*.md follow the rule form (ADR-023)", () => {
   const skills = path.join(REPO, "skills");
   const found = [];
-  for (const skill of fs.readdirSync(skills)) {
+  for (const skill of ["shared", ...fs.readdirSync(skills).map(name => `skills/${name}`)]) {
     for (const sub of ["rules", "rules/steps"]) {
-      const dir = path.join(skills, skill, sub);
+      const dir = path.join(REPO, skill, sub);
       if (!fs.existsSync(dir)) continue;
       for (const f of fs.readdirSync(dir).filter((name) => name.endsWith(".md") && name !== "README.md")) {
         found.push(`${skill}/${sub}/${f}`);
@@ -115,13 +114,13 @@ test("skills/*/rules/*.md and skills/*/rules/steps/*.md follow the rule form (AD
       }
     }
   }
-  for (const f of ["10x-pipeline/rules/top.md", "10x-pipeline/rules/steps/research.md", "openspec-pipeline/rules/chain.md"]) {
+  for (const f of ["shared/rules/top.md", "skills/10x-pipeline/rules/steps/research.md", "skills/openspec-pipeline/rules/chain.md"]) {
     assert.ok(found.includes(f), `the scan reaches ${f}`);
   }
 });
 
 test("top.md carries the focused development test rule once", () => {
-  const lines = fs.readFileSync(path.join(SKILL_DIR, "rules/top.md"), "utf8").split("\n");
+  const lines = fs.readFileSync(path.resolve(import.meta.dirname, "../../../shared/rules/top.md"), "utf8").split("\n");
   const rules = lines.filter((line) => line.includes("**GIVEN**") && line.includes("run development tests"));
   assert.equal(rules.length, 1);
   const [rule] = rules;
@@ -156,7 +155,7 @@ test("ADR rule lines follow the rule form", () => {
 });
 
 test("both review templates carry the apply-fixes rules", () => {
-  const POLICY = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+  const POLICY = pluginPolicy();
   const flat = (v) => (Array.isArray(v) ? v : [v]);
   assert.ok(flat(POLICY.prompts["plan-review"]).includes("@prompts/plan-review-apply.md"));
   for (const k of ["impl-review", "impl-review-warn"]) assert.ok(flat(POLICY.prompts[k]).includes("@prompts/impl-review-apply.md"), k);
@@ -164,7 +163,7 @@ test("both review templates carry the apply-fixes rules", () => {
 });
 
 test("both confirm templates carry their apply-fixes rules", () => {
-  const POLICY = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+  const POLICY = pluginPolicy();
   const flat = (v) => (Array.isArray(v) ? v : [v]);
   assert.ok(flat(POLICY.prompts["plan-review-confirm"]).includes("@prompts/plan-review-apply.md"));
   assert.ok(flat(POLICY.prompts["plan-review-confirm"]).includes("@prompts/plan-review-confirm.md"));
@@ -179,7 +178,7 @@ const COMMIT_RULE = "- **GIVEN** a phase changed files outside `context/changes/
 const parts = (v) => (Array.isArray(v) ? v : [v]).flatMap((part) => String(part).split("\n"));
 
 test("implement, implement-segment and implement-retry carry the commit rule once", () => {
-  const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+  const policy = pluginPolicy();
   assert.equal(typeof policy.prompts.implement, "string", "implement stays a string");
   for (const k of ["implement", "implement-segment", "implement-retry"]) {
     assert.equal(parts(policy.prompts[k]).filter((l) => l === COMMIT_RULE).length, 1, k);
@@ -194,7 +193,7 @@ test("the types of the commit rule are Conventional Commits types without chore"
 });
 
 test("the suffix no longer reads as a ban on commits", () => {
-  const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+  const policy = pluginPolicy();
   assert.doesNotMatch(policy.prompts.suffix, /Do not commit unless/);
   assert.match(policy.prompts.suffix, /Commit only where the skill or a rule of this prompt tells you to\./);
 });

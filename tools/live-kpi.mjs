@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import policy from "../skills/10x-pipeline/policy.json" with { type: "json" };
-import codex from "../skills/10x-pipeline/codex-policy.json" with { type: "json" };
+import policy from "../shared/policy.json" with { type: "json" };
+import tenx from "../skills/10x-pipeline/policy.json" with { type: "json" };
+import codex from "../shared/codex-policy.json" with { type: "json" };
 import openspec from "../skills/openspec-pipeline/policy.json" with { type: "json" };
 import { accountingFor, readBoundedFile } from "../shared/scripts/usage.mjs";
 
@@ -13,7 +14,7 @@ const SCOPES = ["verified", "transcript", "legacy", "unavailable"];
 const SOURCES = ["ok", "missing", "malformed", "mismatch", "unsafe", "limit", "truncated"];
 const HALTS = ["owner", "budget", "retry-limit", "neutral-limit", "review", "unclassified"];
 const FAILURES = ["setup", "launch", "timeout", "unsettled", "status", "acceptance", "host", "dry-run"];
-const STEPS = { "10x": Object.keys(policy.steps), openspec: Object.keys(openspec.steps) };
+const STEPS = { "10x": Object.keys(tenx.steps), openspec: Object.keys(openspec.steps) };
 const MODELS = { claude: policy.ladder.map(r => r.model), openai: codex.ladder.map(r => r.model) };
 const EFFORTS = [...new Set([...policy.ladder, ...codex.ladder].map(r => r.effort))];
 // The outer claude -p session's --model alias and --effort; null keeps the CLI default.
@@ -298,7 +299,7 @@ function countRetries(rows) {
       counts.failureRetries++;
       if (Number(bump[1]) > 0) counts.requestedFailureBumps++;
     }
-    if (r.template === policy.executors.retry.template || (Array.isArray(r.retry) && r.retry.length)) counts.executionRetryDispatches++;
+    if (r.template === tenx.executors.retry.template || (Array.isArray(r.retry) && r.retry.length)) counts.executionRetryDispatches++;
     if (typeof r.rolledBack === "string") counts.rollbacks++;
   }
   return counts;

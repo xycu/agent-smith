@@ -1,5 +1,6 @@
 // Tests for the baseline arm (baseline-policy.json), the compare policy key and usage intake.
 // Black-box through the CLI in scratch projects. Test names start with the plan row number.
+import { pluginPolicy } from "../scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -19,7 +20,7 @@ after(cleanupAll);
 const SKILL_DIR = path.resolve(import.meta.dirname, "../../skills/10x-pipeline");
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(SKILL_DIR, name), "utf8"));
 const BASELINE = readJson("baseline-policy.json");
-const DEFAULT = readJson("policy.json");
+const DEFAULT = pluginPolicy();
 
 // ---- 1.1 baseline file guard -----------------------------------------------------
 

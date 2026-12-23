@@ -17,7 +17,7 @@ import { makeProject, writePlan, planText } from "./fixture.mjs";
 after(cleanupAll);
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+const DEFAULT = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "../../shared/policy.json"), "utf8"));
 const STATE = pathToFileURL(path.join(SKILL_DIR, "../../shared/scripts/state.mjs")).href;
 const PRICES = { prices: { usdPerMillionTokens: { opus: 30, sonnet: 6, haiku: 2 } } };
 

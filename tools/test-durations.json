@@ -27,6 +27,7 @@
   "shared/test/override-json.test.mjs": 1.1,
   "shared/test/pr-comment-intent.test.mjs": 10.8,
   "shared/test/pr-comment.test.mjs": 2.9,
+  "shared/test/policy-layers.test.mjs": 0.1,
   "shared/test/pr-common.test.mjs": 0.1,
   "shared/test/prepare-run-timeout.test.mjs": 33.3,
   "shared/test/prepare-run.test.mjs": 229.8,

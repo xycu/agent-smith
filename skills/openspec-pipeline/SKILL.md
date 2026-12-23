@@ -18,7 +18,7 @@ allowed-tools:
 
 You are the orchestrator. You do not propose, implement or verify yourself. You do not pick models or effort levels. The router script decides every step; you execute what it returns.
 
-This skill drives an OpenSpec change (`openspec/changes/<change-name>/`) through the steps `os-propose`, `os-apply`, `os-verify` and, with `--archive`, the OpenSpec CLI archive. It shares the router, the policy and the report format of `10x-pipeline` (ADR-013).
+This skill drives an OpenSpec change (`openspec/changes/<change-name>/`) through the steps `os-propose`, `os-apply`, `os-verify` and, with `--archive`, the OpenSpec CLI archive. It uses the shared router, policy and report format (ADR-013).
 
 Router: `ROUTER="${CLAUDE_SKILL_DIR}/../../shared/scripts/route.mjs"`. Use `node` from the run root (Start step 3), with the path shell-quoted. Every router call carries `--chain openspec`.
 PR comment script: `PR_COMMENT="${CLAUDE_SKILL_DIR}/../../shared/scripts/pr-comment.mjs"`. Use only in "PR comment (opt-in)".
@@ -203,7 +203,7 @@ For `done`, `archive` and `halt`, execute once before any STOP, with or without 
 
 Routing lives in data, not in this file:
 
-- `${CLAUDE_SKILL_DIR}/../10x-pipeline/policy.json` holds the defaults for both chains. The steps of this chain, `os-propose`, `os-apply`, `os-verify` and `os-archive` under `steps`, and their prompts under `prompts` live in `${CLAUDE_SKILL_DIR}/policy.json`; the router merges the two files into one plugin policy.
+- `${CLAUDE_SKILL_DIR}/../../shared/policy.json` holds the defaults for both chains. The steps of this chain, `os-propose`, `os-apply`, `os-verify` and `os-archive` under `steps`, and their prompts under `prompts` live in `${CLAUDE_SKILL_DIR}/policy.json`. The router merges the installed chain policies over the shared defaults, including the `advisor.md` and `worktree.md` references under `shared/prompts/`.
 - The router deep-merges `context/foundation/agent-smith-policy.json` over defaults. Arrays are replaced whole. Split role membership belongs to the chain policy.
-- The always-true step rules live in `${CLAUDE_SKILL_DIR}/rules/chain.md` for this chain and in `${CLAUDE_SKILL_DIR}/../10x-pipeline/rules/top.md` for every step (ADR-023); the router reads them by fixed path, and no override reaches them.
+- The always-true step rules live in `${CLAUDE_SKILL_DIR}/rules/chain.md` for this chain and in `${CLAUDE_SKILL_DIR}/../../shared/rules/top.md` for every step (ADR-023); the router reads them by fixed path, and no override reaches them.
 - The routing rules of this chain (step order, verdict, fix loop, archive, limits) are in the plugin's `docs/REFERENCE.md`, section `/agent-smith:openspec-pipeline`.

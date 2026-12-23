@@ -1,7 +1,8 @@
+import { CHAIN_DIRS, SHARED_DIR, SKILL_DIR } from "./run-identity.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  SKILL_DIR, OPENSPEC_DIR, ROOT, out, readJson, mtime, readPlan, readReview, openFindingsConfig, openCounts, frontmatterField,
+  ROOT, out, readJson, mtime, readPlan, readReview, openFindingsConfig, openCounts, frontmatterField,
   executed, writeLog, writeFileAtomic, lastIdx, trailingFailures, goalClass, isObject, rigorLevels, riskMeasured, loadPrices, estimateCost,
   halt, providerOf, hostOf, claudeCaptureMode, claudeDispatchBinding, claudeAttemptInput, prCommentField,
 } from "./state.mjs";
@@ -1014,7 +1015,7 @@ const PROMPT_REF = /^@(?:([a-z0-9][a-z0-9-]*)\/)?prompts\/([A-Za-z0-9._-]+\.md)$
 const isPromptRef = (part) => part.startsWith("@prompts/") || /^@[a-z0-9][a-z0-9-]*\/prompts\//.test(part);
 
 // A prompt value is a string or an array of strings, joined with newlines. A part that is @prompts/<name>.md is
-// replaced by the trimmed text of that file under the skill directory, and @<skill>/prompts/<name>.md by the file
+// resolved under the default skill and then shared/. @<skill>/prompts/<name>.md names a file
 // under skills/<skill>/prompts/. References resolve before render(), so a goal text never injects one. Throws an Error
 // naming the template when the key is missing or a reference does not resolve; main turns it into a JSON halt.
 export function promptText(policy, template) {
@@ -1026,12 +1027,15 @@ export function promptText(policy, template) {
     if (!isPromptRef(part)) return part;
     const ref = PROMPT_REF.exec(part);
     if (!ref) throw new Error(`policy.prompts.${template} has a bad reference ${part}`);
-    const dir = ref[1] ? path.join(SKILL_DIR, "..", ref[1], "prompts") : path.join(SKILL_DIR, "prompts");
-    try {
-      return fs.readFileSync(path.join(dir, ref[2]), "utf8").trim();
-    } catch {
-      throw new Error(`policy.prompts.${template} refers to ${part}, which cannot be read`);
+    const dir = ref[1] ? path.resolve(SKILL_DIR, "..", ref[1]) : SKILL_DIR;
+    for (const root of dir === SKILL_DIR ? [dir, SHARED_DIR] : [dir]) {
+      try {
+        return fs.readFileSync(path.join(root, "prompts", ref[2]), "utf8").trim();
+      } catch (error) {
+        if (error.code !== "ENOENT") break;
+      }
     }
+    throw new Error(`policy.prompts.${template} refers to ${part}, which cannot be read`);
   }).join("\n");
 }
 
@@ -1056,12 +1060,9 @@ export function checkPrompts(policy, dirs = RULE_DIRS) {
 
 // ---- rule levels (ADR-023) ------------------------------------------------------
 
-// The always-true rule files live outside policy.json, so no project override reaches them: <skill>/rules/top.md
-// (every step of both chains, in the 10x skill next to the shared router), <chain skill>/rules/chain.md and
-// <chain skill>/rules/steps/<step>.md. `dirs` maps a chain to its skill folder; tests point it at a scratch tree.
-export const RULE_DIRS = { "10x": SKILL_DIR, openspec: OPENSPEC_DIR };
+// Always-true files use fixed paths outside policy. Tests can supply a scratch layout.
+export const RULE_DIRS = { shared: SHARED_DIR, ...CHAIN_DIRS };
 const RULE_STEP = /^[a-z0-9][a-z0-9-]*$/;
-const ruleDir = (dirs, chain) => dirs[chain === "openspec" ? "openspec" : "10x"];
 
 // The trimmed text of a rule file. A missing optional file reads as "". A missing top.md, or any file that exists but
 // cannot be read (a permission error, a folder in its place), throws an Error naming its path from the plugin root.
@@ -1070,17 +1071,18 @@ function ruleFile(dirs, file, required = false) {
     return fs.readFileSync(file, "utf8").trim();
   } catch (e) {
     if (!required && e?.code === "ENOENT") return "";
-    throw new Error(`${path.relative(path.resolve(dirs["10x"], "../.."), file).split(path.sep).join("/")} cannot be read`);
+    throw new Error(`${path.relative(path.dirname(dirs.shared), file).split(path.sep).join("/")} cannot be read`);
   }
 }
 
-const stepRuleFile = (dirs, chain, step) => (typeof step === "string" && RULE_STEP.test(step) ? path.join(ruleDir(dirs, chain), "rules/steps", `${step}.md`) : null);
+const stepRuleFile = (dirs, chain, step) => (typeof step === "string" && RULE_STEP.test(step) ? path.join(dirs[chain], "rules/steps", `${step}.md`) : null);
 
 // Reads every rule file the router may append, for every step of policy.steps and both chains. Throws like ruleFile.
 export function checkRules(policy, dirs = RULE_DIRS) {
-  ruleFile(dirs, path.join(dirs["10x"], "rules/top.md"), true);
-  for (const chain of ["10x", "openspec"]) {
-    ruleFile(dirs, path.join(ruleDir(dirs, chain), "rules/chain.md"));
+  ruleFile(dirs, path.join(dirs.shared, "rules/top.md"), true);
+  for (const chain of Object.keys(dirs)) {
+    if (chain === "shared" || !fs.lstatSync(dirs[chain], { throwIfNoEntry: false })) continue;
+    ruleFile(dirs, path.join(dirs[chain], "rules/chain.md"));
     for (const step of Object.keys(isObject(policy.steps) ? policy.steps : {})) {
       const file = stepRuleFile(dirs, chain, step);
       if (file) ruleFile(dirs, file);
@@ -1093,14 +1095,14 @@ export function checkRules(policy, dirs = RULE_DIRS) {
 // step file and the chain file (rendered, each optional) and top.md last (unrendered, required), so the RESULT format
 // ends every prompt. Earlier defaults are more specific, and top.md states the precedence.
 export function ruleTail(policy, { chain = "10x", step, vars = {}, dirs = RULE_DIRS } = {}) {
-  const key = chain === "openspec" ? "chain-openspec" : "chain-10x";
+  const key = `chain-${chain}`;
   const stepFile = stepRuleFile(dirs, chain, step);
   return [
     policy.prompts?.[key] === undefined ? "" : render(promptText(policy, key), vars),
     promptText(policy, "suffix"),
     stepFile ? render(ruleFile(dirs, stepFile), vars) : "",
-    render(ruleFile(dirs, path.join(ruleDir(dirs, chain), "rules/chain.md")), vars),
-    ruleFile(dirs, path.join(dirs["10x"], "rules/top.md"), true),
+    render(ruleFile(dirs, path.join(dirs[chain], "rules/chain.md")), vars),
+    ruleFile(dirs, path.join(dirs.shared, "rules/top.md"), true),
   ].map((part) => part.trim()).filter(Boolean).join("\n\n");
 }
 

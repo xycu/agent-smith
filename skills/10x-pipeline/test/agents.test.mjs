@@ -4,6 +4,7 @@
 // and the restriction on with `policy: { score: { minRigor: "standard" }, agents: { restricted: true } }`.
 // A test that changes agents/score.md edits a scratch copy of the plugin tree and spawns that copy's route.mjs.
 // The repository files are never edited.
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -13,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import {
-  cleanEnv, cleanupAll, run, init, next, writeResult, readMetaFile, readLogEntries, writeLog, writeMetaFile,
+  cleanEnv, cleanupAll, copyShared, run, init, next, writeResult, readMetaFile, readLogEntries, writeLog, writeMetaFile,
   entry, gitAvailable, gitEnv, gitInit, commitFiles,
 } from "../../../shared/test/helpers.mjs";
 import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
@@ -22,7 +23,7 @@ const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const REPO = path.resolve(SKILL_DIR, "../..");
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const readRepo = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
-const DEFAULT = readJson(path.join(SKILL_DIR, "policy.json"));
+const DEFAULT = pluginPolicy();
 const PLUGIN = readJson(path.join(REPO, ".claude-plugin/plugin.json"));
 const MARKETPLACE = readJson(path.join(REPO, ".claude-plugin/marketplace.json"));
 const HEX16 = /^[0-9a-f]{16}$/;
@@ -317,7 +318,7 @@ function pluginCopy() {
   fs.cpSync(osSkill, path.join(root, "skills/openspec-pipeline"), { recursive: true, filter: (src) => src !== osTests });
   fs.cpSync(path.join(REPO, ".claude-plugin"), path.join(root, ".claude-plugin"), { recursive: true });
   fs.cpSync(path.join(REPO, "agents"), path.join(root, "agents"), { recursive: true });
-  fs.cpSync(path.join(REPO, "shared/scripts"), path.join(root, "shared/scripts"), { recursive: true });
+  copyShared(root);
   fs.cpSync(path.join(REPO, "hooks"), path.join(root, "hooks"), { recursive: true });
   return { root, route: path.join(root, "shared/scripts/route.mjs") };
 }

@@ -10,11 +10,10 @@ import { makeOpenspecProject, initOpenspec } from "./openspec-helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
-const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../10x-pipeline");
-const OS_DIR = path.resolve(SKILL_DIR, "../openspec-pipeline");
+const OS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const POLICY = pluginPolicy();
 const SUFFIX = POLICY.prompts.suffix;
-const TOP = fs.readFileSync(path.join(SKILL_DIR, "rules/top.md"), "utf8").trim();
+const TOP = fs.readFileSync(path.resolve(import.meta.dirname, "../../../shared/rules/top.md"), "utf8").trim();
 const TOP_LINES = TOP.split("\n");
 const RESULT_LINE = TOP_LINES.at(-1);
 const OS_CHAIN = fs.readFileSync(path.join(OS_DIR, "rules/chain.md"), "utf8").trim();

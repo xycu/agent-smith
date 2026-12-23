@@ -1,6 +1,8 @@
 // Pre-plan steps of the pre-plan-steps change. Black-box through the CLI, plus data checks on policy.json.
 // Phase 2 covers the policy data and the prompt wiring (loader, artifact list, frame authority line).
 // Phase 3 covers the gates, the predicates, the verification by artifact and the skip-cap fix.
+import { promptText } from "../../../shared/scripts/flow.mjs";
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -16,7 +18,7 @@ after(cleanupAll);
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PROMPTS_DIR = path.join(SKILL_DIR, "prompts");
-const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
+const policy = pluginPolicy();
 
 const REF = /^@prompts\/([A-Za-z0-9._-]+\.md)$/;
 const SUFFIX = policy.prompts.suffix;
@@ -91,6 +93,19 @@ test("preplan data: aggregateGap files, statuses, word length and stopwords", ()
 
 // ---- prompt files ---------------------------------------------------------------
 
+test("shared and 10x prompt names are disjoint and both legacy forms resolve", () => {
+  const shared = path.resolve(SKILL_DIR, "../../shared/prompts");
+  const names = fs.readdirSync(shared);
+  assert.deepEqual(fs.readdirSync(PROMPTS_DIR).filter(name => names.includes(name)), []);
+  for (const prefix of ["@prompts/", "@10x-pipeline/prompts/"]) {
+    const resolve = file => promptText({ prompts: { probe: prefix + file } }, "probe");
+    for (const [dir, name] of [[PROMPTS_DIR, "score.md"], [shared, "advisor.md"], [shared, "worktree.md"]]) {
+      assert.equal(resolve(name), fs.readFileSync(path.join(dir, name), "utf8").trim());
+    }
+    assert.throws(() => resolve("missing.md"), /cannot be read/);
+  }
+});
+
 test("every @prompts reference in policy.prompts resolves to a file", () => {
   let seen = 0;
   for (const [name, value] of Object.entries(policy.prompts)) {
@@ -98,7 +113,7 @@ test("every @prompts reference in policy.prompts resolves to a file", () => {
       if (typeof part !== "string" || !part.startsWith("@prompts/")) continue;
       const m = part.match(REF);
       assert.ok(m, `${name}: malformed reference ${part}`);
-      assert.ok(fs.existsSync(path.join(PROMPTS_DIR, m[1])), `${name}: ${part} does not exist`);
+      assert.ok([PROMPTS_DIR, path.resolve(SKILL_DIR, "../../shared/prompts")].some(dir => fs.existsSync(path.join(dir, m[1]))), `${name}: ${part} does not exist`);
       seen++;
     }
   }

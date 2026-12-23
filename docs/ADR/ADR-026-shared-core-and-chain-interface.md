@@ -21,3 +21,9 @@ This supersedes the colocation of the top rule with the router in ADR-023 D1 and
 ## Upgrade and rollback
 
 The file move preserves command behavior and stored run formats. A run in progress records provenance drift on its next step. Headless Claude refuses a step when the installed hook revision differs from the one recorded at initialization. Finish such runs before upgrading. An open Claude Code session that loads the plugin straight from a local directory keeps the old hook paths, so its fail-closed step guard blocks every Bash call until `/reload-plugins` or a new session. To roll back the file move, revert its squash commit. If the chain interface has also landed, revert that change first.
+
+## Amendment 1 — Shared policies, prompts and rules
+
+The router loads `shared/policy.json`, then each installed skill’s policy in 10x and OpenSpec order, then the project override. The OpenAI ladder lives in `shared/codex-policy.json`. Both `@prompts/` and `@10x-pipeline/prompts/` check the 10x prompt directory first and fall back to `shared/prompts/` for `worktree.md` and `advisor.md`.
+
+This updates ADR-023 D1, D2, D6 and D7. The router reads `shared/rules/top.md` by fixed path for every step and hashes the shared rule tree and those of installed skills. Chain and step rules stay in their respective skills. Existing runs can record provenance drift. No change to stored run data or project overrides is required.

@@ -8,7 +8,7 @@ import { scratch, run, gitEnv, writeOverride } from "./helpers.mjs";
 import { chainFixture, chains } from "./chains.mjs";
 
 export const RUNNER = fileURLToPath(new URL("../scripts/run-codex.mjs", import.meta.url));
-export const PRESET = JSON.parse(fs.readFileSync(new URL("../../skills/10x-pipeline/codex-policy.json", import.meta.url), "utf8"));
+export const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
 // Every skill a dispatch of either chain can require, so the runner's host discovery passes by default.
 const SKILLS = new Set();
 for (const { skill } of chains) {

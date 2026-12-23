@@ -1,16 +1,5 @@
 {
-  "ladder": [
-    { "model": "haiku",  "effort": "low" },
-    { "model": "sonnet", "effort": "low" },
-    { "model": "sonnet", "effort": "medium" },
-    { "model": "sonnet", "effort": "high" },
-    { "model": "opus",   "effort": "medium" },
-    { "model": "opus",   "effort": "high" },
-    { "model": "opus",   "effort": "xhigh" },
-    { "model": "opus",   "effort": "max" }
-  ],
   "splitProviders": { "10x": { "otherSteps": ["plan", "implement"], "hostTemplates": {} } },
-  "codex": { "profile": null, "permissions": null },
   "steps": {
     "plan":        { "skill": "10x-plan",           "baseTier": 5, "minTier": 2, "maxTier": 7, "interactive": true },
     "plan-review": { "skill": "10x-plan-review",    "baseTier": 2, "minTier": 1, "maxTier": 6, "interactive": true },
@@ -25,22 +14,10 @@
     "score":         { "skill": null,               "baseTier": 0, "minTier": 0, "maxTier": 1 }
   },
   "complexity": {
-    "phaseThresholds": [3, 6],
     "appliesTo": ["plan-review", "implement", "impl-review", "fix"],
-    "firstPlan": {
-      "maxWords": 25,
-      "hardKeywords": ["refactor", "migrat", "rewrit", "redesign", "architectur", "securit", "authenticat", "schema"],
-      "bump": { "plain": -2, "hard": 0 }
-    },
-    "simple": {
-      "maxPhases": 1,
-      "maxRows": 6,
-      "discount": { "plan": 1, "plan-review": 1, "implement": 1, "impl-review": 1, "fix": 0 }
-    }
+    "simple": { "discount": { "plan": 1, "plan-review": 1, "implement": 1, "impl-review": 1, "fix": 0 } }
   },
   "escalation": {
-    "perFailure": 1,
-    "maxAttemptsPerStep": 3,
     "rethinkBump": 2,
     "reviseBump": 1,
     "rejectedBump": 1,
@@ -48,7 +25,7 @@
     "noisyPlanReviewBump": 1,
     "hardChangeReviewerBump": 1,
     "cleanReviewDrop": 1,
-    "firstAttempt": { "drop": 0, "templates": ["implement", "implement-segment", "implement-tdd", "implement-e2e"] }
+    "firstAttempt": { "templates": ["implement", "implement-segment", "implement-tdd", "implement-e2e"] }
   },
   "review": {
     "reviseToleranceWarnings": 1,
@@ -61,69 +38,17 @@
     "confirmRounds": { "lean": 0, "standard": 0, "thorough": 0 }
   },
   "rigor": {
-    "levels": ["lean", "standard", "thorough"],
-    "fromGoal": { "short": "lean", "plain": "standard", "hard": "standard" },
-    "fromPhases": ["standard", "thorough"],
-    "fromFailures": [{ "minFailed": 1, "level": "standard" }, { "minFailed": 3, "level": "thorough" }],
     "skipPlanReviewAt": ["lean"],
-    "budgetDelta": { "lean": -2, "standard": 5, "thorough": 10 },
-    "effortOrder": ["low", "medium", "high", "xhigh", "max"],
-    "minEffort": { "lean": "medium", "standard": "high", "thorough": "high" },
     "tierOffset": { "lean": { "impl-review": -1 } }
   },
-  "risk": {
-    "churn": {
-      "since": "90.days",
-      "maxCommits": 500,
-      "minCommitsInWindow": 10,
-      "exclude": ["context/**", "docs/**", "**/*.lock", "package-lock.json", "pnpm-lock.yaml", "assets/**", "**/*.md"],
-      "hotPercentile": 80,
-      "hotMinCommits": 3
-    },
-    "raise": [{ "minHot": 1, "level": "standard" }, { "minHot": 3, "level": "thorough" }]
-  },
   "limits": {
-    "maxTotalSteps": 14,
-    "maxPlanRevisions": 2,
-    "maxFixLoops": 2,
-    "maxNeutralRetries": 2
-  },
-  "lessons": {
-    "maxCandidates": 3,
-    "maxChars": 200
-  },
-  "compare": {
-    "targetDropPercent": null
-  },
-  "prices": null,
-  "coAuthor": { "name": "Agent Smith", "email": "agent-smith@ksycki.pl" },
-  "provenance": {
-    "ignore": ["compare", "provenance", "prices", "coAuthor"],
-    "expected": { "pinned": ["ladder", "rigor", "score"], "unpinned": ["score"] }
+    "maxPlanRevisions": 2
   },
   "agents": {
-    "restricted": false,
     "steps": { "score": "agent-smith:score" }
   },
   "advisor": {
-    "enabled": false,
     "templates": ["plan", "implement", "implement-segment"]
-  },
-  "archive": {
-    "commitMessage": "chore({id}): commit change folder before archive",
-    "usageMessage": "chore({id}): add late usage figure of step {n}",
-    "gitTimeoutMs": 120000,
-    "haltOnManualPending": false
-  },
-  "claudeCapture": { "mode": "transcript", "require": true },
-  "isolation": {
-    "require": true,
-    "defaultBranches": ["main", "master"],
-    "branchPrefix": "agent-smith/",
-    "integrationBranch": null,
-    "gitTimeoutMs": 120000,
-    "commit": { "message": "chore({id}): step {n} {step}", "startMessage": "chore({id}): start run" },
-    "rollback": { "ref": "refs/agent-smith/{id}/{run}/failed-{n}" }
   },
   "preplan": {
     "order": ["research", "domain-brief", "frame"],
@@ -209,8 +134,6 @@
     }
   },
   "prompts": {
-    "byFile": false,
-    "suffix": "Default rules for every step. A rule earlier in this prompt may change them.\nCommit only where the skill or a rule of this prompt tells you to.\n- **GIVEN** the skill would ask the user a question **WHEN** you have no human to answer **THEN** you **MUST** decide from researched best practice (codebase conventions, project docs, `lessons.md`, authoritative sources), cite the evidence, and list the decision as an assumption.\n- **GIVEN** no evidence-backed answer exists **WHEN** you would have to guess **THEN** you **MUST** report status `blocked` with `signals.needsHuman` and the reason.\n- **GIVEN** the change is riskier than the goal or plan suggested **WHEN** you write the RESULT line **THEN** you **MAY** add `signals.rigor` set to `standard` or `thorough`.",
     "plan": "Run /10x-plan {id} {goal}{artifacts}\nWrite the plan to context/changes/{id}/plan.md with a valid ## Progress section.",
     "plan-revise": "Run /10x-plan {id}{artifacts}\nRevise the existing context/changes/{id}/plan.md. Resolve every CRITICAL finding and every WARNING with a clear fix in context/changes/{id}/reviews/plan-review.md (verdict: {verdict}). Keep the ## Progress contract, step indices and titles.{authority}",
     "plan-review": [
@@ -245,8 +168,6 @@
       "Score the complexity of change {id} before it is planned. Goal: {goal}{artifacts}",
       "@prompts/score.md"
     ],
-    "advisor": "@prompts/advisor.md",
-    "worktree": "@prompts/worktree.md",
     "domain-aggregate": "@prompts/invariant-aggregate-refactor.md",
     "domain-acl": "@prompts/anti-corruption-layer.md",
     "frame": [

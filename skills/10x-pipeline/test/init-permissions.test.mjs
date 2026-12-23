@@ -271,7 +271,7 @@ test("invalid init never probes and a Codex-only run omits the Claude advisory",
 
 test("legacy ladder arrays include both advisory providers", { skip: !gitAvailable() }, () => {
   const { worktree } = linkedProject();
-  const { ladder } = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
+  const { ladder } = JSON.parse(fs.readFileSync(new URL("../../../shared/policy.json", import.meta.url), "utf8"));
   ladder.at(-1).provider = "openai";
   writeOverride(worktree, { ladder });
   writeMetaFile(worktree, { host: "claude" });

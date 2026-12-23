@@ -149,7 +149,7 @@ test("Codex startup distinguishes known mismatches from failures and hides comma
 });
 
 test("legacy provider arrays check each assigned transport once", () => {
-  const { ladder } = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
+  const { ladder } = JSON.parse(fs.readFileSync(new URL("../../../shared/policy.json", import.meta.url), "utf8"));
   ladder.at(-1).provider = "openai";
   const project = makeProject({ policy: { ladder } });
   writeMetaFile(project, { host: "claude" });

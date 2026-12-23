@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { validateRunBranch, validateRunIdentity } from "./run-identity.mjs";
+import { installedLayers, validateRunBranch, validateRunIdentity } from "./run-identity.mjs";
 import { gitOperationProblem } from "./git-operation.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -63,17 +63,17 @@ function agentFilesHash() {
   } catch { return null; }
 }
 
-// The always-true rule files (ADR-023): every .md file except README.md under skills/10x-pipeline/rules/ and
-// skills/openspec-pipeline/rules/, keyed by <skill>/rules/<relative path>. null when a folder or a file is unreadable.
+// Hash every installed layer's rule files except README.md (ADR-023). An unreadable input yields null.
 function ruleFilesHash() {
   try {
     const files = {};
-    for (const skill of ["10x-pipeline", "openspec-pipeline"]) {
-      const dir = path.join(PLUGIN_ROOT, "skills", skill, "rules");
+    for (const root of installedLayers()) {
+      const dir = path.join(root, "rules");
+      const layer = path.relative(PLUGIN_ROOT, dir).split(path.sep).join("/");
       for (const rel of fs.readdirSync(dir, { recursive: true })) {
         const name = rel.split(path.sep).join("/");
         if (!name.endsWith(".md") || path.basename(name) === "README.md") continue;
-        files[`${skill}/rules/${name}`] = fs.readFileSync(path.join(dir, rel), "utf8");
+        files[`${layer}/${name}`] = fs.readFileSync(path.join(dir, rel), "utf8");
       }
     }
     return hash16(canonicalJson(files));
