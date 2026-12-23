@@ -1,4 +1,5 @@
 // Deterministic native-capture contracts; passing these fixtures does not qualify an interactive or headless host.
+import { loadChains } from "../scripts/chains.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,6 +15,8 @@ import {
   prependQueuedCommands, setEvent,
 } from "./claude-helpers.mjs";
 import { chains } from "./chains.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 const CLI = fileURLToPath(new URL("../scripts/claude-usage.mjs", import.meta.url));

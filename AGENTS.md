@@ -52,8 +52,8 @@ Add a `Co-Authored-By:` trailer for AI-assisted commits.
 - Plain JavaScript ES modules, 2-space indent, double quotes, semicolons, as in `route.mjs`.
 - Policy keys are camelCase; step names are kebab-case (`plan-review`, `impl-review`).
 - A policy change belongs in `policy.json`. A per-project override belongs in `context/foundation/agent-smith-policy.json`, never in the router scripts under `shared/scripts/`.
-- When you change tier logic (`tierFor` in `shared/scripts/steps.mjs`, `decide` in `shared/scripts/flow.mjs`), update the routing bullets in `docs/REFERENCE.md`. When you change `decideOpenspec` or the verification in `skills/openspec-pipeline/scripts/openspec.mjs`, update the OpenSpec section of `docs/REFERENCE.md`.
-- Router modules: `state.mjs`, `skills/10x-pipeline/scripts/preplan.mjs`, `steps.mjs`, `skills/openspec-pipeline/scripts/openspec.mjs`, `flow.mjs` and `isolation.mjs` each import only from the ones before it in that list, and none imports `route.mjs`, which runs `main()` on import. Only `route.mjs` imports `init-permissions.mjs`, which uses `state.mjs`, the bounded file reader and the shared Codex startup inputs. `route.mjs` keeps `next`, the undo on halt and the commands.
+- When you change tier logic (`tierFor` in `shared/scripts/steps.mjs`, `decide` in `skills/10x-pipeline/scripts/flow.mjs`), update the routing bullets in `docs/REFERENCE.md`. When you change `decideOpenspec` or the verification in `skills/openspec-pipeline/scripts/openspec.mjs`, update the OpenSpec section of `docs/REFERENCE.md`.
+- Only `shared/scripts/chains.mjs` may import a skill from shared code, through its runtime loader. Neither skill imports the other. Shared readers use the synchronous lookup after entry points await `loadChains`. Only `route.mjs` imports `init-permissions.mjs`. The router runs `main()` on import and owns `next`, undo on halt and the commands.
 
 ## Layout
 

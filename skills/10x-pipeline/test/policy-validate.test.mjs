@@ -1,5 +1,6 @@
 // Structural check of the keys that cap the spend of a run (policyProblems): limits, escalation, rigor.budgetDelta,
 // ladder and step tiers. init, next and usage halt on the first problem before anything is written; status reports it.
+import { loadChains } from "../../../shared/scripts/chains.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,6 +10,8 @@ import { pluginPolicy, policyProblems } from "../../../shared/scripts/state.mjs"
 import * as flow from "../../../shared/scripts/flow.mjs";
 import * as steps from "../../../shared/scripts/steps.mjs";
 import { makeProject } from "./fixture.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 

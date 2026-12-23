@@ -93,8 +93,8 @@ test("the router is the shared 10x-pipeline route.mjs, and it exists next to the
   const pr = lines.find((l) => l.startsWith("PR comment script: "));
   assert.ok(pr && pr.includes('`PR_COMMENT="${CLAUDE_SKILL_DIR}/../../shared/scripts/pr-comment.mjs"`'), pr);
   assert.ok(fs.statSync(path.resolve(OS_SKILL_DIR, "../../shared/scripts/pr-comment.mjs")).isFile());
-  // No copy of the router in the skill folder (ADR-013 D1): its scripts folder holds only the OpenSpec module.
-  assert.deepEqual(fs.readdirSync(path.join(OS_SKILL_DIR, "scripts")), ["openspec.mjs"]);
+  // No copy of the router in the skill folder (ADR-013 D1): its scripts folder holds only the chain adapter and OpenSpec implementation.
+  assert.deepEqual(fs.readdirSync(path.join(OS_SKILL_DIR, "scripts")).sort(), ["chain.mjs", "openspec.mjs"]);
 });
 
 test("the old base-directory placeholder is gone and Tuning names policy.json through ${CLAUDE_SKILL_DIR}", () => {

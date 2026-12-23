@@ -1,4 +1,5 @@
 // Shared pre-init setup. Router state and recovery remain owned by the router.
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ID_RE, firstLine, spawn, isEntryPoint } from "./pr-common.mjs";
@@ -19,8 +20,8 @@ function parseArgs(args) {
   const rest = flags.filter((flag) => flag !== "--cleanup");
   if (flags.length - rest.length > 1) throw new Error("--cleanup may appear only once");
   if (!ID_RE.test(id ?? "")) throw new Error("a valid change id is required");
-  if (rest.length === 0) return { id, chain: "10x", cleanup };
-  if (rest.length !== 2 || rest[0] !== "--chain" || !["10x", "openspec"].includes(rest[1])) {
+  if (rest.length === 0) return { id, chain: DEFAULT_CHAIN, cleanup };
+  if (rest.length !== 2 || rest[0] !== "--chain" || !CHAIN_IDS.includes(rest[1])) {
     throw new Error("expected only --chain 10x|openspec after the id");
   }
   return { id, chain: rest[1], cleanup };
@@ -131,7 +132,7 @@ function savedRunCandidates(opts, prefix, change, common, current) {
       || path.resolve(candidateCommon.stdout.trim()) !== path.resolve(common)
       || candidatePrefix.stdout.replace(/\n$/, "") !== prefix) continue;
     const meta = readRunIdentity(path.join(root, change));
-    if (!meta || meta.id !== opts.id || (meta.chain ?? "10x") !== opts.chain) continue;
+    if (!meta || meta.id !== opts.id || (meta.chain ?? DEFAULT_CHAIN) !== opts.chain) continue;
     candidates.push({ ...record, meta });
   }
   return candidates;
@@ -268,7 +269,7 @@ function readPending(file, { lockFree = false } = {}) {
     if (!isObject(pending)) throw new Error(file + " must hold a JSON object");
     if (typeof pending.root !== "string" || !path.isAbsolute(pending.root)
       || typeof pending.worktree !== "string" || !path.isAbsolute(pending.worktree)
-      || typeof pending.prefix !== "string" || !["10x", "openspec"].includes(pending.chain)
+      || typeof pending.prefix !== "string" || !CHAIN_IDS.includes(pending.chain)
       || typeof pending.startCommit !== "string" || !COMMIT_RE.test(pending.startCommit)
       || (Object.hasOwn(pending, "copyComplete") && pending.copyComplete !== true)) {
       throw new Error("invalid pending copy record");
@@ -356,10 +357,10 @@ async function prepare(opts, result, signal) {
   }
   const baseBranch = integrationBranch(config, git);
   const prefix = gitText(["rev-parse", "--show-prefix"]);
-  const change = `${opts.chain === "openspec" ? "openspec" : "context"}/changes/${opts.id}`;
+  const change = `${chainInfo(opts.chain).liveRoot}/${opts.id}`;
   let invocation = readRunIdentity(path.join(result.root, change));
   if (invocation && !Object.hasOwn(invocation, "isolated") && !Object.hasOwn(invocation, "branch")
-    && invocation.id === opts.id && (invocation.chain ?? "10x") === opts.chain) {
+    && invocation.id === opts.id && (invocation.chain ?? DEFAULT_CHAIN) === opts.chain) {
     // Opt-out runs record id/chain without an isolated branch and retain the in-flight-main setup case.
     invocation = null;
   }
@@ -618,7 +619,7 @@ function cleanup(opts, result) {
   if (result.case !== "created" || result.copied !== true) return;
   const config = readIsolationPolicy(result.root);
   if (!isolationEnabled(config)) throw new Error("Cleanup needs the original active isolation policy");
-  const change = `${opts.chain === "openspec" ? "openspec" : "context"}/changes/${opts.id}`;
+  const change = `${chainInfo(opts.chain).liveRoot}/${opts.id}`;
   const prefix = gitText(["rev-parse", "--show-prefix"]);
   const top = gitText(["rev-parse", "--show-toplevel"]);
   const common = gitText(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
@@ -652,7 +653,7 @@ function cleanup(opts, result) {
     validateRunIdentity(meta, selectedConfig, opts.id, opts.chain, branch, git);
     const sha = meta.startCommit;
     if (meta.id !== opts.id || meta.isolated !== true || meta.branch !== branch
-      || (meta.chain ?? "10x") !== opts.chain || meta.outcome?.action === "halt"
+      || (meta.chain ?? DEFAULT_CHAIN) !== opts.chain || meta.outcome?.action === "halt"
       || typeof sha !== "string" || !/^[0-9a-f]{40,64}$/.test(sha)) {
       throw new Error("Cleanup needs a successful isolated init with a retained start commit");
     }
@@ -706,6 +707,7 @@ async function main() {
   const onInt = () => controller.abort("SIGINT");
   const onTerm = () => controller.abort("SIGTERM");
   try {
+    await loadChains(opts.chain);
     if (opts.cleanup) cleanup(opts, result);
     else {
       process.on("SIGINT", onInt);
@@ -720,7 +722,7 @@ async function main() {
     process.off("SIGTERM", onTerm);
   }
   if (opts.cleanup && saved.case === "created" && saved.copied === true) {
-    const change = `${opts.chain === "openspec" ? "openspec" : "context"}/changes/${opts.id}`;
+    const change = `${chainInfo(opts.chain).liveRoot}/${opts.id}`;
     try {
       const { files, dirs } = sourceEntries(process.cwd(), change);
       result.left = [...files.map((entry) => entry.rel),

@@ -1,18 +1,11 @@
-import { CHAIN_DIRS, SHARED_DIR, SKILL_DIR } from "./run-identity.mjs";
+import { CHAIN_DIRS, SHARED_DIR, SKILL_DIR, DEFAULT_CHAIN, chainModule, installedChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  ROOT, out, readJson, mtime, readPlan, readReview, openFindingsConfig, openCounts, frontmatterField,
-  executed, writeLog, writeFileAtomic, lastIdx, trailingFailures, goalClass, isObject, rigorLevels, riskMeasured, loadPrices, estimateCost,
+  ROOT, out, readJson, executed, writeLog, writeFileAtomic, isObject, rigorLevels, loadPrices, estimateCost,
   halt, providerOf, hostOf, claudeCaptureMode, claudeDispatchBinding, claudeAttemptInput, prCommentField,
 } from "./state.mjs";
-import { readText, preplanFile, preplanNext, readComplexity, scoreNext, scoreSummary, replanNext } from "../../skills/10x-pipeline/scripts/preplan.mjs";
-import {
-  verifyImplement, executorNext, retryRows, unprovenTicks, retryNext, reviewWarning, doneNotes, withoutEvidence,
-  manualUnprovenIds, manualUnprovenWhyRows, manualVerifyNext, mergedReasons, manualNotProvedRows, verifyManual, CODE_REPLANS, codeReplanNext,
-  verifyCodeReplan, PROMPT_PLACEHOLDERS, NARROW_PLACEHOLDERS, render,
-} from "./steps.mjs";
-import { verifyOpenspecStep } from "../../skills/openspec-pipeline/scripts/openspec.mjs";
+import { PROMPT_PLACEHOLDERS, narrowPlaceholders, render } from "./steps.mjs";
 import { normalizeAccounting, unavailableEvidence, accountingFor, usageCoverage, usageFigure, TRANSCRIPT_LIMITATION } from "./usage.mjs";
 export { cleanUsage } from "./usage.mjs";
 
@@ -24,78 +17,7 @@ function archiveLines(id, meta, oneLine) {
   const o = meta.outcome;
   if (!o) return ["Archive: not run (run not ended)"];
   if (o.action !== "done") return ["Archive: not run (run halted)"];
-  const pending = Array.isArray(o.manualPending) ? o.manualPending : [];
-  const notes = doneNotes(o);
-  const unproven = notes.uncommittedTicks ?? [];
-  const manualUnproven = notes.manualUnproven ?? [];
-  const unprovenWhy = notes.manualUnprovenWhy ?? [];
-  const notProved = notes.manualNotProved ?? [];
-  // An OpenSpec run is archived by the OpenSpec CLI (ADR-013 D5), not by /10x-archive.
-  const requested = meta.chain === "openspec"
-    ? `Archive: requested - \`openspec archive ${id} --yes --json\` runs after this report was written; see the commit "chore(archive): close ${id}"`
-    : `Archive: requested - runs after this report was written; see the commit "chore(archive): close ${id}"`;
-  return [
-    requested,
-    ...(pending.length ? [`Manual checks pending: ${pending.length}`, ...pending.map((row) => `- ${oneLine(row)}`)] : []),
-    ...(manualUnproven.length ? [`Manual checks unproven: ${manualUnproven.length}`, ...manualUnproven.map((row) => `- ${oneLine(row)}`)] : []),
-    ...(unprovenWhy.length ? [`Manual checks unproven, reasons: ${unprovenWhy.length}`, ...unprovenWhy.map((row) => `- ${oneLine(row)}`)] : []),
-    ...(notProved.length ? [`Manual checks not proved: ${notProved.length}`, ...notProved.map((row) => `- ${oneLine(row)}`)] : []),
-    ...(unproven.length ? [`Ticked without a commit: ${unproven.length}`, ...unproven.map((row) => `- ${oneLine(row)}`)] : []),
-  ];
-}
-
-// The "Lesson candidates" section: the cleaned candidates of every approved impl-review entry, in log order, repeats dropped.
-// Nothing here runs /10x-lesson; the human pastes a command. No candidates, no lines.
-function lessonLines(log, oneLine) {
-  const seen = new Set();
-  const bullets = [];
-  for (const e of log) {
-    if (e.step !== "impl-review" || e.ok !== true) continue;
-    const list = e.signals?.lessonCandidates;
-    if (!Array.isArray(list)) continue;
-    for (const item of list) {
-      if (typeof item !== "string") continue;
-      const seed = oneLine(item);
-      const key = seed.toLowerCase();
-      if (!seed || seen.has(key)) continue;
-      seen.add(key);
-      bullets.push(`- \`/10x-lesson ${seed}\` (step ${e.n})`);
-    }
-  }
-  if (!bullets.length) return [];
-  return [
-    "## Lesson candidates",
-    "",
-    "Candidates from the implementation review. Run a command yourself; the pipeline never runs `/10x-lesson`.",
-    "",
-    ...bullets,
-    "",
-  ];
-}
-
-// The complexity score section, from log entries only: the summary of the ok score entry or the skip entry, then one
-// line per entry whose tier the score moved. No summary, no section.
-function complexityLines(fullLog) {
-  const summary = scoreSummary(fullLog);
-  if (!summary) return [];
-  const source = executed(fullLog).find((e) => e.step === "score" && e.ok && e.score === summary);
-  const factors = isObject(summary.factors) ? Object.entries(summary.factors).map(([name, value]) => `${name} ${value}`).join(", ") : "-";
-  const shifts = executed(fullLog).filter((e) => isObject(e.scoreShift)).map((e) => {
-    const s = e.scoreShift;
-    return `- ${e.step} ${s.shift > 0 ? "+" : ""}${s.shift}${s.effective ? "" : " not applied (clamp or floor)"} (step ${e.n})`;
-  });
-  return [
-    "## Complexity score",
-    "",
-    `Scores: cognitive ${summary.cognitive}, execution ${summary.execution} (${factors})`,
-    `Confidence: ${summary.confidence} · Unknowns: ${summary.unknowns}`,
-    `Source: ${source ? `score step ${source.n}` : "an existing complexity file, trusted as-is"}`,
-    "",
-    ...(shifts.length
-      ? ["Tier shifts (cognitive moves plan, execution moves implement; one rung each):", "", ...shifts]
-      : ["No tier shift."]),
-    "",
-  ];
+  return chainModule(meta.chain).archiveLines(id, o, oneLine);
 }
 
 // The Cost (estimate) line under the totals line: a blended rate over the steps that have a token figure and a price.
@@ -135,6 +57,7 @@ function usageLimitations(log, host) {
 }
 
 function buildReport(id, meta, fullLog) {
+  const mod = chainModule(meta.chain);
   const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
   const log = executed(fullLog).map((entry) => ({ ...entry, ...accountingFor(entry) }));
   const coverage = usageCoverage(log);
@@ -158,7 +81,7 @@ function buildReport(id, meta, fullLog) {
     const costCell = cost ? ` ${typeof usd === "number" ? `$${usd.toFixed(4)}` : "-"} |` : "";
     const provider = providerOf(e);
     const model = provider === "openai" && typeof e.result?.resolvedModel === "string" ? `${e.model} (${e.result.resolvedModel})` : e.model;
-    return `| ${e.n} | ${e.step === "implement" && e.template !== e.step ? `implement (${e.template})` : e.step} | ${provider} | ${model} | ${e.effort} | ${e.tier} | ${e.simple ? "yes" : "no"} | ${result} | ${t === null ? "-" : t} |${costCell}`;
+    return `| ${e.n} | ${mod.reportStep(e)} | ${provider} | ${model} | ${e.effort} | ${e.tier} | ${e.simple ? "yes" : "no"} | ${result} | ${t === null ? "-" : t} |${costCell}`;
   });
   const withTokens = log.filter((e) => tokens(e) !== null);
   const total = usageFigure(log, "totalTokens").total;
@@ -200,10 +123,7 @@ function buildReport(id, meta, fullLog) {
     ...sweptLines(log, oneLine),
     ...rollbackLines(log),
     ...neutralLines(log),
-    ...reviewLines(log),
-    ...manualCheckLines(log, oneLine),
-    ...complexityLines(fullLog),
-    ...lessonLines(log, oneLine),
+    ...mod.reportSections(log, fullLog, oneLine),
   ].join("\n");
 }
 
@@ -269,7 +189,7 @@ function neutralLines(log) {
   const rows = log.filter((e) => neutralCount(e) > 0).flatMap((e) => {
     const k = neutralCount(e);
     const notes = e.neutralRetries
-      .map((r) => (isObject(r) && typeof r.note === "string" ? cleanLessonCandidate(r.note, NEUTRAL_NOTE_MAX) : ""))
+      .map((r) => (isObject(r) && typeof r.note === "string" ? cleanReportNote(r.note, NEUTRAL_NOTE_MAX) : ""))
       .filter(Boolean);
     return [`- step ${e.n} ${e.step}: ${k} rerun${k === 1 ? "" : "s"} after an orchestrator fault`, ...notes.map((note) => `  - ${note}`)];
   });
@@ -285,18 +205,13 @@ function neutralLines(log) {
   ];
 }
 
-// The "Review findings" section: one line per executed review step that logged a `review` field, with the counts measured
-// from the header and, for a review with Decision lines, the findings still open. The figures are the ones stored when the
-// step ended, so the section says that a later edit of a review file is not reflected. None, no section.
-function reviewLines(log) {
+// Both chains report the measured verdict from the log, independent of later edits.
+export function reviewFindings(log, describe = () => ({})) {
   const count = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
   const rows = log.filter((e) => isObject(e.review)).map((e) => {
     const r = e.review;
-    const confirm = e.template === `${e.step}-confirm` ? " (confirmation)" : "";
+    const { confirm = "", open = "" } = describe(e, r);
     const verdict = typeof r.verdict === "string" && r.verdict !== "" ? r.verdict : "-";
-    const open = Number.isInteger(r.openCritical) && Number.isInteger(r.openWarnings)
-      ? `; ${r.openCritical} critical, ${r.openWarnings} warnings open`
-      : "";
     return `- step ${e.n} ${e.step}${confirm}: ${verdict}, ${count(r.critical)} critical, ${count(r.warnings)} warnings measured${open}`;
   });
   if (!rows.length) return [];
@@ -310,45 +225,20 @@ function reviewLines(log) {
   ];
 }
 
-// The "Manual checks" section, from log entries only: the rows the last manual-verify entry counts as proved, grouped by
-// evidence kind, then the rows it left pending with the merged reasons. Titles come from the first entry's baseline.
-// No manual-verify entry, no section.
-function manualCheckLines(log, oneLine) {
-  const runs = log.filter((e) => e.step === "manual-verify");
-  if (!runs.length) return [];
-  const last = runs[runs.length - 1];
-  const base = Array.isArray(runs[0].before?.manual) ? runs[0].before.manual : [];
-  const titles = new Map(base.filter((r) => isObject(r) && typeof r.id === "string").map((r) => [r.id, String(r.text ?? "")]));
-  const label = (id) => {
-    const text = withoutEvidence(oneLine(titles.get(id) ?? ""));
-    const title = text === id ? "" : text.startsWith(`${id} `) ? text.slice(id.length + 1) : text;
-    return `${oneLine(id)}${title ? ` ${title}` : ""}`;
-  };
-  const browser = new Set((Array.isArray(last.browserRows) ? last.browserRows : []).filter((id) => typeof id === "string"));
-  const mark = (id) => (browser.has(id) ? " [browser row]" : "");
-  const proved = (Array.isArray(last.proved) ? last.proved : []).filter((r) => isObject(r) && typeof r.id === "string");
-  const kinds = [...new Set(proved.map((r) => String(r.kind ?? "other")))];
-  const provedRows = kinds.flatMap((kind) => proved.filter((r) => String(r.kind ?? "other") === kind)
-    .map((r) => `- ${label(r.id)}${mark(r.id)} — ${kind} (${oneLine(r.file)})`));
-  const reasons = mergedReasons(log);
-  const pending = (Array.isArray(last.pending) ? last.pending : []).filter((id) => typeof id === "string");
-  const pendingRows = pending.map((id) => `- ${label(id)}${mark(id)} — not proved: ${oneLine(reasons.get(id) ?? "no reason recorded")}`);
-  const why = isObject(last.unprovenWhy) ? last.unprovenWhy : {};
-  const unprovenRows = (Array.isArray(last.unproven) ? last.unproven : []).filter((id) => typeof id === "string")
-    .map((id) => `- ${label(id)}${mark(id)} — unproven: ${oneLine(typeof why[id] === "string" && why[id] ? why[id] : "no valid evidence")}`);
-  return [
-    "## Manual checks",
-    "",
-    "Rows as recorded when the last manual-verify step ended. The kind comes from the evidence file name; the router never reads the content. Only browser, test, command or script evidence proves a browser row.",
-    "",
-    `Proved: ${provedRows.length}`,
-    ...(provedRows.length ? ["", ...provedRows] : []),
-    "",
-    `Not proved: ${pendingRows.length}`,
-    ...(pendingRows.length ? ["", ...pendingRows] : []),
-    "",
-    ...(unprovenRows.length ? [`Unproven: ${unprovenRows.length}`, "", ...unprovenRows, ""] : []),
-  ];
+// A short note for a report or lesson: no format characters, one line, no backticks, cut on a word boundary.
+export function cleanReportNote(raw, maxChars) {
+  let text = raw
+    .replace(/\p{Cf}/gu, "")
+    .replace(/[\p{Cc}\s]+/gu, " ")
+    .replace(/`/g, "'")
+    .trim();
+  const chars = Array.from(text);
+  if (chars.length > maxChars) {
+    let kept = chars.slice(0, maxChars);
+    if (chars[maxChars] !== " " && kept.includes(" ")) kept = kept.slice(0, kept.lastIndexOf(" "));
+    text = kept.join("").trim();
+  }
+  return text;
 }
 
 // Returns the report path relative to the project root.
@@ -365,7 +255,7 @@ export function finishRun(p, id, meta, log, result) {
   meta.outcome = { action: result.action, reason: result.reason };
   if (result.action === "done") {
     meta.outcome.manualPending = Array.isArray(result.manualPending) ? result.manualPending : [];
-    Object.assign(meta.outcome, doneNotes(result));
+    Object.assign(meta.outcome, chainModule(p.chain).doneFields(result));
   }
   writeFileAtomic(p.meta, JSON.stringify(meta, null, 2) + "\n");
   let report = null;
@@ -478,7 +368,7 @@ export function neutralRetry(p, id, meta, log, policy, visibility = {}, adapter)
     });
   }
   if (meta.providerMode && visibility.providersByStep) {
-    const templates = policy.splitProviders[meta.chain ?? "10x"].hostTemplates;
+    const templates = policy.splitProviders[meta.chain ?? DEFAULT_CHAIN].hostTemplates;
     const role = templates[last.template] === last.step ? last.template : last.step;
     visibility.providersByStep[role] = providerOf(last);
   }
@@ -497,7 +387,7 @@ export function neutralRetry(p, id, meta, log, policy, visibility = {}, adapter)
   }
   out({
     action: "run",
-    change: id, root: ROOT, chain: p.chain ?? "10x",
+    change: id, root: ROOT, chain: p.chain ?? DEFAULT_CHAIN,
     ...visibility,
     n: last.n,
     step: last.step,
@@ -518,101 +408,19 @@ export function neutralRetry(p, id, meta, log, policy, visibility = {}, adapter)
 
 // ---- result intake + verification ---------------------------------------
 
-// Keep only known signal keys with valid types: rigor (a level; never for a score entry), needsHuman (a short text) and,
-// for an impl-review entry only, lessonCandidates (a few short one-line rules).
-// Anything else is dropped. Returns null when nothing survives.
+// Only validated signal keys reach the log.
 const NEEDS_HUMAN_MAX = 300;
-const LESSON_DEFAULTS = { maxCandidates: 3, maxChars: 200 };
-
-// The two lesson limits; a value that is not a positive safe integer reads as the default.
-export function lessonLimits(policy) {
-  const cfg = isObject(policy?.lessons) ? policy.lessons : {};
-  const pick = (key) => (Number.isSafeInteger(cfg[key]) && cfg[key] > 0 ? cfg[key] : LESSON_DEFAULTS[key]);
-  return { maxCandidates: pick("maxCandidates"), maxChars: pick("maxChars") };
-}
-
-// One candidate seed: no format characters, one line, no backticks, cut on a word boundary.
-function cleanLessonCandidate(raw, maxChars) {
-  let text = raw
-    .replace(/\p{Cf}/gu, "")
-    .replace(/[\p{Cc}\s]+/gu, " ")
-    .replace(/`/g, "'")
-    .trim();
-  const chars = Array.from(text);
-  if (chars.length > maxChars) {
-    let kept = chars.slice(0, maxChars);
-    if (chars[maxChars] !== " " && kept.includes(" ")) kept = kept.slice(0, kept.lastIndexOf(" "));
-    text = kept.join("").trim();
-  }
-  return text;
-}
-
-function cleanLessonCandidates(raw, policy) {
-  if (!Array.isArray(raw)) return [];
-  const { maxCandidates, maxChars } = lessonLimits(policy);
-  const seen = new Set();
-  const clean = [];
-  for (const item of raw) {
-    if (typeof item !== "string") continue;
-    const text = cleanLessonCandidate(item, maxChars);
-    const key = text.toLowerCase();
-    if (!text || seen.has(key)) continue;
-    seen.add(key);
-    clean.push(text);
-    if (clean.length === maxCandidates) break;
-  }
-  return clean;
-}
-
-function cleanSignals(raw, policy, step) {
+function cleanSignals(raw, policy, step, mod) {
   if (!isObject(raw)) return null;
   const clean = {};
-  // The score only advises (ADR-007): a score result never raises the rigor level, whatever the generic suffix invites.
-  if (step !== "score" && typeof raw.rigor === "string" && rigorLevels(policy).includes(raw.rigor)) clean.rigor = raw.rigor;
+  if (step !== mod.advisoryStep && typeof raw.rigor === "string" && rigorLevels(policy).includes(raw.rigor)) clean.rigor = raw.rigor;
   if (raw.needsHuman === true) clean.needsHuman = "The subagent asked for a human (no reason given).";
   else if (typeof raw.needsHuman === "string") {
     const text = raw.needsHuman.replace(/\s+/g, " ").trim().slice(0, NEEDS_HUMAN_MAX);
     if (text) clean.needsHuman = text;
   }
-  if (step === "impl-review") {
-    const candidates = cleanLessonCandidates(raw.lessonCandidates, policy);
-    if (candidates.length) clean.lessonCandidates = candidates;
-  }
+  Object.assign(clean, mod.stepSignals(raw, policy, step));
   return Object.keys(clean).length ? clean : null;
-}
-
-// The review counts kept in the log entry: the verdict and the measured header counts, plus the open pair for a review
-// with Decision lines. Later reads (status, the report) use this copy, so a later edit of the review file changes nothing.
-function reviewRecord(read, policy) {
-  const rec = { verdict: read.verdict, critical: read.critical, warnings: read.warnings };
-  const open = openCounts(read, policy);
-  if (open.aware) { rec.openCritical = open.openCritical; rec.openWarnings = open.openWarnings; }
-  return rec;
-}
-
-const REVIEW_VERDICTS = {
-  "plan-review": new Set(["SOUND", "REVISE", "RETHINK"]),
-  "impl-review": new Set(["APPROVED", "NEEDS ATTENTION", "REJECTED"]),
-};
-
-function reviewProblem(step, file, read, attempt) {
-  const rel = path.relative(ROOT, file);
-  const expected = `Expected ${joinWords([...REVIEW_VERDICTS[step]])}.`;
-  if (!read.exists) return `Missing review artifact ${rel}. ${expected}`;
-  if (read.error) return `Cannot read review artifact ${rel}: ${read.error}. ${expected}`;
-  if (read.verdict === null) return `Missing review verdict in ${rel}. ${expected}`;
-  if (!REVIEW_VERDICTS[step].has(read.verdict)) {
-    return `Unknown review verdict ${JSON.stringify(read.verdict)} in ${rel}. ${expected}`;
-  }
-  if (attempt) {
-    const timeKey = step === "plan-review" ? "planReview" : "implReview";
-    // A rollback restores the dispatch timestamp, with possible sub-millisecond rounding by the filesystem.
-    const unchanged = Math.round(read.mtime) === Math.round(attempt.before?.mtimes?.[timeKey]);
-    if (unchanged || read.mtime <= attempt.startedAt) {
-      return `Stale review artifact ${rel} for step ${attempt.n} (${step}). Save a fresh review.`;
-    }
-  }
-  return null;
 }
 
 function removeResult(p) {
@@ -639,54 +447,8 @@ export function attachResult(p, log, policy, { id, chain, meta, agentId, adapter
   // The stored prompt is only kept while the step is pending (a neutral rerun returns it unchanged).
   delete last.pendingPrompt;
 
-  const plan = readPlan(p.plan);
-  let verified;
-  switch (last.step) {
-    // A plan verifies only with a pending Automated row: zero readable rows would read as finished work and skip implement.
-    case "plan": verified = plan.mtime > last.startedAt && (CODE_REPLANS.includes(last.template) ? verifyCodeReplan(last, plan) : plan.autoPending > 0); break;
-    case "plan-review":
-    case "impl-review": {
-      const file = last.step === "plan-review" ? p.planReview : p.implReview;
-      const read = readReview(file);
-      const problem = reviewProblem(last.step, file, read, last);
-      verified = problem === null;
-      if (verified) last.review = reviewRecord(read, policy);
-      else last.invalid = problem;
-      break;
-    }
-    case "research": {
-      const file = preplanFile(p, policy, last);
-      verified = file !== null && mtime(file) > last.startedAt && frontmatterField(file, "status") !== null;
-      break;
-    }
-    case "frame": {
-      // The Confidence label is never read: its section lists all three labels as bullets.
-      const file = preplanFile(p, policy, last);
-      verified = file !== null && mtime(file) > last.startedAt && /^## Reframed/m.test(readText(file));
-      break;
-    }
-    case "domain-brief": {
-      // The file comes from the entry's template, so the two domain templates verify against different files.
-      const file = preplanFile(p, policy, last);
-      verified = file !== null && mtime(file) > last.startedAt && frontmatterField(file, "type") === "refactor-plan";
-      break;
-    }
-    case "score": {
-      // The file must be newer than the step start and pass the shape checks. The evidence is never judged.
-      const read = readComplexity(p, policy);
-      verified = read.ok && mtime(p.complexity) > last.startedAt;
-      if (read.ok && verified) last.score = read.data;
-      if (!read.ok && read.exists) last.invalid = read.error;
-      break;
-    }
-    case "implement": verified = verifyImplement(last, plan, result, p, policy); break;
-    case "manual-verify": verified = verifyManual(last, ran, plan, result, p, policy); break;
-    // The OpenSpec steps (ADR-013 D4), each verified by the file it writes; os-verify also gets `review`.
-    case "os-propose":
-    case "os-apply":
-    case "os-verify": verified = verifyOpenspecStep(last, p); break;
-    default: verified = true; // fix: trust status, the next impl-review checks the code
-  }
+  const mod = chainModule(chain ?? p.chain);
+  const { verified, failedReview } = mod.verifyStep(last, p, ran, result, policy);
   // The raw signals object never reaches run.jsonl; only the cleaned one does.
   const { signals: rawSignals, usage: rawUsage, usageEvidence: rawEvidence, ...stored } = result;
   let accounting;
@@ -711,7 +473,7 @@ export function attachResult(p, log, policy, { id, chain, meta, agentId, adapter
   } else accounting = normalizeAccounting(rawUsage, rawEvidence);
   last.result = { ...stored, ...accounting };
   Object.assign(last, accounting);
-  const signals = cleanSignals(rawSignals, policy, last.step);
+  const signals = cleanSignals(rawSignals, policy, last.step, mod);
   if (signals) last.signals = signals;
   last.verified = verified;
   last.ok = result.status === "done" && verified;
@@ -719,292 +481,7 @@ export function attachResult(p, log, policy, { id, chain, meta, agentId, adapter
   // Persist before deleting: a router error later in `next` must not lose the result.
   writeLog(p.log, log);
   removeResult(p);
-  return Object.hasOwn(REVIEW_VERDICTS, last.step) && last.invalid ? last : null;
-}
-
-// The open findings of an aware review are over the line when one is critical or the open warnings exceed the shared
-// tolerance (review.reviseToleranceWarnings, for both reviews).
-function openOverTolerance(oc, policy) {
-  return oc.openCritical > 0 || oc.openWarnings > policy.review.reviseToleranceWarnings;
-}
-
-// review.confirmRounds[<level>], read tolerantly: a value that is not a non-negative integer reads as the shipped default
-// (0, off). It caps the confirmation reviews of each kind per run.
-function confirmRounds(policy, level) {
-  const v = policy?.review?.confirmRounds?.[level];
-  return Number.isInteger(v) && v >= 0 ? v : 0;
-}
-
-// The confirmation round: an extra review of the same kind (same step name, so freshness and the tier policy of the review
-// apply; only the template differs) after an aware review that applied fixes and left nothing open. The caller has checked
-// the verdict, `applied` and the open counts. The count is every executed entry with the confirm template, failed ones
-// included, so N is a hard cap and a confirmation that applied fixes again schedules the next one only below it.
-function confirmNext(kind, label, log, policy, level, oc) {
-  const cap = confirmRounds(policy, level);
-  const template = `${kind}-review-confirm`;
-  const ran = log.filter((e) => e.template === template).length;
-  if (ran >= cap) return null;
-  return {
-    step: `${kind}-review`,
-    template,
-    bump: 0,
-    reason: `${label} applied ${oc.applied} fix(es) and left nothing open: confirmation round ${ran + 1} of ${cap}: self-applied fixes unchecked`,
-  };
-}
-
-// "A, B or C" for the Decision words a halt text offers.
-function joinWords(words) {
-  if (words.length <= 1) return words.join("");
-  return `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
-}
-
-// The halt of an aware review that left open findings: what is open, then the way back in (set the Decision lines or triage
-// with the review skill), plus the findings the header counts without a block, plus, in an isolated run, the commit rule
-// (the next failed step rolls back to its startSha and would restore the open lines).
-function openFindingsHalt(label, skillName, file, oc, policy, meta) {
-  const rel = path.relative(ROOT, file);
-  const ids = oc.ids.length ? ` (${oc.ids.join(", ")})` : "";
-  let text = `${label} left ${oc.openCritical} open critical and ${oc.openWarnings} open warnings${ids}. Needs a human.`;
-  if (oc.unparsed > 0) {
-    text += ` Plus ${oc.unparsed} counted in the Findings header with no ### F<n> block: add a block with a Decision line for each, or lower the header count.`;
-  }
-  const words = joinWords([...openFindingsConfig(policy).closed]);
-  text += ` Set each finding's Decision in ${rel} (${words}) or triage with /${skillName} ${rel}, then run /agent-smith:10x-pipeline ${meta.id} again.`;
-  if (meta.isolated === true) text += " Commit the edit in the run worktree first: a failed step rolls back uncommitted edits.";
-  return { halt: text };
-}
-
-// An invalid intake remains authoritative until a later review, a new plan or code state, or a fresh valid artifact.
-function reviewRecovery(step, file, read, log, sourceAt, ctx) {
-  const i = lastIdx(log, [step], false);
-  const attempt = log[i];
-  if (i <= sourceAt || attempt?.ok !== false || attempt.verified !== false) return null;
-  let problem = attempt === ctx.justFailedReview ? attempt.invalid : reviewProblem(step, file, read, attempt);
-  if (problem === null && !Object.hasOwn(attempt, "timestamps") && (attempt.rolledBack || attempt.kept)) {
-    problem = ctx.legacyReviewCheck?.(file, attempt) ?? null;
-  }
-  if (problem === null) return { recovered: true };
-  const reason = attempt.invalid && problem !== attempt.invalid ? `${attempt.invalid} Current artifact: ${problem}` : problem;
-  return {
-    problem: reason,
-    confirmation: attempt.template === `${step}-confirm`,
-  };
-}
-
-function implReviewNext(log, plan, policy, reviewFailure) {
-  const struggled = log.some((e) => e.step === "fix" || (e.step === "implement" && !e.ok && !e.fallback));
-  return {
-    step: "impl-review",
-    ...reviewWarning(log, plan, policy),
-    bump: struggled ? policy.escalation.hardChangeReviewerBump : 0,
-    reason: reviewFailure ?? (struggled ? "implementation needed retries or fixes" : "implementation complete"),
-    ...(reviewFailure ? { reviewFailure } : {}),
-  };
-}
-
-export const LEGACY_REPLAN_HALT_PREFIX = "The re-plan after";
-
-export function replanRecoveryProblem(last, plan, previousOutcome) {
-  const legacyEdit = !Object.hasOwn(last, "planBaseline") && Number.isFinite(last.finishedAt) &&
-    previousOutcome?.action === "halt" && typeof previousOutcome.reason === "string" &&
-    previousOutcome.reason.startsWith(LEGACY_REPLAN_HALT_PREFIX) && plan.mtime > last.finishedAt;
-  if (!last.replanAck && !legacyEdit) return "The re-plan failed.";
-  if (!plan.exists) return "plan.md is missing.";
-  if (plan.fingerprint === last.planBaseline) return "plan.md content is unchanged.";
-  if (!plan.hasProgress) return "plan.md has no ## Progress section.";
-  if (plan.autoPending <= 0) return "plan.md has no pending Automated rows.";
-  if (verifyCodeReplan(last, plan)) return null;
-  const checked = new Set(plan.phaseList.flatMap((phase) => phase.auto.filter((row) => row.done).map((row) => row.id)));
-  const missing = last.before.done.filter((id) => !checked.has(id));
-  return `plan.md is missing previously checked Automated row IDs: ${missing.join(", ")}.`;
-}
-
-export function decide(p, fullLog, policy, meta, ctx) {
-  const E = policy.escalation;
-  const L = policy.limits;
-  const log = executed(fullLog);
-  const plan = readPlan(p.plan);
-  let pr = readReview(p.planReview);
-  const ir = readReview(p.implReview);
-  const count = (step) => log.filter((e) => e.step === step).length;
-
-  if (!fs.existsSync(path.join(p.change, "change.md"))) {
-    return { halt: `No change folder. Run /10x-new ${meta.id} first.` };
-  }
-
-  // A review can also have edited Progress. Resolve outstanding failures before scheduling from those edits.
-  const lp = lastIdx(log, ["plan"]);
-  const lcode = lastIdx(log, ["implement", "fix"]);
-  const planRecovery = reviewRecovery("plan-review", p.planReview, pr, log, lp, ctx);
-  const implRecovery = reviewRecovery("impl-review", p.implReview, ir, log, lcode, ctx);
-  if (planRecovery?.confirmation) return { halt: planRecovery.problem };
-  if (implRecovery?.confirmation) return { halt: implRecovery.problem };
-  if (planRecovery?.problem) {
-    return { step: "plan-review", bump: 0, reason: planRecovery.problem, reviewFailure: planRecovery.problem };
-  }
-  if (implRecovery?.problem) return implReviewNext(log, plan, policy, implRecovery.problem);
-
-  // A failed first plan that left no pending Automated row is asked for again, so a non-isolated run (no rollback of
-  // plan.md) never reads its empty Progress as finished work. A plan supplied at init has no plan entry and routes as before.
-  const codeRan = log.some((e) => e.step === "implement" || e.step === "fix");
-  const lastPlan = [...log].reverse().find((e) => e.step === "plan");
-  const planRetry = lp < 0 && lastPlan?.template === "plan" && !lastPlan.ok && !lastPlan.verified &&
-    plan.autoPending === 0 && !codeRan;
-  if (!plan.exists || !plan.hasProgress || planRetry) {
-    const pre = preplanNext(p, fullLog, policy, meta, ctx);
-    if (pre) return pre;
-    const score = scoreNext(p, fullLog, policy, meta, ctx);
-    if (score) return score;
-    const { kind, keyword } = goalClass(meta.goal, policy);
-    const B = policy.complexity.firstPlan?.bump ?? {};
-    return {
-      step: "plan",
-      template: "plan",
-      bump: kind === "hard" ? B.hard : B.plain,
-      bumpWhy: `goal class ${kind}`,
-      reason: `${!plan.exists ? "no plan yet" : !plan.hasProgress ? "plan.md has no ## Progress" : `plan.md has no pending Automated Progress row (read ${plan.rows} rows)`} (goal: ${kind}${keyword ? `, "${keyword}"` : ""})`,
-    };
-  }
-
-  const workStarted = codeRan || plan.autoDone > 0;
-
-  // Plan review is fresh if it ran after the last successful plan step.
-  const lpr = lastIdx(log, ["plan-review"]);
-  const prFresh = planRecovery?.recovered || (lp >= 0 || lpr >= 0
-    ? pr.exists && lpr > lp
-    : pr.exists && (plan.autoDone > 0 || pr.mtime >= plan.mtime));
-  if (!prFresh) {
-    // A plan-review skip written after the last successful plan step counts as handled.
-    // It holds while the level can still skip, and for good once implement or fix has run.
-    const skipAt = fullLog.map((e, i) => (e.skipped && e.step === "plan-review" ? i : -1)).reduce((a, b) => Math.max(a, b), -1);
-    const planAt = fullLog.map((e, i) => (!e.skipped && e.step === "plan" && e.ok ? i : -1)).reduce((a, b) => Math.max(a, b), -1);
-    const skippable = (policy.rigor.skipPlanReviewAt ?? []).includes(ctx.level);
-    if (skipAt > planAt && (skippable || codeRan)) {
-      pr = { exists: false, verdict: null, critical: 0, warnings: 0, mtime: 0 }; // absent after a skip
-    } else {
-      const source = ctx.risk?.source ?? "unavailable";
-      const planPathCount = ctx.risk?.planPaths ?? 0;
-      const unclassified = ctx.risk?.unclassified?.length ?? 0;
-      const measured = riskMeasured(ctx.risk);
-      if (skippable && !codeRan && plan.autoDone === 0 && measured) {
-        return {
-          skip: {
-            step: "plan-review",
-            reason: `rigor ${ctx.level}: plan-review skipped (churn ${source}, ${planPathCount} plan paths, none hot)`,
-            risk: { source, planPaths: planPathCount },
-          },
-        };
-      }
-      const why = skippable && !measured ? `plan changed since last review; risk not measured (${source}, ${planPathCount} plan paths${unclassified ? `, ${unclassified} unclassified` : ""})` : "plan changed since last review";
-      return { step: "plan-review", bump: 0, reason: why };
-    }
-  } else {
-    const problem = reviewProblem("plan-review", p.planReview, pr);
-    if (problem) return { halt: problem };
-  }
-
-  // A REVISE with Decision lines routes on its open findings: nothing open (within the tolerance) goes on, anything else
-  // halts, or re-plans under onOpen "retry". A review without Decision lines keeps the measured header counts. RETHINK
-  // never reads the open counts.
-  const prOpen = openCounts(pr, policy);
-  const prAware = prOpen.aware && pr.verdict === "REVISE";
-  const needsReplan =
-    pr.verdict === "RETHINK" ||
-    (pr.verdict === "REVISE" && (prAware
-      ? openOverTolerance(prOpen, policy)
-      : pr.critical > 0 || pr.warnings > policy.review.reviseToleranceWarnings));
-  if (needsReplan && !workStarted) {
-    if (prAware) {
-      if (openFindingsConfig(policy).onOpen !== "retry") {
-        return openFindingsHalt("Plan review REVISE", "10x-plan-review", p.planReview, prOpen, policy, meta);
-      }
-      return replanNext(log, pr, policy, ctx.level, prOpen);
-    }
-    return replanNext(log, pr, policy, ctx.level);
-  }
-  // Nothing open after a REVISE that applied fixes: with review.confirmRounds above 0, a confirmation review first.
-  if (prAware && !workStarted && prOpen.applied > 0 && prOpen.openCritical === 0 && prOpen.openWarnings === 0) {
-    const confirm = confirmNext("plan", `plan review ${pr.verdict}`, log, policy, ctx.level, prOpen);
-    if (confirm) return confirm;
-  }
-
-  const reopen = retryRows(log, plan, policy);
-  if (plan.autoPending > 0 || reopen.length) {
-    if (needsReplan) {
-      return { halt: `Plan review ${pr.verdict} blocks remaining implementation work after implementation started. Needs a human.` };
-    }
-    const replan = codeReplanNext("failure", log, policy, ctx);
-    if (replan) return replan;
-    let bump = 0;
-    const why = [`${plan.autoPending} automated rows pending`];
-    if (pr.warnings >= E.noisyPlanReviewWarnings) { bump += E.noisyPlanReviewBump; why.push(`plan review had ${pr.warnings} warnings`); }
-    if (pr.verdict === "SOUND" && pr.critical === 0 && pr.warnings === 0 && trailingFailures(log, "implement") === 0) {
-      bump -= E.cleanReviewDrop; why.push("clean plan review");
-    }
-    if (reopen.length) return retryNext(plan, reopen, policy, { bump, why });
-    return executorNext(plan, log, policy, ctx, { bump, why }, p.plan) ?? { step: "implement", bump, reason: why.join(", ") };
-  }
-
-  // All automated rows done. Review is stale if code moved after the last review.
-  const lir = lastIdx(log, ["impl-review"]);
-  const irFresh = implRecovery?.recovered || (lir >= 0 || lcode >= 0
-    ? ir.exists && lir > lcode
-    : ir.exists && ir.mtime >= plan.mtime);
-  if (!irFresh) {
-    const verify = manualVerifyNext(plan, log, policy, ctx, meta);
-    if (verify) return verify;
-    return implReviewNext(log, plan, policy);
-  }
-
-  const problem = reviewProblem("impl-review", p.implReview, ir);
-  if (problem) return { halt: problem };
-
-  // A NEEDS ATTENTION with Decision lines routes on its open findings: nothing open (within the tolerance) is done, anything
-  // else halts, or runs fix under onOpen "retry". review.fixOnNeedsAttention applies only to a review without Decision
-  // lines. REJECTED never reads the open counts.
-  const irOpen = openCounts(ir, policy);
-  const irAware = irOpen.aware && ir.verdict === "NEEDS ATTENTION";
-  const irOver = irAware && openOverTolerance(irOpen, policy);
-  const retryOpen = openFindingsConfig(policy).onOpen === "retry";
-  if (irOver && !retryOpen) {
-    return openFindingsHalt("Implementation review NEEDS ATTENTION", "10x-impl-review", p.implReview, irOpen, policy, meta);
-  }
-  const needsFix =
-    ir.verdict === "REJECTED" ||
-    (ir.verdict === "NEEDS ATTENTION" && (irAware ? irOver : ir.critical > 0 || policy.review.fixOnNeedsAttention));
-  if (needsFix) {
-    const replan = ir.verdict === "REJECTED" ? codeReplanNext("rejected", log, policy, ctx, { fixes: count("fix") }) : null;
-    if (replan) return replan;
-    const loops = count("fix") + log.filter((e) => e.template === "plan-rejected").length;
-    if (loops >= L.maxFixLoops) return { halt: `Implementation still ${ir.verdict} after ${loops} fix loops. Needs a human.` };
-    const lastCode = [...log].reverse().find((e) => e.step === "implement" || e.step === "fix");
-    return {
-      step: "fix",
-      template: "fix",
-      verdict: ir.verdict,
-      floorTier: lastCode ? lastCode.tier : undefined,
-      bump: ir.verdict === "REJECTED" ? E.rejectedBump : 0,
-      reason: `impl review ${ir.verdict} (${ir.critical} critical, ${ir.warnings} warnings)${irAware ? `; open ${irOpen.openCritical} critical, ${irOpen.openWarnings} warnings` : ""}`,
-    };
-  }
-
-  // Nothing open after a NEEDS ATTENTION that applied fixes: with review.confirmRounds above 0, a confirmation review first.
-  if (irAware && irOpen.applied > 0 && irOpen.openCritical === 0 && irOpen.openWarnings === 0) {
-    const confirm = confirmNext("impl", `impl review ${ir.verdict}`, log, policy, ctx.level, irOpen);
-    if (confirm) return confirm;
-  }
-
-  return {
-    done: true,
-    reason: `impl review ${ir.verdict}`,
-    manualPending: plan.manualPending,
-    ...doneNotes({
-      uncommittedTicks: unprovenTicks(log, plan, policy),
-      manualUnproven: manualUnprovenIds(log, plan),
-      manualUnprovenWhy: manualUnprovenWhyRows(log, plan),
-      manualNotProved: manualNotProvedRows(log, plan),
-    }),
-  };
+  return failedReview;
 }
 
 // ---- prompt text ------------------------------------------------------------
@@ -1094,7 +571,7 @@ export function checkRules(policy, dirs = RULE_DIRS) {
 // (prompts.chain-<chain>, rendered), the generic defaults (prompts.suffix, unrendered), then the always-true block: the
 // step file and the chain file (rendered, each optional) and top.md last (unrendered, required), so the RESULT format
 // ends every prompt. Earlier defaults are more specific, and top.md states the precedence.
-export function ruleTail(policy, { chain = "10x", step, vars = {}, dirs = RULE_DIRS } = {}) {
+export function ruleTail(policy, { chain = DEFAULT_CHAIN, step, vars = {}, dirs = RULE_DIRS } = {}) {
   const key = `chain-${chain}`;
   const stepFile = stepRuleFile(dirs, chain, step);
   return [
@@ -1107,9 +584,10 @@ export function ruleTail(policy, { chain = "10x", step, vars = {}, dirs = RULE_D
 }
 
 // The first {name} in a prompt template that the router never fills for it (PROMPT_PLACEHOLDERS, or its own shorter
-// list in NARROW_PLACEHOLDERS), as a halt text, else null. A template that does not resolve is skipped: checkPrompts
+// list in narrowPlaceholders()), as a halt text, else null. A template that does not resolve is skipped: checkPrompts
 // reports it with its own text. Never throws.
 export function promptProblem(policy) {
+  const narrow = narrowPlaceholders();
   const prompts = isObject(policy?.prompts) ? policy.prompts : {};
   for (const template of Object.keys(prompts).filter((key) => key !== "byFile")) {
     let text;
@@ -1118,7 +596,7 @@ export function promptProblem(policy) {
     } catch {
       continue;
     }
-    const known = Object.hasOwn(NARROW_PLACEHOLDERS, template) ? NARROW_PLACEHOLDERS[template] : PROMPT_PLACEHOLDERS;
+    const known = Object.hasOwn(narrow, template) ? narrow[template] : PROMPT_PLACEHOLDERS;
     for (const [, name] of text.matchAll(/\{(\w+)\}/g)) {
       if (!known.includes(name)) {
         return `policy.prompts.${template} uses {${name}}, which the router never fills. Known placeholders: ${known.join(", ") || "none"}. ` +
@@ -1127,6 +605,15 @@ export function promptProblem(policy) {
     }
   }
   return null;
+}
+
+const LESSON_DEFAULTS = { maxCandidates: 3, maxChars: 200 };
+
+// The two lesson limits; a value that is not a positive safe integer reads as the default.
+export function lessonLimits(policy) {
+  const cfg = isObject(policy?.lessons) ? policy.lessons : {};
+  const pick = (key) => (Number.isSafeInteger(cfg[key]) && cfg[key] > 0 ? cfg[key] : LESSON_DEFAULTS[key]);
+  return { maxCandidates: pick("maxCandidates"), maxChars: pick("maxChars") };
 }
 
 // The upstream artifacts of preplan.artifacts that exist in the change folder, as a prompt line, else "".
@@ -1157,9 +644,9 @@ export function stepAgent(policy, step) {
 }
 
 // Archive dispatch historically ignores restricted mappings. Both Claude assembly sites share the guarded default.
-export function dispatchAgent(policy, target, step) {
+export function dispatchAgent(policy, target, step, archive = false) {
   if (providerOf(target) !== "claude") return null;
-  const restricted = ["archive", "os-archive"].includes(step) ? null : stepAgent(policy, step);
+  const restricted = archive ? null : stepAgent(policy, step);
   return restricted ?? "agent-smith:step";
 }
 
@@ -1174,8 +661,11 @@ export function advisorOn(policy, template) {
   if (!isObject(c) || c.enabled !== true) return false;
   const list = c.templates;
   if (!Array.isArray(list) || !list.every((t) => typeof t === "string")) return false;
-  return list.includes(template)
-    || (["manual-verify-openai", "manual-verify-headless"].includes(template) && list.includes("manual-verify"));
+  if (list.includes(template)) return true;
+  for (const mod of installedChains()) {
+    if (list.includes(mod.advisorAliases[template])) return true;
+  }
+  return false;
 }
 
 // Native Claude capabilities cannot be honored by an OpenAI child; never silently drop the opt-in.

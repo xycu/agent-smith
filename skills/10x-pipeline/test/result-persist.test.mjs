@@ -1,4 +1,5 @@
 // A router error after attachResult must not lose the step result: run.jsonl holds it before last-result.json goes.
+import { loadChains } from "../../../shared/scripts/chains.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,6 +15,8 @@ import { makeProject, planText, freshPlan as writePlan } from "./fixture.mjs";
 import {
   GOAL, skip, resultPath, executedEntries, projectFor, start, output, nextIn, forged, nativeDispatch,
 } from "../../../shared/test/result-persist-cases.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 const BROKEN = { rigor: { levels: null } };

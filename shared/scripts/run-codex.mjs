@@ -1,4 +1,5 @@
 // Standalone execution boundary. Router state is read-only here, and no router command is imported.
+import { CHAIN_IDS, DEFAULT_CHAIN, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -281,7 +282,8 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
     child.stdin.end(input);
   });
   try {
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(id ?? "") || !["10x", "openspec"].includes(chain)) refuse("Invalid change ID or chain.");
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id ?? "") || !CHAIN_IDS.includes(chain)) refuse("Invalid change ID or chain.");
+    await loadChains(chain);
     lock = acquireRunLock(id, chain, refuse);
     const required = validateAction(action, id, chain, "openai");
     const { grant, why } = gitdirGrant(action.permissions ?? null);
@@ -317,7 +319,7 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
 import { writeSync } from "node:fs";
 process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ?? error) + "\\n"); process.exit(1); });
 `
-      + (required.openspec ? `try { proveOpenspecCli(process.argv[3]); } catch (error) { writeSync(2, String(error?.message ?? error) + "\\n"); writeSync(1, JSON.stringify({ toolkitUnavailable: true })); process.exit(1); }
+      + (required.requiredCli ? `try { proveOpenspecCli(process.argv[3]); } catch (error) { writeSync(2, String(error?.message ?? error) + "\\n"); writeSync(1, JSON.stringify({ toolkitUnavailable: true })); process.exit(1); }
 ` : "")
       + PERMISSION_PROBE, { mode: 0o600 });
     let proofText = "";
@@ -505,7 +507,7 @@ async function main() {
   }
   let action;
   try { action = JSON.parse(input); } catch { refuse("Expected a JSON router action on stdin."); }
-  const result = await runCodex(id, flags.chain ?? "10x", action);
+  const result = await runCodex(id, flags.chain ?? DEFAULT_CHAIN, action);
   process.stdout.write(JSON.stringify(result) + "\n");
   process.exitCode = result.completed ? 0 : 1;
 }

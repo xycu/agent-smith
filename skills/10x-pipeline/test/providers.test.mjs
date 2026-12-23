@@ -1,4 +1,5 @@
 // Provider/host dispatch contracts through the real CLI; no external model is called.
+import { loadChains } from "../../../shared/scripts/chains.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -8,6 +9,8 @@ import {
 } from "../../../shared/test/helpers.mjs";
 import { providerOf, policyProblems, pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { makeProject } from "./fixture.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 

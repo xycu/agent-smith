@@ -4,6 +4,7 @@
 // It never merges, never reviews, never force-pushes, never deletes a branch, worktree or ref and never writes git config.
 // Prints exactly one JSON object and exits 0 for every runtime outcome; exit 2 is for usage errors only.
 // Plain node: built-ins and standalone helpers only; no router module.
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -47,7 +48,7 @@ function readCoAuthor() {
 }
 
 function parseArgs(argv) {
-  const opts = { id: null, chain: "10x", report: null, remote: "origin", base: null, draft: false, timeoutMs: DEFAULT_TIMEOUT_MS };
+  const opts = { id: null, chain: DEFAULT_CHAIN, report: null, remote: "origin", base: null, draft: false, timeoutMs: DEFAULT_TIMEOUT_MS };
   const valued = new Set(["--chain", "--report", "--remote", "--base", "--timeout-ms"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -55,7 +56,7 @@ function parseArgs(argv) {
       const value = argv[++i];
       if (value === undefined) throw new UsageError(`${a} needs a value`);
       if (a === "--chain") {
-        if (value !== "10x" && value !== "openspec") throw new UsageError("--chain must be 10x or openspec");
+        if (!CHAIN_IDS.includes(value)) throw new UsageError("--chain must be 10x or openspec");
         opts.chain = value;
       } else if (a === "--report") {
         opts.report = value;
@@ -337,7 +338,7 @@ function sweptOf(opts, top) {
 
 function changeDir(opts) {
   if (opts.report !== null) return path.dirname(path.dirname(path.resolve(opts.report)));
-  return opts.chain === "openspec" ? path.join("openspec", "changes", opts.id) : path.join("context", "changes", opts.id);
+  return path.join(chainInfo(opts.chain).liveRoot, opts.id);
 }
 
 function reportPath(opts) {
@@ -493,7 +494,7 @@ function run(opts) {
   return result({ ...pushed, pr, manual: pr.action === "skipped" && pr.state === null ? manualPr(repo, branch, base) : null });
 }
 
-function main() {
+async function main() {
   let opts;
   try {
     opts = parseArgs(process.argv.slice(2));
@@ -505,6 +506,7 @@ function main() {
   }
   let out;
   try {
+    await loadChains(opts.chain);
     out = withPublicationLock(opts.id, () => run(opts));
   } catch (e) {
     const suspended = e instanceof PublicationSuspended;
@@ -514,4 +516,4 @@ function main() {
   process.stdout.write(`${JSON.stringify(out)}\n`);
 }
 
-if (isEntryPoint(import.meta.url)) main();
+if (isEntryPoint(import.meta.url)) await main();

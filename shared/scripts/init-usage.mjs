@@ -1,3 +1,4 @@
+import { chainInfo } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -75,7 +76,7 @@ export async function claudeUsagePreflight(policy, selection, neutralReplay, id,
   if (!policy.claudeCapture.require || process.env.AGENT_SMITH_CLAUDE_SESSION) return { warning };
   const recovery = transcript ? "Check CLAUDE_CODE_SESSION_ID and the projects directory under CLAUDE_CONFIG_DIR or ~/.claude"
     : `Run node "${path.join(PLUGIN_ROOT, "shared/scripts", "claude-capture.mjs")}" from a terminal outside Claude Code in the project root`;
-  const skill = chain === "openspec" ? "openspec-pipeline" : "10x-pipeline";
+  const { skill } = chainInfo(chain);
   return { stop: `${warning} ${recovery}, then run /agent-smith:${skill} ${id} again in that session with the same flags. ` +
     "A run that already has steps resumes with its saved host and provider mode. " +
     'To skip this check, set { "claudeCapture": { "require": false } } in context/foundation/agent-smith-policy.json. ' +

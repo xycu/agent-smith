@@ -338,20 +338,20 @@ The loader adds one import per command. The suite gets longer where shared tests
 
 #### Automated
 
-- [x] 2.1 The policy and prompt tests pass
-- [x] 2.2 A test proves that no prompt file name exists in both folders
-- [x] 2.3 The merged policy equals the baseline policy, apart from the listed prompt references
-- [x] 2.4 The policy loads for OpenSpec without the 10x folder
-- [x] 2.5 The Live KPI tool tests pass
+- [x] 2.1 The policy and prompt tests pass — da2561df
+- [x] 2.2 A test proves that no prompt file name exists in both folders — da2561df
+- [x] 2.3 The merged policy equals the baseline policy, apart from the listed prompt references — da2561df
+- [x] 2.4 The policy loads for OpenSpec without the 10x folder — da2561df
+- [x] 2.5 The Live KPI tool tests pass — da2561df
 
 ### Phase 3: Add the Chain Interface and the Boundary Test
 
 #### Automated
 
-- [ ] 3.1 The full suite passes without a changed assertion, apart from tests that import a moved function
-- [ ] 3.2 The boundary test passes
-- [ ] 3.3 The boundary test fails on a temporary chain import in a shared file
-- [ ] 3.4 A test proves that both chain modules export the same members
+- [x] 3.1 The full suite passes without a changed assertion, apart from tests that import a moved function
+- [x] 3.2 The boundary test passes
+- [x] 3.3 The boundary test fails on a temporary chain import in a shared file
+- [x] 3.4 A test proves that both chain modules export the same members
 
 ### Phase 4: Prove One-Chain Runs and Unchanged Routing
 

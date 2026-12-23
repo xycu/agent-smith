@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { planFileTokens, readPlan } from "../../../shared/scripts/state.mjs";
+import { planFileTokens, readPlan } from "../scripts/state.mjs";
 import { readComplexity } from "../scripts/preplan.mjs";
-import { verifyManual } from "../../../shared/scripts/steps.mjs";
+import { verifyManual } from "../scripts/steps.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
 const policy = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));

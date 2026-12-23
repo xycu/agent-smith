@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Router for /agent-smith:10x-pipeline.
-// Decides the next step, model and effort from disk artifacts (plan.md Progress,
-// review verdicts) plus the run log. The orchestrator never picks a model itself.
+// Router for the installed pipelines. The selected skill reads its artifacts and
+// decides the step. The orchestrator never picks a model itself.
 //
 // Usage (run from the project root):
 //   node route.mjs init   <change-id> [--goal "<text>"] [--rigor lean|standard|thorough] [--archive] [--chrome [false]] [--pr-comment [false]]   # Chrome is on unless --chrome false
@@ -15,30 +14,27 @@
 //   Every command takes --chain 10x|openspec. Without it, a run whose openspec/changes/<id>/agent-smith/meta.json
 //   (or that of its archive folder) holds chain "openspec" is an OpenSpec run; any other run is 10x.
 //
-// Policy: <skill>/policy.json and skills/openspec-pipeline/policy.json, deep-merged with
-// context/foundation/agent-smith-policy.json if present. Always-true rules: <skill>/rules/ (ADR-023).
+// Policy and rules are layered across shared/ and the installed skill folders.
+import { CHAINS, CHAIN_IDS, DEFAULT_CHAIN, chainInfo, chainModule, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { normalizeAccounting, cleanInvocation, claudePathId, claudeCaptureSupported, readBoundedFile, accountingFor, usageCoverage, usageFigure, addFigures, TRANSCRIPT_LIMITATION } from "./usage.mjs";
 import {
-  ROOT, ID_RE, out, parseFlags, loadPolicy, policyProblems, readPlan, archiveDirs, archiveRoot, isArchiveName, frontmatterField, guardArchived, paths, readLog, executed,
+  ROOT, ID_RE, out, parseFlags, loadPolicy, policyProblems, archiveDirs, archiveRoot, isArchiveName, guardArchived, paths, readLog, executed,
   inspectMeta, readMeta, writeLog, writeFileAtomic, cleanupStateTemps, isFailure, budgetSteps, isObject, rigorLevels, maxLevel, resolveRigor, SHA_RE, runGit, gitOut,
-  ignoredProbePaths, measureRisk, riskMeasured, scoreConfig, halt, acquireRunLock, priceTable, loadPrices, estimateCost, roundUsd,
+  ignoredProbePaths, measureRisk, riskMeasured, halt, acquireRunLock, priceTable, loadPrices, estimateCost, roundUsd,
   providerOf, hostOf, selectionProblem, providersByStep, stepPolicy, dispatchTarget, claudeDispatchBinding,
   prCommentField,
 } from "./state.mjs";
-import { scoreSummary } from "../../skills/10x-pipeline/scripts/preplan.mjs";
-import { beforeExtra, doneNotes, manualRows, tierFor, render } from "./steps.mjs";
-import { readOpenspec, decideOpenspec, missingChangeReason } from "../../skills/openspec-pipeline/scripts/openspec.mjs";
+import { tierFor, render } from "./steps.mjs";
 import {
-  writeReport, finishRun, endRun, lessonLimits, attachResult, decide, promptText, checkPrompts, promptProblem, artifactsLine, dispatchAgent,
+  writeReport, lessonLimits, finishRun, endRun, attachResult, promptText, checkPrompts, promptProblem, artifactsLine, dispatchAgent,
   advisorOn, neutralRetry, neutralPending, cleanUsage, dispatchProblem, ruleTail, checkRules, prepareHandoff, publishHandoff, cleanupHandoff,
-  replanRecoveryProblem,
 } from "./flow.mjs";
 import {
-  provenanceConfig, provenanceRecord, recordDrift, provenanceWarnings, authorityLine, gitMessage, notWorkTree,
-  isolationOn, isolationCheck, worktreeLine, startCommit, stepCommit, fileTimes, resumeTimes, rollback, undoRollback, legacyReviewProblem,
+  provenanceConfig, provenanceRecord, recordDrift, provenanceWarnings, gitMessage, notWorkTree,
+  isolationOn, isolationCheck, worktreeLine, startCommit, stepCommit, resumeTimes, rollback, undoRollback,
   archiveDone, lateUsagePrecheck, lateUsageCommit,
 } from "./isolation.mjs";
 import { initPermissionWarnings } from "./init-permissions.mjs";
@@ -46,11 +42,6 @@ import { initUsageWarning, claudeUsagePreflight } from "./init-usage.mjs";
 
 // Only the call that made a rollback can undo it on halt. Recovery in a new process restores timestamps only.
 let undoOnError = null;
-
-// A 10x run needs change.md (same text as decide in flow.mjs); halt before any write of init, next and status --report.
-function haltNoChangeMd(p, id) {
-  if (!fs.existsSync(path.join(p.change, "change.md"))) halt(`No change folder. Run /10x-new ${id} first.`);
-}
 
 // A rule file that cannot be read (a missing rules/top.md, a folder in place of a file) as a halt text, else null, so
 // init, next and usage halt on a broken install before anything is written (ADR-023).
@@ -79,11 +70,10 @@ function mutationMeta(p) {
 
 async function next(id, policy, chain, validatedLog = null, agentId) {
   const p = paths(id, policy, chain);
-  const openspec = chain === "openspec";
+  const mod = chainModule(chain);
   guardArchived(p, id);
-  // The router never creates an OpenSpec change (D3), so a missing folder halts before agent-smith/ is made.
-  if (openspec && !fs.existsSync(p.change)) halt(`${missingChangeReason(id)} Nothing was written.`);
-  if (!openspec) haltNoChangeMd(p, id);
+  const missing = mod.changeProblem(p, id, "next");
+  if (missing) halt(missing);
   const meta = mutationMeta(p) ?? { id, goal: "" };
   const adapter = hostOf(meta) === "claude" ? await import("./claude-usage.mjs").catch(() => null) : null;
   if (isolationOn(policy) && meta.isolated !== true) {
@@ -105,18 +95,12 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
   const previousOutcome = lastRan?.result ? meta.outcome : null;
   const justFailedReview = attachResult(p, log, policy, { id, chain, meta, agentId, adapter });
   cleanupHandoff(p, log);
-  const failedReplan = !openspec && lastRan?.template === "plan-replan" && isFailure(lastRan);
-  const replanPlan = failedReplan ? readPlan(p.plan, { fingerprint: true }) : null;
-  const replanProblem = failedReplan ? replanRecoveryProblem(lastRan, replanPlan, previousOutcome) : null;
-  // A first halt restores the failed step's partial edits. Compare future repairs with those bytes, before rollback.
-  if (replanProblem && !lastRan.replanAck && !Object.hasOwn(lastRan, "planBaseline")) {
-    lastRan.planBaseline = replanPlan.fingerprint;
-  }
+  const recovery = mod.failedStepRecovery(p, lastRan, previousOutcome, meta);
   // An isolated run commits what a successful step left before risk, rigor and decide read the files.
   stepCommit(p, id, meta, log, policy);
   // An isolated run rolls a failed step back before risk, rigor and decide read the files. When this call ends in a
   // halt instead of a next step, the rollback is undone first, so the partial edits stay for a human.
-  const rb = failedReplan && !replanProblem ? null : rollback(p, id, meta, log, policy);
+  const rb = recovery?.keep ? null : rollback(p, id, meta, log, policy);
   const undoFailure = () => {
     const failure = undoRollback(p, meta, log, rb);
     if (!failure || rb.last.kept) return failure;
@@ -140,7 +124,7 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
     return endRun(p, id, meta, log, { ...visibility, ...result });
   };
 
-  const planNow = (!rb && replanPlan) || readPlan(p.plan);
+  const planNow = (!rb && recovery?.plan) || mod.planSummary(p);
   const risk = planNow.exists ? measureRisk(p, meta, log, policy) : null;
   const { level, changed } = resolveRigor(meta, log, policy, planNow, risk);
   // A policy, prompt or agent edit since the record adds its section to provenance.drift; meta.json is written only then.
@@ -153,19 +137,7 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
     lastRan.needsHumanAck = true;
     humanReason = `Step ${lastRan.n} (${lastRan.step}) needs a human: ${lastRan.signals.needsHuman}`;
   }
-  if (failedReplan) {
-    // An acknowledgement without a baseline records a qualifying legacy edit. Later halts can replace meta.outcome.
-    lastRan.replanAck = true;
-    if (replanProblem) {
-      const checked = lastRan.before?.done;
-      const keep = Array.isArray(checked) && checked.length ? ` (${checked.join(", ")})` : "";
-      const commit = meta.isolated === true ? " Commit the repair before resuming so a later rollback preserves it." : "";
-      const reason = `${replanProblem} Needs a human.${humanReason ? ` ${humanReason}.` : ""} ` +
-        `Edit plan.md in the run worktree, keep the previously checked Automated rows${keep}, and leave at least one pending Automated row under ## Progress.` +
-        `${commit} Rerun the pipeline or resume with init or next.`;
-      return end({ action: "halt", reason, steps: ranNow.length });
-    }
-  }
+  humanReason = recovery?.acknowledge(humanReason) ?? humanReason;
   if (humanReason) return end({ action: "halt", reason: humanReason, steps: ranNow.length });
 
   const budget = Math.max(1, policy.limits.maxTotalSteps + (policy.rigor.budgetDelta?.[level] ?? 0));
@@ -176,10 +148,8 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
   const skippedNow = new Set();
   const loggedBefore = log.length;
   let d;
-  const legacyReviewCheck = meta.isolated === true ? (file, attempt) => legacyReviewProblem(file, attempt, policy) : null;
   for (;;) {
-    // The OpenSpec chain has its own order (ADR-013 D4) and no score, pre-plan, executor or manual-verify step.
-    d = openspec ? decideOpenspec(p, log, policy, meta) : decide(p, log, policy, meta, { level, risk, justFailedReview, legacyReviewCheck });
+    d = mod.decide(p, log, policy, meta, { level, risk, justFailedReview });
     if (!d.skip) break;
     if (skippedNow.has(d.skip.step)) {
       return end({ action: "halt", reason: "Router error: skip loop", steps: executed(log).length });
@@ -202,8 +172,7 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
   if (d.halt || d.done) {
     return end(d.done
       ? {
-        action: "done", reason: d.reason, manualPending: d.manualPending, ...doneNotes(d), steps: ran.length,
-        ...(openspec ? {} : { changeStatus: frontmatterField(path.join(p.change, "change.md"), "status") }),
+        action: "done", reason: d.reason, manualPending: d.manualPending, ...mod.doneFields(d, p), steps: ran.length,
       }
       : { action: "halt", reason: d.halt, steps: ran.length });
   }
@@ -221,12 +190,10 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
     return end({ action: "halt", reason: `Step budget ${budget} spent.${reviewDiagnostic}` });
   }
 
-  // An OpenSpec run has no plan (p.plan is null), so tierFor gets the empty summary: no phase bump, no simple discount.
-  const plan = readPlan(p.plan);
-  // The score shift reads the summary from the log, never complexity.json.
+  const plan = mod.planSummary(p);
   const riskClear = riskMeasured(risk) && risk.hits.length === 0;
   const selected = stepPolicy(policy, meta, d.step, d.template);
-  const { tier, fails, simple, cheap, tierWhy, scoreShift: shifted } = tierFor(d, ran, selected, plan, meta, level, { summary: scoreSummary(log), riskClear });
+  const { tier, fails, simple, cheap, tierWhy, scoreShift: shifted } = tierFor(d, ran, selected, plan, meta, level, { log, riskClear });
   if (fails >= policy.escalation.maxAttemptsPerStep) {
     return end({ action: "halt", reason: `${d.step} failed ${fails} times in a row. Last note: ${ran[ran.length - 1]?.result?.note ?? "none"}${reviewDiagnostic ? "." + reviewDiagnostic : ""}` });
   }
@@ -238,19 +205,14 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
   }
 
   const target = dispatchTarget(selected, tier, hostOf(meta));
-  let template = d.template ?? d.step;
-  if (d.step === "manual-verify" && meta.chrome !== false) {
-    if (target.provider === "openai") template = "manual-verify-openai";
-    else if (hostOf(meta) === "codex") template = "manual-verify-headless";
-  }
+  const template = mod.finalTemplate(d, target, meta);
   const unsupported = dispatchProblem(policy, target, d.step, template);
   if (unsupported) return end({ action: "halt", reason: unsupported, steps: ran.length });
   const vars = {
-    id, goal: meta.goal, verdict: d.verdict ?? "", artifacts: artifactsLine(p, policy), authority: authorityLine(p, policy, template),
-    phase: d.phase === undefined ? "" : String(d.phase), lastPhase: d.lastPhase === undefined ? "" : String(d.lastPhase),
-    retry: (d.retry ?? []).join(", "), uncommitted: (d.uncommitted ?? []).join(", "), failure: d.failure ?? "",
-    unproven: (d.unproven ?? []).join(", ") || "none", browserRows: (d.browserRows ?? []).join(", ") || "none", evidence: d.evidenceNote ?? "",
+    id, goal: meta.goal, verdict: d.verdict ?? "", artifacts: artifactsLine(p, policy),
+    unproven: "none", browserRows: "none",
     lessonMax: String(lessonLimits(policy).maxCandidates), lessonChars: String(lessonLimits(policy).maxChars),
+    ...mod.promptVars(p, policy, template, d),
     findings: d.findings ?? "",
   };
   // The working-directory rules of an isolated run (meta.isolated), the rendered template (the step defaults), then the
@@ -273,8 +235,6 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
     simple,
     rigor: level,
     startedAt: Date.now(),
-    // An OpenSpec step records the ticked rows of tasks.md instead of the plan-based fields.
-    before: openspec ? { ticks: readOpenspec(p).tasks.complete } : { autoDone: plan.autoDone, ...beforeExtra(policy, template, plan) },
   };
   // The commit the step of an isolated run starts from: HEAD when the entry is created, after the step commit above.
   // A head that cannot be read (git missing, a timeout, no commit) halts before the step is logged: a step without a
@@ -290,23 +250,11 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
     }
     entry.startSha = startSha;
   }
-  // Rollback restores these times. Review verification also uses them to detect an untouched artifact.
-  if (meta.isolated === true || d.step === "plan-review" || d.step === "impl-review") entry.before.mtimes = fileTimes(p);
-  if (d.verdict) entry.verdict = d.verdict; // the review verdict that caused this step
-  if (d.step === "score") entry.advisory = true; // the score only advises: a failed attempt is neutral and uses no budget
+  mod.beforeStep(entry, p, policy, d, plan, meta);
   if (agent) entry.agent = agent; // the selected Claude agent type, retained for exact neutral replay
   if (advisor) entry.advisor = true; // the prompt carried the advisor rules (advisor.enabled); no consult is verified
   if (shifted) entry.scoreShift = shifted;
   if (cheap) entry.cheap = true; // the first-attempt drop survived the score shift, the clamp and the floor
-  if (d.phase !== undefined) { entry.phase = d.phase; entry.lastPhase = d.lastPhase; }
-  if (d.executor) entry.executor = d.executor;
-  if (Array.isArray(d.retry)) entry.retry = d.retry;
-  if (d.step === "manual-verify") {
-    const copy = (rows) => rows.map(({ id: rid, text, done }) => ({ id: rid, text, done }));
-    entry.browserEvidence = template === "manual-verify" ? "chrome" : "local";
-    entry.before.manual = copy(manualRows(plan));
-    entry.before.auto = copy(plan.phaseList.flatMap((ph) => ph.auto));
-  }
   // The exact prompt, kept only while the step is pending, so a neutral rerun returns it unchanged; attachResult drops it.
   entry.pendingPrompt = prompt;
   if (policy.prompts.byFile === true) prepareHandoff(p, entry);
@@ -328,8 +276,8 @@ async function next(id, policy, chain, validatedLog = null, agentId) {
   });
 }
 
-// Read-only, files only, no git: did /10x-archive move this change and stamp it archived.
-function verifyArchive(id, flags, chain = "10x") {
+// Collect diagnostics before the chain verifies its own archive format.
+function verifyArchive(id, flags, chain = DEFAULT_CHAIN) {
   const root = archiveRoot(chain);
   const found = archiveDirs(id, chain);
   const clean = typeof flags.path === "string" ? flags.path.replace(/^\.\//, "").replace(/\/$/, "") : null;
@@ -339,86 +287,11 @@ function verifyArchive(id, flags, chain = "10x") {
   const logProblems = dirs.flatMap((dir) => readLog(path.join(dir, "run.jsonl"), { tolerant: true }).logProblems);
   const diagnostics = logProblems.length ? { logProblems } : {};
   const no = (reason, extra = {}) => out({ archived: false, reason, ...extra, ...diagnostics }, 1);
-  if (chain === "openspec") verifyOpenspecArchive(id, flags, no, diagnostics);
-  let name;
-  if (flags.path !== undefined) {
-    if (typeof flags.path !== "string") no("--path needs a folder");
-    const m = flags.path.replace(/^\.\//, "").replace(/\/$/, "").match(/^context\/archive\/([^/\\]+)$/);
-    if (!m || !archiveDirs(id).includes(m[1])) no(`--path is not an archive folder of ${id}`);
-    name = m[1];
-  } else {
-    const found = archiveDirs(id);
-    if (found.length > 1) {
-      const folders = found.map((n) => `context/archive/${n}`);
-      no(`More than one archive folder for ${id}: ${folders.join(", ")}. Pass --path.`, { ambiguous: folders });
-    }
-    name = found[0];
-  }
-  const p = paths(id);
-  const stillThere = fs.existsSync(p.change);
-  if (name === undefined) {
-    const stamped = stillThere && frontmatterField(path.join(p.change, "change.md"), "status") === "archived";
-    no(stamped
-      ? `No archive folder for ${id}: context/changes/${id} is stamped archived but was not moved.`
-      : `No archive folder for ${id} under context/archive/.`);
-  }
-  const rel = `context/archive/${name}`;
-  const changeFile = path.join(ROOT, rel, "change.md");
-  if (!fs.existsSync(changeFile)) no(`${rel}/change.md is missing.`);
-  const status = frontmatterField(changeFile, "status");
-  if (status !== "archived") no(`${rel}/change.md has status ${status === null ? "(none)" : status}, not archived.`);
-  if (stillThere) no(`context/changes/${id} still exists next to ${rel}.`);
-  const archivedAt = frontmatterField(changeFile, "archived_at");
-  out({
-    archived: true,
-    ...diagnostics,
-    path: rel,
-    archivedAt: archivedAt === "null" ? null : archivedAt,
-    report: fs.existsSync(path.join(ROOT, rel, "agent-smith/report.md")) ? `${rel}/agent-smith/report.md` : null,
-  });
-}
-
-// verify-archive for an OpenSpec run (ADR-013 D5): archived when an archive folder of the id exists under
-// openspec/changes/archive/ and openspec/changes/<id>/ is gone. OpenSpec stamps no status, so none is read. A --path
-// that misses lists the archive folders of the id that do exist (a run that crossed midnight gets another date).
-function verifyOpenspecArchive(id, flags, no, diagnostics) {
-  const root = archiveRoot("openspec");
-  const found = archiveDirs(id, "openspec");
-  const others = (skip) => {
-    const rest = found.filter((n) => n !== skip).map((n) => `${root}/${n}`);
-    return rest.length ? ` Archive folders of ${id}: ${rest.join(", ")}.` : ` No archive folder of ${id} under ${root}/.`;
-  };
-  let name;
-  if (flags.path !== undefined) {
-    if (typeof flags.path !== "string") no("--path needs a folder");
-    const clean = flags.path.replace(/^\.\//, "").replace(/\/$/, "");
-    const m = clean.startsWith(`${root}/`) ? clean.slice(root.length + 1) : null;
-    if (m === null || /[/\\]/.test(m) || !found.includes(m)) no(`--path ${clean} is not an archive folder of ${id}.${others(m)}`);
-    name = m;
-  } else {
-    if (found.length > 1) {
-      const folders = found.map((n) => `${root}/${n}`);
-      no(`More than one archive folder for ${id}: ${folders.join(", ")}. Pass --path.`, { ambiguous: folders });
-    }
-    name = found[0];
-  }
-  const live = fs.existsSync(path.join(ROOT, "openspec/changes", id));
-  if (name === undefined) {
-    no(live ? `openspec/changes/${id} still exists and no archive folder of ${id} is under ${root}/, so the change is not archived.`
-      : `No archive folder for ${id} under ${root}/.`);
-  }
-  const rel = `${root}/${name}`;
-  if (live) no(`openspec/changes/${id} still exists next to ${rel}.`);
-  out({
-    archived: true,
-    ...diagnostics,
-    path: rel,
-    report: fs.existsSync(path.join(ROOT, rel, "agent-smith/report.md")) ? `${rel}/agent-smith/report.md` : null,
-  });
+  return chainModule(chain).verifyArchive(id, flags, no, diagnostics, paths(id, null, chain));
 }
 
 // Read-only: prints the churn numbers for a change.
-function riskCommand(id, policy, chain = "10x") {
+function riskCommand(id, policy, chain = DEFAULT_CHAIN) {
   const p = paths(id, null, chain);
   const meta = readMeta(p.meta, { id, goal: "" });
   const { entries: log, logProblems } = readLog(p.log, { tolerant: true });
@@ -446,9 +319,9 @@ function floorDivBig(a, b) {
 
 // Find the agent-smith folder of one side: the folder itself, the live change folder, then the archive. The chain picks
 // the roots: context/changes and context/archive (10x), openspec/changes and openspec/changes/archive (OpenSpec).
-function locateSide(dirArg, id, side, chain = "10x") {
+function locateSide(dirArg, id, side, chain = DEFAULT_CHAIN) {
   const base = path.resolve(ROOT, dirArg);
-  const live = path.join(base, chain === "openspec" ? "openspec/changes" : "context/changes", id, "agent-smith");
+  const live = path.join(base, chainInfo(chain).liveRoot, id, "agent-smith");
   const archiveDir = path.join(base, archiveRoot(chain));
   let archived = [];
   try {
@@ -468,9 +341,8 @@ function locateSide(dirArg, id, side, chain = "10x") {
   return halt(`${side}: no run.jsonl found for ${id}. Looked in: ${tried.map((t) => path.join(t, "run.jsonl")).join(", ")}.`);
 }
 
-// `producedFile` is the score file of the policy compare loads: a produced file, dropped from inputFiles like plan.md.
 // `prices` is the price table of that policy, so both sides are priced alike; null gives `cost: null`.
-function readSide(dirArg, id, side, producedFile, chain = "10x", prices = null) {
+function readSide(dirArg, id, side, produced, chain = DEFAULT_CHAIN, prices = null) {
   const found = locateSide(dirArg, id, side, chain);
   const { entries: log, logProblems } = readLog(path.join(found.dir, "run.jsonl"), { tolerant: true });
   const meta = readMeta(path.join(found.dir, "meta.json"), {});
@@ -520,13 +392,10 @@ function readSide(dirArg, id, side, producedFile, chain = "10x", prices = null) 
     };
   }
   const changeDir = path.basename(found.dir) === "agent-smith" ? path.dirname(found.dir) : null;
-  // The files a run produces are not inputs: plan.md and plan-brief.md for 10x; the planning artifacts os-propose writes
-  // and the verdict os-verify writes for OpenSpec.
-  const produced = new Set(chain === "openspec" ? ["proposal.md", "design.md", "tasks.md", "verify.md", producedFile] : ["plan.md", "plan-brief.md", producedFile]);
   let plan = null;
   let inputFiles = null;
   if (changeDir) {
-    const pl = readPlan(path.join(changeDir, "plan.md"));
+    const pl = chainModule(chain).planSummary({ change: changeDir });
     if (pl.exists) plan = { phases: pl.phases, rows: pl.rows };
     try {
       inputFiles = fs.readdirSync(changeDir, { withFileTypes: true })
@@ -574,7 +443,7 @@ function dropPercentOf(diff, baseline) {
   return Number(floorDivBig(BigInt(diff) * 10000n, BigInt(baseline))) / 100;
 }
 
-function comparePair(id, flags, policy, chain = "10x") {
+function comparePair(id, flags, policy, chain = DEFAULT_CHAIN) {
   // Flags and the target are checked before anything is read.
   for (const key of ["baseline", "routed", "format"]) {
     if (flags[key] !== undefined && typeof flags[key] !== "string") halt(`Missing value for --${key}.`);
@@ -597,11 +466,10 @@ function comparePair(id, flags, policy, chain = "10x") {
   }
 
   // The score file is produced by the run, so only the scorer-on arm of an A/B pair has it.
-  const producedFile = scoreConfig(policy)?.file ?? "complexity.json";
-  // Prices come from the policy of the project that runs compare, as the target does. Display only: no verdict reads them.
+  const produced = new Set(chainModule(chain).producedFiles(policy));
   const prices = priceTable(policy);
-  const baseline = readSide(flags.baseline, id, "baseline", producedFile, chain, prices);
-  const routed = readSide(typeof flags.routed === "string" ? flags.routed : ROOT, id, "routed", producedFile, chain, prices);
+  const baseline = readSide(flags.baseline, id, "baseline", produced, chain, prices);
+  const routed = readSide(typeof flags.routed === "string" ? flags.routed : ROOT, id, "routed", produced, chain, prices);
 
   const reasons = [];
   const warnings = [];
@@ -735,7 +603,7 @@ function compareMarkdown(pair) {
   ].join("\n");
 }
 
-function compareCommand(id, flags, policy, chain = "10x") {
+function compareCommand(id, flags, policy, chain = DEFAULT_CHAIN) {
   const pair = comparePair(id, flags, policy, chain);
   if (flags.format === "md") {
     process.stdout.write(compareMarkdown(pair));
@@ -759,14 +627,13 @@ function statusAccounting(entry, change, chain, host) {
   return fields;
 }
 
-function status(id, flags, chain = "10x", policy = null) {
+function status(id, flags, chain = DEFAULT_CHAIN, policy = null) {
   const p = paths(id, null, chain);
-  // Plain OpenSpec status also reports a moved run as archived instead of printing an empty log.
-  if (chain === "openspec" || flags.report) guardArchived(p, id);
+  const mod = chainModule(chain);
+  if (mod.guardPlainStatus || flags.report) guardArchived(p, id);
   if (flags.report) {
-    if (chain === "openspec") {
-      if (!fs.existsSync(p.change)) halt(`No change folder openspec/changes/${id}.`);
-    } else haltNoChangeMd(p, id);
+    const missing = mod.changeProblem(p, id, "status");
+    if (missing) halt(missing);
   }
   const { meta: stored, problem } = flags.report ? { meta: mutationMeta(p), problem: null } : inspectMeta(p.meta);
   const recovery = problem ?? missingMetadataProblem(p, stored);
@@ -800,18 +667,7 @@ function status(id, flags, chain = "10x", policy = null) {
       ok: e.ok ?? null, verified: e.verified ?? null, note: e.result?.note ?? null, reason: e.reason,
       ...statusAccounting(e, id, chain, host),
       ...(cost ? { cost: typeof cost.perEntry[e.n] === "number" ? roundUsd(cost.perEntry[e.n]) : null } : {}),
-      ...(e.step === "manual-verify" ? {
-        ticked: e.ticked?.length ?? 0,
-        unproven: e.unproven?.length ?? 0,
-        proved: (Array.isArray(e.proved) ? e.proved : []).reduce((acc, r) => {
-          const kind = isObject(r) && typeof r.kind === "string" ? r.kind : "other";
-          acc[kind] = (acc[kind] ?? 0) + 1;
-          return acc;
-        }, {}),
-        pending: Array.isArray(e.pending) ? e.pending.length : 0,
-        ...(Array.isArray(e.browserRows) ? { browserRows: e.browserRows.length } : {}),
-        ...(isObject(e.unprovenWhy) ? { unprovenWhy: e.unprovenWhy } : {}),
-      } : {}),
+      ...mod.statusFields(p, e),
       ...(e.score ? { score: e.score } : {}),
       ...(e.invalid ? { invalid: e.invalid } : {}),
       ...(e.scoreShift ? { scoreShift: e.scoreShift } : {}),
@@ -835,14 +691,10 @@ function status(id, flags, chain = "10x", policy = null) {
       ...(coverage.verified || coverage.transcript ? { scope: "enclosing-dispatch-routing-rate" } : {}),
     };
   }
-  // The OpenSpec state the router reads from files, as the contract test compares it with `openspec instructions apply`.
-  if (chain === "openspec") {
-    const os = readOpenspec(p);
-    res.openspec = { planningComplete: os.planningComplete, tasks: { total: os.tasks.total, complete: os.tasks.complete } };
-  }
+  Object.assign(res, mod.statusFields(p));
   if (flags.report) {
     cleanupStateTemps(p.dir);
-    res.report = writeReport(p, id, stored ?? { id, goal: "" }, log);
+    res.report = writeReport(p, id, stored ?? { id, goal: "", chain }, log);
   }
   out(res);
 }
@@ -898,7 +750,8 @@ function usageCommand(id, rest, flags, policy, chain, meta) {
 
   const p = paths(id, policy, chain);
   guardArchived(p, id, chain);
-  if (chain === "openspec" && !fs.existsSync(p.change)) refuse(missingChangeReason(id), n);
+  const missing = chainModule(chain).changeProblem(p, id, "usage");
+  if (missing) refuse(missing, n);
   if (!fs.existsSync(p.log)) refuse(`No run log for ${id}.`, n);
   const { entries: log } = readLog(p.log);
   const entry = executed(log).find((e) => e.n === n);
@@ -989,40 +842,44 @@ function usageCommand(id, rest, flags, policy, chain, meta) {
 
 // ---- chain ----------------------------------------------------------------
 
-const CHAINS = ["10x", "openspec"];
-
-// The chain an earlier init stored for this id: the meta.json of openspec/changes/<id>/agent-smith/ or, when the live
-// folder is gone, of its archive folder. { chain: "openspec" | null, live, tenx }; a 10x run stores no chain key, so
-// `tenx` is true when a live 10x run holds its own agent-smith/meta.json, and only then does --chain openspec contradict it.
-// An archived OpenSpec run does not claim a name that a 10x change uses, live (context/changes/<id>/) or archived
-// (context/archive/<date>-<id>/), so the 10x skill, which never passes --chain, keeps reaching its own change.
+// A live explicit identity takes precedence. An archived one may claim a
+// name only when the default chain has neither a live nor an archived change.
+// Use the table alone here, including when a skill has been uninstalled.
 function storedChain(id, allowDamaged) {
-  const p = paths(id, null, "openspec");
-  const isOpenspec = (file) => (allowDamaged ? inspectMeta(file).meta : readMeta(file, null))?.chain === "openspec";
-  const tenx = fs.existsSync(paths(id, null, "10x").meta);
-  if (fs.existsSync(p.change)) return { chain: isOpenspec(p.meta) ? "openspec" : null, live: true, tenx };
-  if (fs.existsSync(path.join(ROOT, "context/changes", id)) || archiveDirs(id, "10x").length) return { chain: null, live: false, tenx };
-  const root = archiveRoot("openspec");
-  const moved = archiveDirs(id, "openspec").some((name) => isOpenspec(path.join(ROOT, root, name, "agent-smith/meta.json")));
-  return { chain: moved ? "openspec" : null, live: false, tenx };
+  const local = chainInfo();
+  const live = info => path.join(ROOT, info.liveRoot, id);
+  const meta = change => path.join(change, "agent-smith/meta.json");
+  const defaultRun = fs.existsSync(meta(live(local)));
+  for (const info of CHAINS) {
+    if (info.id === DEFAULT_CHAIN) continue;
+    const owns = file => (allowDamaged ? inspectMeta(file).meta : readMeta(file, null))?.chain === info.id;
+    if (fs.existsSync(live(info))) {
+      return { chain: owns(meta(live(info))) ? info.id : null, live: true, defaultRun };
+    }
+    if (fs.existsSync(live(local)) || archiveDirs(id).length) continue;
+    if (archiveDirs(id, info.id).some(name => owns(meta(path.join(ROOT, info.archiveRoot, name))))) {
+      return { chain: info.id, live: false, defaultRun };
+    }
+  }
+  return { chain: null, live: false, defaultRun };
 }
 
 // The chain of this command. A --chain that contradicts the stored chain halts. Without the flag the stored chain
 // applies, else 10x. init without the flag halts on a live OpenSpec run; on a name only an archived OpenSpec run
 // holds it resolves to openspec, so the archive guard halts it as archived.
 function resolveChain(cmd, id, flags) {
-  const allowDamaged = flags.chain === "openspec" && (cmd === "verify-archive" || (cmd === "status" && !flags.report));
+  const allowDamaged = flags.chain !== undefined && flags.chain !== DEFAULT_CHAIN && (cmd === "verify-archive" || (cmd === "status" && !flags.report));
   const stored = storedChain(id, allowDamaged);
   if (flags.chain === undefined) {
-    if (cmd === "init" && stored.chain === "openspec" && stored.live) {
+    if (cmd === "init" && stored.chain !== null && stored.live) {
       halt(`Change ${id} is an OpenSpec run: openspec/changes/${id}/agent-smith/meta.json holds chain "openspec". A 10x init does not apply; resume it with --chain openspec. Nothing was written.`);
     }
-    return stored.chain ?? "10x";
+    return stored.chain ?? DEFAULT_CHAIN;
   }
   if (stored.chain !== null && flags.chain !== stored.chain) {
     halt(`Change ${id} is an OpenSpec run (its agent-smith/meta.json holds chain "openspec"), so --chain ${flags.chain} does not apply. Drop --chain or pass --chain openspec.`);
   }
-  if (flags.chain === "openspec" && stored.chain === null && stored.tenx) {
+  if (flags.chain !== DEFAULT_CHAIN && stored.chain === null && stored.defaultRun) {
     halt(`Change ${id} is a 10x run (context/changes/${id}/agent-smith/meta.json exists), so --chain openspec does not apply. Drop --chain or pass --chain 10x. Nothing was written.`);
   }
   return flags.chain;
@@ -1040,8 +897,8 @@ async function main() {
   }
   const flags = parseFlags(rest, ["goal"]);
   // --chain is checked before anything is read.
-  if (flags.chain !== undefined && !CHAINS.includes(flags.chain)) {
-    halt(`Invalid --chain ${flags.chain === true ? "(no value)" : flags.chain}. Use one of: ${CHAINS.join(", ")}.`);
+  if (flags.chain !== undefined && !CHAIN_IDS.includes(flags.chain)) {
+    halt(`Invalid --chain ${flags.chain === true ? "(no value)" : flags.chain}. Use one of: ${CHAIN_IDS.join(", ")}.`);
   }
   if (cmd === "init" && !ID_RE.test(id)) {
     halt(`Change id ${id} exceeds the maximum of 100 characters for init. Nothing was written.`);
@@ -1057,14 +914,17 @@ async function main() {
     halt("--provider-mode is an init option and needs claude, codex or split. Nothing was written.");
   }
   const policy = loadPolicy();
+  try { await loadChains(flags.chain); } catch (error) { halt(error.message); }
   // A malformed cap, ladder or tier halts before the chain, the run lock or any write.
   if (["init", "next", "usage"].includes(cmd)) {
     const bad = policyProblems(policy, false) ?? promptProblem(policy) ?? ruleProblem(policy);
     if (bad) halt(bad);
   }
   const chain = resolveChain(cmd, id, flags);
-  // openspec/changes/archive/ is OpenSpec's archive root, so the name archive cannot be an OpenSpec change.
-  if (chain === "openspec" && id === "archive") {
+  let mod;
+  try { mod = chainModule(chain); } catch (error) { halt(error.message); }
+  const info = chainInfo(chain);
+  if (`${info.liveRoot}/${id}` === info.archiveRoot) {
     halt("The change name archive is reserved: openspec/changes/archive/ is OpenSpec's archive folder. Use another name. Nothing was written.");
   }
   if (["next", "usage"].includes(cmd) || (cmd === "status" && flags.report)) acquireRunLock(id, chain);
@@ -1113,14 +973,8 @@ async function main() {
     }
     acquireRunLock(id, chain);
     guardArchived(p, id);
-    if (chain === "openspec") {
-      // The router never creates the change (D3), and a 10x change of the same name would collide (D8).
-      if (!fs.existsSync(p.change)) halt(`${missingChangeReason(id)} Nothing was written.`);
-      if (fs.existsSync(path.join(ROOT, "context/changes", id))) {
-        halt(`context/changes/${id}/ exists: a 10x change already uses the name ${id}. An OpenSpec run needs a name no 10x change uses. Nothing was written.`);
-      }
-    }
-    if (chain !== "openspec") haltNoChangeMd(p, id);
+    const problem = mod.initProblem(p, id);
+    if (problem) halt(problem);
     const stored = mutationMeta(p);
     const { entries: log } = readLog(p.log);
     const prev = stored ?? {};
@@ -1168,7 +1022,7 @@ async function main() {
     if (chrome !== undefined) meta.chrome = chrome;
     if (prComment !== undefined) meta.prComment = prComment;
     // Only an OpenSpec run carries a chain key; a 10x meta.json stays as it was.
-    if (chain === "openspec") meta.chain = "openspec";
+    if (chain !== DEFAULT_CHAIN) meta.chain = chain;
     if (branch !== null && fresh) { meta.isolated = true; meta.branch = branch; }
     if (flags.rigor !== undefined) {
       // On resume --rigor can raise the requested level, never lower it.

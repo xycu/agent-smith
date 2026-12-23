@@ -1,4 +1,5 @@
 // Standalone lock shared by router commands, external execution and terminal publication.
+import { chainInfo } from "./chains.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,7 +8,7 @@ import crypto from "node:crypto";
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 export function liveRunDirectory(root, id, chain) {
-  return path.join(root, chain === "openspec" ? "openspec/changes" : "context/changes", id, "agent-smith");
+  return path.join(root, chainInfo(chain).liveRoot, id, "agent-smith");
 }
 
 // The lock lives in the OS temp directory, outside the change folder, so no step commit or archive-state check sees it.

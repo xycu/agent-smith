@@ -2,18 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const SHARED_DIR = path.resolve(import.meta.dirname, "..");
-export const SKILL_DIR = path.resolve(SHARED_DIR, "../skills/10x-pipeline");
-export const CHAIN_DIRS = { "10x": SKILL_DIR, openspec: path.resolve(SHARED_DIR, "../skills/openspec-pipeline") };
-
-// Only an absent skill is optional. A broken install must still report its policy error.
-export function installedLayers() {
-  return [SHARED_DIR, ...Object.values(CHAIN_DIRS).filter(dir => fs.lstatSync(dir, { throwIfNoEntry: false }))];
-}
-
-export function pluginPolicyFiles() {
-  return installedLayers().map(dir => path.join(dir, "policy.json"));
-}
+import { DEFAULT_CHAIN, pluginPolicyFiles } from "./chains.mjs";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -126,7 +115,7 @@ export function readRunIdentity(changeDir) {
 }
 
 export function validateRunIdentity(meta, config, id, chain, branch, g) {
-  if (meta.isolated !== true || meta.id !== id || (meta.chain ?? "10x") !== chain || typeof meta.branch !== "string") {
+  if (meta.isolated !== true || meta.id !== id || (meta.chain ?? DEFAULT_CHAIN) !== chain || typeof meta.branch !== "string") {
     throw new Error(`Saved run identity does not match isolated ${chain} change ${id}; resume the original recorded run ${meta.branch ?? "(branch unavailable)"}`);
   }
   try { validateRunBranch(config, id, meta.branch, g, true); } catch (error) {

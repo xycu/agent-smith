@@ -1,3 +1,4 @@
+import { loadChains } from "../scripts/chains.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,6 +11,8 @@ import { boundClaudeFixture, claudeUsageFixture } from "./claude-helpers.mjs";
 import { claudeCaptureCheckpoint, collectClaudeUsage } from "../scripts/claude-usage.mjs";
 import { chains, chainFixture } from "./chains.mjs";
 import { TREE, measured, omitted, fixture, status, compare } from "./accounting-readers-cases.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 

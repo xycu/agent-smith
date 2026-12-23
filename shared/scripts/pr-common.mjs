@@ -1,5 +1,6 @@
 // Helpers shared by open-pr.mjs and pr-comment.mjs (issue #95). Neither the router nor any router module imports it.
 // Standalone Node.js helpers.
+import { CHAIN_IDS } from "./chains.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -104,7 +105,7 @@ export function withPublicationLock(id, publish) {
     throw new PublicationSuspended(reason.startsWith("Execution suspended:") ? reason : `Execution suspended: ${reason}`);
   };
   try {
-    for (const chain of ["10x", "openspec"]) {
+    for (const chain of CHAIN_IDS) {
       held.push(lockRunDirectory(process.cwd(), id, chain, suspend));
     }
     return publish();

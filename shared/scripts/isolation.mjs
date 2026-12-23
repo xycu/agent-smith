@@ -1,17 +1,16 @@
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { installedLayers, validateRunBranch, validateRunIdentity } from "./run-identity.mjs";
+import { chainInfo, chainModule, DEFAULT_CHAIN, installedLayers } from "./chains.mjs";
+import { validateRunBranch, validateRunIdentity } from "./run-identity.mjs";
 import { gitOperationProblem } from "./git-operation.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  PLUGIN_ROOT, ROOT, out, readJson, mtime, readPlan, executed, writeLog, writeFileAtomic, isFailure, isObject, SHA_RE, runGit,
+  PLUGIN_ROOT, ROOT, out, readJson, mtime, executed, writeLog, writeFileAtomic, isFailure, isObject, SHA_RE, runGit,
   ignoredProbePaths, halt, coAuthorProblem, coAuthorTrailer, prCommentField, hostOf, dispatchTarget, stepPolicy, providersByStep, stateTempFiles,
   claudeAttemptInput, claudeDispatchBinding,
 } from "./state.mjs";
-import { artifactFile } from "../../skills/10x-pipeline/scripts/preplan.mjs";
-import { doneNotes, tierFor, render } from "./steps.mjs";
-import { readOpenspec, openspecArchivePath } from "../../skills/openspec-pipeline/scripts/openspec.mjs";
+import { tierFor, render } from "./steps.mjs";
 import { finishRun, endRun, promptText, ruleTail, dispatchProblem, dispatchAgent } from "./flow.mjs";
 
 // ---- run provenance -------------------------------------------------------------
@@ -116,7 +115,7 @@ function provenanceSections(policy, meta) {
     const assignments = providersByStep(policy, meta);
     const ladders = {};
     for (const [template, provider] of Object.entries(assignments)) {
-      const step = policy.splitProviders[meta.chain ?? "10x"].hostTemplates[template] ?? template;
+      const step = policy.splitProviders[meta.chain ?? DEFAULT_CHAIN].hostTemplates[template] ?? template;
       if (!Object.hasOwn(ladders, provider)) ladders[provider] = stepPolicy(policy, meta, step, template).ladder;
     }
     sections.ladder = hash16(canonicalJson(ladders));
@@ -197,29 +196,8 @@ export function provenanceWarnings(sides, expected) {
   return warnings;
 }
 
-// The frame authority rule for the re-plan prompt, only when frame.md exists. render() is a single pass, so the
-// change id is put into the rule here, before the rule is inserted as a variable.
-export function authorityLine(p, policy, template) {
-  if (template !== "plan-revise") return "";
-  const file = artifactFile(p, policy, "frame");
-  if (file === null || !fs.existsSync(file)) return "";
-  return "\n" + render(promptText(policy, "frame-authority"), { id: path.basename(p.change) }).trim();
-}
-
-// ---- archive adapter ------------------------------------------------------
-
-const CREATED_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SKIP_COMMITTED = "skipped: pre-archive commit exists; run not archived";
 const SKIP_FAILED = "skipped: pre-archive commit failed";
-
-// `created` as /10x-archive reads it: the first line of change.md that starts with "created:", second field split
-// on blanks, unmodified. The archive folder name must equal the skill's DEST, so no quote stripping and no trimming.
-function createdValue(file) {
-  let text;
-  try { text = fs.readFileSync(file, "utf8"); } catch { return null; }
-  const line = text.split("\n").find((l) => l.startsWith("created:"));
-  return line === undefined ? null : (line.split(/[ \t]+/)[1] ?? "");
-}
 
 // `git status --porcelain -z` as { xy, file } records, or null when git fails. With -z a name with spaces stays unquoted.
 // A rename or copy record is followed by one more NUL field (the old name), which is dropped.
@@ -260,7 +238,7 @@ export function notWorkTree(inside, timeout, need = "--archive needs") {
 // rollback, all reads: a work tree, git ignoring a router file (only with `id`), a symbolic HEAD, no unfinished
 // operation or unmerged entries and, unless `emptyIndex` is false, no staged changes. Returns null or the reason.
 // `chain` picks the router files probed with `id` (ignoredProbePaths).
-function gitSafety(g, timeout, { id = null, emptyIndex = true, need, chain = "10x" } = {}) {
+function gitSafety(g, timeout, { id = null, emptyIndex = true, need, chain = DEFAULT_CHAIN } = {}) {
   const inside = g(["rev-parse", "--is-inside-work-tree"]);
   if (inside.status !== 0 || inside.stdout.trim() !== "true") return notWorkTree(inside, timeout, need);
   if (id !== null) {
@@ -292,7 +270,7 @@ export const isolationOn = (policy) => isObject(policy.isolation) && policy.isol
 // `chain` picks the router files git must not ignore (ignoredProbePaths).
 // A linked worktree has a git dir that differs from the common dir; both are compared as absolute paths, because
 // from a subdirectory of the main checkout the plain forms differ as strings (/abs/.git and ../.git).
-export function isolationCheck(id, policy, prev, fresh, chain = "10x") {
+export function isolationCheck(id, policy, prev, fresh, chain = DEFAULT_CHAIN) {
   const c = policy.isolation;
   const timeout = c.gitTimeoutMs;
   const g = (args) => runGit(args, { timeout });
@@ -428,7 +406,7 @@ function routerCommit(g, timeout, { rel = null, message, trailer = null }) {
 // ---- late usage figure in the archive state ---------------------------------
 
 // The change folder of a run, relative to the project root.
-const changeRel = (p, id) => (p.chain === "openspec" ? `openspec/changes/${id}` : `context/changes/${id}`);
+const changeRel = (p, id) => `${chainInfo(p.chain).liveRoot}/${id}`;
 
 // The rendered archive.usageMessage, or null when the template is not a non-blank string or renders blank.
 function usageMessage(policy, id, n) {
@@ -447,7 +425,7 @@ export function lateUsagePrecheck(p, id, meta, policy) {
   if (usageMessage(policy, id, 1) === null) return "policy.archive.usageMessage must be a non-blank string.";
   const bad = coAuthorProblem(policy);
   if (bad) return bad;
-  const unsafe = gitSafety(g, timeout, { id, chain: p.chain === "openspec" ? "openspec" : "10x" });
+  const unsafe = gitSafety(g, timeout, { id, chain: p.chain });
   if (unsafe) return unsafe;
   if (meta.isolated === true) {
     const wrong = runBranchReason(g, meta);
@@ -539,16 +517,12 @@ export function stepCommit(p, id, meta, log, policy) {
   writeLog(p.log, log);
 }
 
-// The files whose times decide compares while no plan or plan-review step is logged, keyed as in before.mtimes.
-// Only paths the chain has: an OpenSpec run has no plan or review files and reads tasks.md and verify.md instead.
-const timedFiles = (p) => Object.fromEntries(Object.entries({
-  plan: p.plan, planReview: p.planReview, implReview: p.implReview,
-  ...(p.chain === "openspec" ? { tasks: p.tasks, verify: p.verify } : {}),
-}).filter(([, file]) => typeof file === "string"));
+// Only the selected chain knows which artifacts require timestamp recovery.
+const timedFiles = p => chainModule(p.chain).timedFiles(p);
 export const fileTimes = (p) => Object.fromEntries(Object.entries(timedFiles(p)).map(([key, file]) => [key, mtime(file)]));
 
 // Work with a regular file descriptor so a redirected name cannot redirect the timestamp write.
-function timedFile(file, use) {
+export function timedFile(file, use) {
   const rel = path.relative(ROOT, file);
   if (!rel || rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
     throw new Error("path is outside the run worktree");
@@ -602,7 +576,7 @@ function checkoutFile(file, commit, timeout) {
 }
 
 // Compare without writing the index or checking out the pinned commit. Custom filter output is unproved.
-function matchesCheckout(file, bytes, commit, timeout) {
+export function matchesCheckout(file, bytes, commit, timeout) {
   const source = checkoutFile(file, commit, timeout);
   if (!source) return false;
   const { gitRoot, gitPath, blob } = source;
@@ -637,27 +611,6 @@ function matchesCheckout(file, bytes, commit, timeout) {
   return matches(cat(["cat-file", "blob", blob])) ||
     ((currentConversion || indexedConversion) && matches(cat(filters))) ||
     (pinnedConversion && matches(cat([`--attr-source=${commit}`, ...filters])));
-}
-
-// Only authoritative legacy failures reach this comparison, after verdict and timestamp validation.
-export function legacyReviewProblem(file, attempt, policy) {
-  const timeout = policy.isolation?.gitTimeoutMs;
-  const rel = path.relative(ROOT, file);
-  const ref = attempt.kept ?? attempt.rolledBack;
-  try {
-    let commit = attempt.startSha;
-    if (attempt.kept) {
-      if (!ref.startsWith("refs/agent-smith/")) throw new Error("invalid snapshot ref");
-      const result = runGit(["rev-parse", "--verify", `${ref}^{commit}`], { timeout });
-      if (result.status !== 0) throw new Error(`cannot read snapshot: ${gitMessage(result)}`);
-      commit = result.stdout.trim();
-    }
-    const same = timedFile(file, (fd) => matchesCheckout(file, fs.readFileSync(fd), commit, timeout));
-    if (same === false) return null;
-    return `Unproved review freshness in ${rel} for step ${attempt.n} (${attempt.step}): the review matches the checkout for ${ref} or is absent. Save a fresh review with corrected contents.`;
-  } catch (error) {
-    return `Unproved review freshness in ${rel} for step ${attempt.n} (${attempt.step}) at ${ref}: ${error.message}. Fix the cause and retry.`;
-  }
 }
 
 const timestampProblem = (last, file, reason) =>
@@ -698,7 +651,7 @@ function checkpointTimes(p, meta, log, last, g, timeout, commit, times) {
   for (const [key, file] of Object.entries(timedFiles(p))) {
     const recorded = times?.[key];
     const missingReview = last.rolledBack && last.verified === false && recorded === 0 &&
-      last.step === (key === "planReview" ? "plan-review" : key === "implReview" ? "impl-review" : null);
+      last.step === chainModule(p.chain).reviewStep(key);
     const time = missingReview ? last.startedAt : recorded;
     if (!Number.isFinite(time) || time <= 0) continue;
     const target = files[key] = { time };
@@ -827,17 +780,15 @@ const COMMIT_EXISTS = "The pre-archive commit exists, is local and is not undone
 
 // Shared read-only validation of the archive dispatch. The runner only compares this descriptor with its action.
 export function archiveDescriptor(p, id, meta, log, policy, level = meta.rigor?.level) {
-  const openspec = p.chain === "openspec";
-  const step = openspec ? "os-archive" : "archive";
+  const mod = chainModule(p.chain);
+  const step = mod.archiveStep;
   const selected = stepPolicy(policy, meta, step);
-  const settled = tierFor({ step }, executed(log), selected, readPlan(p.plan), meta, level);
+  const settled = tierFor({ step }, executed(log), selected, mod.planSummary(p), meta, level);
   const target = dispatchTarget(selected, settled.tier, hostOf(meta));
-  const created = openspec ? null : createdValue(path.join(p.change, "change.md"));
-  if (!openspec && (created === null || !CREATED_RE.test(created))) throw new Error(`change.md needs a line "created: YYYY-MM-DD" (found ${created === null ? "none" : JSON.stringify(created)}); /10x-archive builds the archive folder name from it.`);
-  const archivePath = openspec ? openspecArchivePath(id) : `context/archive/${created}-${id}`;
-  const agent = dispatchAgent(policy, target, step);
+  const archivePath = mod.archivePath(p, id);
+  const agent = dispatchAgent(policy, target, step, true);
   const body = render(promptText(policy, step), { id });
-  const prompt = worktreeLine(policy, meta) + body.trim() + "\n\n" + ruleTail(policy, { chain: p.chain ?? "10x", step, vars: { id } });
+  const prompt = worktreeLine(policy, meta) + body.trim() + "\n\n" + ruleTail(policy, { chain: p.chain ?? DEFAULT_CHAIN, step, vars: { id } });
   return { ...target, ...(agent ? { agent } : {}), prompt, archivePath, tier: settled.tier, tierWhy: settled.tierWhy };
 }
 
@@ -847,7 +798,7 @@ export function archiveDescriptor(p, id, meta, log, policy, level = meta.rigor?.
 // An OpenSpec run (ADR-013 D5) commits openspec/changes/<id>/, needs no created: line, halts on an open task row,
 // names the folder `openspec archive` will create and returns the os-archive prompt at the tier of steps["os-archive"].
 export function archiveDone(p, id, meta, log, policy, level, d, visibility = {}, adapter) {
-  const openspec = p.chain === "openspec";
+  const mod = chainModule(p.chain);
   const rel = changeRel(p, id);
   const ran = executed(log);
   const timeout = policy.archive?.gitTimeoutMs;
@@ -873,7 +824,7 @@ export function archiveDone(p, id, meta, log, policy, level, d, visibility = {},
     }
     return endRun(p, id, meta, log, { action: "halt", reason: `${reason} Nothing was committed.`, steps: ran.length });
   };
-  const unsafe = gitSafety(g, timeout, { id, chain: openspec ? "openspec" : "10x" });
+  const unsafe = gitSafety(g, timeout, { id, chain: p.chain });
   if (unsafe) precheck(unsafe);
   let settled;
   try {
@@ -881,16 +832,8 @@ export function archiveDone(p, id, meta, log, policy, level, d, visibility = {},
   } catch (e) {
     precheck(e instanceof Error ? e.message : String(e));
   }
-  if (openspec) {
-    const tasks = readOpenspec(p).tasks;
-    if (tasks.open > 0) {
-      precheck(`${rel}/tasks.md has ${tasks.open} open task row(s) of ${tasks.total}; an OpenSpec change is archived only with every task ticked. Needs a human.`);
-    }
-  }
-  if (fs.existsSync(path.join(ROOT, settled.archivePath))) {
-    const reason = openspec ? "openspec archive would refuse it (archive_target_exists). Needs a human." : "a reused id on the same date needs a human.";
-    precheck(`Archive destination ${settled.archivePath} already exists; ${reason}`);
-  }
+  const problem = mod.archiveProblem(p, rel, settled.archivePath);
+  if (problem) precheck(problem);
   const manualPending = Array.isArray(d.manualPending) ? d.manualPending : [];
   if (policy.archive?.haltOnManualPending === true && manualPending.length) {
     precheck(`Manual rows are pending and archive.haltOnManualPending is true: ${manualPending.join("; ")}`);
@@ -903,7 +846,7 @@ export function archiveDone(p, id, meta, log, policy, level, d, visibility = {},
   if (!message) precheck("policy.archive.commitMessage renders to a blank message.");
   const badCoAuthor = coAuthorProblem(policy);
   if (badCoAuthor) precheck(badCoAuthor);
-  const archiveStep = openspec ? "os-archive" : "archive";
+  const { archiveStep } = mod;
   const unsupported = dispatchProblem(policy, settled, archiveStep, archiveStep);
   if (unsupported) precheck(unsupported);
 
@@ -914,7 +857,7 @@ export function archiveDone(p, id, meta, log, policy, level, d, visibility = {},
   const ignored = ignoredEntries.filter((e) => e.xy === "!!").map((e) => unprefix(e.file)).slice(0, 10);
 
   // 4. Final report, then the commit and the post-commit checks (routerCommit). A halt after the commit exists only prints.
-  const done = finishRun(p, id, meta, log, { action: "done", reason: d.reason, manualPending, ...doneNotes(d), steps: ran.length });
+  const done = finishRun(p, id, meta, log, { action: "done", reason: d.reason, manualPending, ...mod.doneFields(d), steps: ran.length });
   // A report that could not be written halts here, before anything is staged or committed.
   if (done.reportError) {
     return out({
@@ -938,16 +881,16 @@ export function archiveDone(p, id, meta, log, policy, level, d, visibility = {},
   const commit = res.made ? (res.commit ? res.commit.slice(0, 7) : "HEAD") : null;
   const { tier, tierWhy, ...dispatch } = settled;
   const mode = dispatch.claudeCaptureMode;
-  const router = { change: id, chain: p.chain ?? "10x", n: null, step: archiveStep };
+  const router = { change: id, chain: p.chain ?? DEFAULT_CHAIN, n: null, step: archiveStep };
   return out({
     action: "archive",
     ...visibility,
-    change: id, root: ROOT, chain: p.chain ?? "10x",
+    change: id, root: ROOT, chain: p.chain ?? DEFAULT_CHAIN,
     host: hostOf(meta),
     ...dispatch,
     ...(mode ? { collectorInput: claudeAttemptInput(mode, router, claudeDispatchBinding(mode, adapter), Date.now()) } : {}),
     reason: `run done; ${commit ? `committed ${commit}` : "folder already committed"}; tier ${tier} (${tierWhy})`,
-    summary: { reason: d.reason, manualPending, ...doneNotes(d), steps: ran.length },
+    summary: { reason: d.reason, manualPending, ...mod.doneFields(d), steps: ran.length },
     report: done.report,
     commit,
     ignored,

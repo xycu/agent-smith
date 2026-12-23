@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEGACY_REPLAN_HALT_PREFIX } from "../../../shared/scripts/flow.mjs";
+import { LEGACY_REPLAN_HALT_PREFIX } from "../scripts/flow.mjs";
 import {
   cleanupAll, init, next, writeResult, readLogEntries, readMetaFile, writeMetaFile, entry, seedRun, writeLog,
   writeOverride,

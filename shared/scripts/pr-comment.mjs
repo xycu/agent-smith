@@ -3,6 +3,7 @@
 // Opt-in: the orchestrator runs it only for a run started with --pr-comment. The router never calls it.
 // Prints exactly one JSON object and exits 0 for every runtime outcome; exit 2 is for usage errors only.
 // Plain node: built-ins and the standalone helpers in pr-common.mjs; no router module.
+import { chainInfo, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -69,7 +70,7 @@ function skip(reason, pr = null) {
 }
 
 function readReport(opts) {
-  const defaultPath = path.join("context", "changes", opts.id, "agent-smith", "report.md");
+  const defaultPath = path.join(chainInfo().liveRoot, opts.id, "agent-smith", "report.md");
   const file = opts.report ?? defaultPath;
   let text = null;
   try {
@@ -77,7 +78,7 @@ function readReport(opts) {
   } catch { /* text stays null */ }
   if (text === null) {
     const hint = opts.report === null
-      ? ` (after an archive pass --report context/archive/<date>-${opts.id}/agent-smith/report.md)`
+      ? ` (after an archive pass --report ${chainInfo().archiveRoot}/<date>-${opts.id}/agent-smith/report.md)`
       : "";
     return { skip: `report not found: ${file}${hint}` };
   }
@@ -182,7 +183,7 @@ function run(opts) {
   return post(opts, found.pr, buildBody(opts.id, report.text));
 }
 
-function main() {
+async function main() {
   let opts;
   try {
     opts = parseArgs(process.argv.slice(2));
@@ -194,6 +195,7 @@ function main() {
   }
   let out;
   try {
+    await loadChains(opts.report === null ? chainInfo().id : undefined);
     out = withPublicationLock(opts.id, () => run(opts));
   } catch (e) {
     out = skip(e instanceof PublicationSuspended ? e.message : `internal error: ${firstLine(e?.message) || "unknown"}`);
@@ -201,4 +203,4 @@ function main() {
   process.stdout.write(`${JSON.stringify(out)}\n`);
 }
 
-if (isEntryPoint(import.meta.url)) main();
+if (isEntryPoint(import.meta.url)) await main();

@@ -116,6 +116,7 @@
   "skills/openspec-pipeline/test/run-state.test.mjs": 1.2,
   "tools/test/agents-md-no-imports.test.mjs": 0.1,
   "tools/test/agents-md-size.test.mjs": 0.1,
+  "tools/test/chain-boundary.test.mjs": 0.1,
   "tools/test/ci-runner.test.mjs": 8.3,
   "tools/test/commit-lint.test.mjs": 1.7,
   "tools/test/live-kpi-diagnostics.test.mjs": 0.6,

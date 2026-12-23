@@ -1,4 +1,5 @@
 // Real router dispatch and recoverable file lifecycle; providers are fake, never live agents.
+import { loadChains } from "../../../shared/scripts/chains.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -15,6 +16,8 @@ import { pluginPolicy, policyProblems } from "../../../shared/scripts/state.mjs"
 import { checkPrompts } from "../../../shared/scripts/flow.mjs";
 import { makeProject, planText, freshPlan as writePlan, freshReview as writeReview } from "./fixture.mjs";
 import { chainFixture } from "../../../shared/test/chains.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 const ON = { prompts: { byFile: true } };

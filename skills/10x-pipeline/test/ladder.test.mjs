@@ -1,6 +1,7 @@
 // The 8-rung ladder with opus/medium at index 4 (ADR-010): rung order, the model and effort of every step pin, and the
 // routes the inserted rung and the effort-rung floor move. Black-box through the CLI in scratch projects: every route is
 // read from the router's output and log, not computed from the policy.
+import { loadChains } from "../../../shared/scripts/chains.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -13,6 +14,8 @@ import {
 import { pluginPolicy, policyProblems, providerOf, dispatchTarget, estimateCost } from "../../../shared/scripts/state.mjs";
 import { tierFor } from "../../../shared/scripts/steps.mjs";
 import { makeProject, planText, writeReview } from "./fixture.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 

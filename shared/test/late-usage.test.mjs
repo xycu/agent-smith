@@ -1,3 +1,4 @@
+import { loadChains } from "../scripts/chains.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,6 +11,8 @@ import { claudeCaptureCheckpoint, collectClaudeUsage } from "../scripts/claude-u
 import { unavailableEvidence } from "../scripts/usage.mjs";
 import { chains, chainFixture } from "./chains.mjs";
 import { snapshot, usage } from "./late-usage-cases.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 

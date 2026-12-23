@@ -1,4 +1,5 @@
 // One fresh, guarded CLI session handles capability proof and the pending dispatch.
+import { CHAIN_IDS, DEFAULT_CHAIN, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -17,9 +18,7 @@ const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 const startupLimit = "Trusted startup imports can read pending task files before the tool guard handshake.";
 const scoreTools = ["Glob", "Grep", "Read", "Write"];
 const permissionModes = new Set(["default", "manual", "acceptEdits", "auto", "dontAsk", "plan"]);
-const delegatingSkills = new Set(["10x-frame", "10x-plan-review", "10x-impl-review"]);
 const terminalErrors = new Set(["error_during_execution", "error_max_turns", "error_max_budget_usd", "error_max_structured_output_retries"]);
-const mayCommit = new Set(["implement", "fix", "impl-review", "archive", "os-apply", "os-archive"]);
 const otherLaunch = new Set(["SendMessage", "Monitor", "CronCreate", "ScheduleWakeup", "RemoteTrigger", "Workflow", "EnterWorktree", "PowerShell"]);
 const denied = reason => ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
 
@@ -30,9 +29,9 @@ function capabilityProbe(required, scorer) {
     const file = path.join(scratch, "write.txt");
     const check = path.join(scratch, "probe.mjs");
     let program = 'import fs from "node:fs";\n';
-    if (required.openspec) program += 'import { execFileSync as run } from "node:child_process";\n'
+    if (required.requiredCli) program += 'import { execFileSync as run } from "node:child_process";\n'
       + 'if (run("openspec", ["--version"], { encoding: "utf8" }).trim() !== "2.0.0") throw Error("OpenSpec 2.0.0 required");\n';
-    if (mayCommit.has(required.step)) program += PERMISSION_PROBE.replace('import fs from "node:fs";', "");
+    if (required.mayCommit) program += PERMISSION_PROBE.replace('import fs from "node:fs";', "");
     program += `\nprocess.stdout.write(${JSON.stringify(token)});\n`;
     fs.writeFileSync(check, program, { flag: "wx", mode: 0o600 });
     const bash = [process.execPath, check, ROOT, scratch].map(quote).join(" ");
@@ -89,10 +88,11 @@ export async function runClaude(id, chain, action) {
   process.on("SIGTERM", onTerm);
   try {
     if (process.platform === "win32") fail("Headless Claude requires verifiable POSIX process-group closure.");
-    if (!ID_RE.test(id ?? "") || !["10x", "openspec"].includes(chain)) fail("Invalid change ID or chain.");
+    if (!ID_RE.test(id ?? "") || !CHAIN_IDS.includes(chain)) fail("Invalid change ID or chain.");
+    const mod = await loadChains(chain);
     lock = acquireRunLock(id, chain, fail);
     const required = validateAction(action, id, chain, "claude");
-    const scorer = action.agent === "agent-smith:score" && required.step === "score";
+    const scorer = action.agent === "agent-smith:score" && mod.advisoryStep !== null && required.step === mod.advisoryStep;
     if (!(scorer || action.agent === "agent-smith:step") || required.advisor) {
       fail("Headless Claude cannot prove this exact agent mapping or native advisor requirement.");
     }
@@ -262,7 +262,7 @@ export async function runClaude(id, chain, action) {
             || (required.skill && (!e.skills?.includes(required.skill) || !e.tools.includes("Skill")))) {
           fail("Claude did not expose the required effective tools, skill, or trusted plugin in the execution session.");
         }
-        const needsDelegation = required.step === "implement" || required.template === "research-with-map" || delegatingSkills.has(required.skill);
+        const needsDelegation = mod.delegates(required);
         if (needsDelegation && !e.tools.some(t => t === "Task" || t === "Agent")) {
           fail(`Claude did not expose the required foreground delegation tool for ${required.skill ?? required.step}.`);
         }
@@ -313,7 +313,7 @@ export async function runClaude(id, chain, action) {
       "--plugin-dir", pluginRoot, "--session-id", session, "--agent", action.agent, "--model", action.model, "--effort", action.effort,
       ...(scorer ? ["--tools", scoreTools.join(","), "--strict-mcp-config"] : [])];
     child = spawn("claude", args, { cwd: ROOT, detached: true, stdio: ["pipe","pipe","pipe"], env: { ...process.env,
-      AGENT_SMITH_CLAUDE_SESSION: session, AGENT_SMITH_CLAUDE_AGENT: action.agent, AGENT_SMITH_CLAUDE_COMMIT: mayCommit.has(required.step) ? "1" : "0",
+      AGENT_SMITH_CLAUDE_SESSION: session, AGENT_SMITH_CLAUDE_AGENT: action.agent, AGENT_SMITH_CLAUDE_COMMIT: required.mayCommit ? "1" : "0",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", CLAUDE_CODE_FORK_SUBAGENT: "0", CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "2" } });
     child.on("spawn", () => {
       launchedCli = true;
@@ -401,7 +401,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (size > limit) fail("Router action is oversized.");
       chunks.push(chunk);
     }
-    const result = await runClaude(id, flags.chain ?? "10x", JSON.parse(Buffer.concat(chunks)));
+    const result = await runClaude(id, flags.chain ?? DEFAULT_CHAIN, JSON.parse(Buffer.concat(chunks)));
     process.stdout.write(JSON.stringify(result) + "\n");
     process.exitCode = result.completed ? 0 : 1;
   } catch (cause) {

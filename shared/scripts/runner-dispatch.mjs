@@ -1,4 +1,5 @@
 // Both external transports consume the exact dispatch retained by the router under its run lock.
+import { chainModule, DEFAULT_CHAIN } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -11,6 +12,7 @@ import { archiveDescriptor, matchesHeadlessGuard } from "./isolation.mjs";
 const refuse = (message) => { throw new Error(message); };
 
 export function validateAction(action, id, chain, provider, preflight) {
+  const mod = chainModule(chain);
   const policy = loadPolicy(refuse);
   const problem = policyProblems(policy, false);
   if (problem) refuse(problem);
@@ -30,7 +32,7 @@ export function validateAction(action, id, chain, provider, preflight) {
   if (fs.realpathSync(p.dir) !== path.join(fs.realpathSync(p.change), "agent-smith")
     || !guardedStat(p.meta, p.change) || !guardedStat(p.log, p.change)) refuse("Run state must be regular files inside this change.");
   const meta = readMeta(p.meta, null);
-  if (!meta || meta.id !== id || (meta.chain ?? "10x") !== chain || hostOf(meta) !== action.host) {
+  if (!meta || meta.id !== id || (meta.chain ?? DEFAULT_CHAIN) !== chain || hostOf(meta) !== action.host) {
     refuse("Action does not match the stored run identity and host.");
   }
   if (provider === "claude" && hostOf(meta) !== "codex") refuse("Native Claude actions belong to the Claude host.");
@@ -82,13 +84,13 @@ export function validateAction(action, id, chain, provider, preflight) {
       if (value(action) !== value(expected)) refuse(`Archive action has a stale ${key}. Resume the router for a current action.`);
     }
     if (fs.existsSync(path.join(ROOT, expected.archivePath))) refuse("The archive destination already exists.");
-    const step = chain === "openspec" ? "os-archive" : "archive";
+    const step = mod.archiveStep;
     dispatch = { step, template: step, skill: policy.steps[step].skill, advisor: advisorOn(policy, step) };
     const unsupported = dispatchProblem(policy, expected, step, step);
     if (unsupported) refuse(unsupported);
   }
   const required = { paths: p, step: dispatch.step, template: dispatch.template ?? dispatch.step,
-    skill: dispatch.skill, advisor: dispatch.advisor === true, openspec: chain === "openspec" };
+    skill: dispatch.skill, advisor: dispatch.advisor === true, requiredCli: mod.requiredCli, mayCommit: mod.commitSteps.includes(dispatch.step) };
   if (preflight && ["skill", "template", "advisor"].some(key => required[key] !== preflight[key])) {
     refuse("Pending dispatch requirements changed during preflight.");
   }

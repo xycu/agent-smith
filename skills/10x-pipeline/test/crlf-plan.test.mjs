@@ -5,7 +5,7 @@ import {
   cleanupAll, init, run, seedRun, entry, readLogEntries, gitAvailable, gitEnv, gitInit, commitFiles,
 } from "../../../shared/test/helpers.mjs";
 
-import { readPlan, planFileTokens } from "../../../shared/scripts/state.mjs";
+import { readPlan, planFileTokens } from "../scripts/state.mjs";
 import { freshPlan as writePlan, freshReview as writeReview, makeProject, planText } from "./fixture.mjs";
 
 after(cleanupAll);
