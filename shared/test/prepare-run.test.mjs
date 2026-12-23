@@ -17,6 +17,8 @@ import {
 
 after(cleanupAll);
 
+const otherChains = (chain) => chains.map(({ id }) => id).filter((id) => id !== chain);
+
 // Refusal inside another change's run worktree: names both ids, no runRoot, nothing written.
 function assertOtherChange(p, args, started, owner) {
   const before = originalState(p);
@@ -350,7 +352,7 @@ for (const { id: chain } of chains) {
     const stillBroken = setup(p);
     assert.match(stillBroken.reason, /Copy source and destination types differ/);
     assert.equal(stillBroken.copied, false);
-    for (const caller of [{ ...p, root: runRoot }, { ...p, root: p.base }, { ...p, chain: chain === "10x" ? "openspec" : "10x" }]) {
+    for (const caller of [{ ...p, root: runRoot }, { ...p, root: p.base }, ...otherChains(chain).map((other) => ({ ...p, chain: other }))]) {
       const refused = setup(caller);
       assert.match(refused.reason, /original project root/);
       assert.ok(refused.reason.includes(p.root), refused.reason);
@@ -400,7 +402,7 @@ for (const { id: chain } of chains) {
       await waitFor(w.signal);
       const top = path.join(p.root, ".claude/worktrees/agent-smith-demo");
       assert.equal(fs.existsSync(path.join(top, "apps/widget", relChange(chain), "change.md")), false);
-      for (const caller of [p, { ...p, root: path.join(top, "apps/widget") }, { ...p, root: top, chain: chain === "10x" ? "openspec" : "10x" }]) {
+      for (const caller of [p, { ...p, root: path.join(top, "apps/widget") }, ...otherChains(chain).map((other) => ({ ...p, root: top, chain: other }))]) {
         assert.match(setup(caller).reason, /Setup lock exists.*inspect/);
       }
       fs.writeFileSync(w.release, "continue");

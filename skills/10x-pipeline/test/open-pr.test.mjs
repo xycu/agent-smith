@@ -707,7 +707,11 @@ test("usage errors exit 2 with no JSON on stdout", { skip }, () => {
 // ---- guards -----------------------------------------------------------------------------
 
 test("guard: the router modules spawn no gh and make no git push (ADR-017)", () => {
-  for (const file of ["route.mjs", "state.mjs", "../../skills/10x-pipeline/scripts/preplan.mjs", "steps.mjs", "../../skills/openspec-pipeline/scripts/openspec.mjs", "flow.mjs", "isolation.mjs", "git-operation.mjs"]) {
+  const chainModules = ["10x-pipeline", "openspec-pipeline"].flatMap((skill) => {
+    const dir = `../../skills/${skill}/scripts`;
+    return fs.readdirSync(path.join(SCRIPTS, dir)).filter((file) => file.endsWith(".mjs")).map((file) => `${dir}/${file}`);
+  });
+  for (const file of ["route.mjs", "chains.mjs", "state.mjs", "steps.mjs", "flow.mjs", "isolation.mjs", "git-operation.mjs", ...chainModules]) {
     const source = fs.readFileSync(path.join(SCRIPTS, file), "utf8");
     assert.equal(/["'`]gh["'`]/.test(source), false, `${file} must not call gh`);
     assert.equal(/["'`]push["'`]/.test(source), false, `${file} must not call git push`);
