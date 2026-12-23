@@ -93,11 +93,6 @@ test("init halts on each malformed key, names it and writes nothing", () => {
   }
 });
 
-test("init halts the same way with --chain openspec, before the chain is resolved", () => {
-  const project = makeProject({ policy: { limits: { maxFixLoops: "2" } } });
-  assertHalt(init(project, GOAL, ["--chain", "openspec"]), "limits.maxFixLoops");
-});
-
 test("reproduction: maxTotalSteps 1 still halts on the spent budget", () => {
   const project = makeProject({ policy: { limits: { maxTotalSteps: 1 }, ...ZERO_DELTA } });
   assert.equal(init(project, GOAL).json.action, "run");
@@ -225,7 +220,7 @@ test("promptProblem names the template and the word and lists the known names", 
 
 test("a narrow template is checked against the names its render site fills", () => {
   const over = (template, tpl) => flow.promptProblem({ ...SHIPPED, prompts: { ...SHIPPED.prompts, [template]: tpl } });
-  for (const template of ["archive", "os-archive", "frame-authority"]) {
+  for (const template of ["archive", "frame-authority"]) {
     assert.equal(over(template, "Archive {id}."), null);
     assert.match(over(template, "Archive {id} for {goal}."), new RegExp(`^policy\\.prompts\\.${template} uses \\{goal\\}, which the router never fills\\. Known placeholders: id\\. `));
   }

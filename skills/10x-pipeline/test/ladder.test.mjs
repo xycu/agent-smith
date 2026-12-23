@@ -40,11 +40,6 @@ const PINS = {
   frame: { base: ["opus", "high"], min: ["opus", "high"], max: ["opus", "high"] },
   "manual-verify": { base: ["sonnet", "medium"], min: ["sonnet", "medium"], max: ["opus", "xhigh"] },
   score: { base: ["haiku", "low"], min: ["haiku", "low"], max: ["sonnet", "low"] },
-  // The OpenSpec steps (ADR-013 D9) run on the pins of the 10x step each one mirrors.
-  "os-propose": { base: ["opus", "high"], min: ["sonnet", "medium"], max: ["opus", "max"] },
-  "os-apply": { base: ["sonnet", "high"], min: ["sonnet", "medium"], max: ["opus", "max"] },
-  "os-verify": { base: ["sonnet", "high"], min: ["sonnet", "medium"], max: ["opus", "xhigh"] },
-  "os-archive": { base: ["sonnet", "high"], min: ["sonnet", "high"], max: ["sonnet", "high"] },
 };
 
 // The rungs of the 7-rung ladder, for the check that an effort-ordered ladder adds no skip note.
@@ -125,7 +120,8 @@ test("ladder: 8 rungs with opus/medium between sonnet/high and opus/high", () =>
 });
 
 test("ladder: every step keeps its model and effort at its base, min and max tier", () => {
-  assert.deepEqual(Object.keys(policy.steps).sort(), Object.keys(PINS).sort());
+  // The os- steps belong to the OpenSpec tests.
+  assert.deepEqual(Object.keys(policy.steps).filter((step) => !step.startsWith("os-")).sort(), Object.keys(PINS).sort());
   for (const [step, pin] of Object.entries(PINS)) {
     const s = policy.steps[step];
     const at = (i) => [policy.ladder[i].model, policy.ladder[i].effort];
@@ -423,10 +419,8 @@ test("ladder: a ladder ordered by effort gives the old tiers and notes", () => {
   const over = {
     ladder: OLD_LADDER,
     // The 7-rung ladder has no tier 7, which the policy check rejects, so every step capped at 7 is capped at 6.
-    steps: {
-      plan: { baseTier: 4, maxTier: 6 }, implement: { maxTier: 6 }, fix: { maxTier: 6 },
-      "os-propose": { maxTier: 6 }, "os-apply": { maxTier: 6 },
-    },
+    steps: Object.fromEntries(Object.entries(policy.steps).filter(([, step]) => step.maxTier === 7)
+      .map(([name]) => [name, name === "plan" ? { baseTier: 4, maxTier: 6 } : { maxTier: 6 }])),
     complexity: { firstPlan: { bump: { plain: -1, hard: 0 } } },
   };
   const project = makeProject({ policy: over });
@@ -552,7 +546,6 @@ test("fable: pure routing reaches and clamps at tier 9 only for selected steps u
   const maxima = {
     plan: 9, "plan-review": 9, implement: 7, "impl-review": 9, fix: 9, archive: 3,
     research: 6, "domain-brief": 6, frame: 5, "manual-verify": 6, score: 1,
-    "os-propose": 7, "os-apply": 7, "os-verify": 6, "os-archive": 3,
   };
   for (const level of ["lean", "standard", "thorough"]) {
     for (const [step, tier] of Object.entries(maxima)) {

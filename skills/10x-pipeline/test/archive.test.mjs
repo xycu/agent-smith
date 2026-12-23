@@ -624,14 +624,14 @@ test("array archive and suffix overrides render joined, @prompts parts resolved"
 });
 
 test("a string archive or suffix override that starts with @prompts/ or @<skill>/prompts/ is a file reference", { skip: noGit }, () => {
-  const project = archiveProject({ policy: { prompts: { archive: "@openspec-pipeline/prompts/os-archive.md", suffix: "@prompts/advisor.md" } } });
+  const project = archiveProject({ policy: { prompts: { archive: "@10x-pipeline/prompts/plan-review-apply.md", suffix: "@prompts/advisor.md" } } });
   const res = runNext(project);
   assert.equal(res.status, 0, res.stdout + res.stderr);
   assert.equal(res.json.action, "archive");
-  assert.ok(!res.json.prompt.includes("@prompts/") && !res.json.prompt.includes("@openspec-pipeline/"), res.json.prompt);
+  assert.ok(!res.json.prompt.includes("@prompts/") && !res.json.prompt.includes("@10x-pipeline/"), res.json.prompt);
   const file = (name, dir = "..") => fs.readFileSync(new URL(`${dir}/prompts/${name}`, import.meta.url), "utf8").trim();
   // The archive text goes through render() and the suffix does not, so compare the first line and the raw suffix.
-  assert.ok(res.json.prompt.startsWith(file("os-archive.md", "../../openspec-pipeline").split("\n")[0].replaceAll("{id}", "demo")), res.json.prompt);
+  assert.ok(res.json.prompt.startsWith(file("plan-review-apply.md").split("\n")[0].replaceAll("{id}", "demo")), res.json.prompt);
   assert.ok(res.json.prompt.endsWith("\n\n" + ruleTail(file("advisor.md", "../../../shared"))));
 });
 

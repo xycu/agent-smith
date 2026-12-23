@@ -8,7 +8,6 @@ import {
   skipEntry, writeResult, readReportFile, gitAvailable, gitEnv, gitInit, commitFiles, ruleTail,
 } from "../../../shared/test/helpers.mjs";
 import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
-import { chainFixture } from "../../../shared/test/chains.mjs";
 
 after(cleanupAll);
 
@@ -744,7 +743,7 @@ test("--goal=<text> takes no following word: an unquoted rest halts and an empty
   assert.equal(readMetaFile(project).goal, "first goal");
 });
 
-test("the --key=value form works for the other commands and the openspec chain", () => {
+test("the --key=value form works for the other commands", () => {
   const project = makeProject();
   init(project, "fix typo");
   writeLog(project, [entry(1, "plan", { result: { status: "done" } })]);
@@ -752,9 +751,6 @@ test("the --key=value form works for the other commands and the openspec chain",
   assert.equal(res.json.attached, true);
   assert.equal(res.json.usage.totalTokens, 5);
   assert.equal(run(project, ["status", project.id, "--chain=nope"]).status, 1);
-  const os = chainFixture("openspec").makeProject();
-  assert.equal(run(os, ["init", os.id, "--chain=openspec", "--goal=fix the bug"]).status, 0);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(os.agentDir, "meta.json"), "utf8")).chain, "openspec");
 });
 
 test("a quoted goal followed by another flag still works", () => {

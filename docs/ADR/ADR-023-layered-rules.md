@@ -66,7 +66,7 @@ The step file, the chain file and `prompts.chain-<chain>` are rendered with the 
 
 ### The orchestrator and the contributor rules (D8)
 
-The orchestrator rules of both `SKILL.md` files map onto the levels without moving: `## Anti-stall rules` is level 1 always-true (equal in both files, pinned by `openspec-skill.test.mjs`), each `## Rules` section is level 2 always-true, and `## Tuning` points at the defaults. `AGENTS.md` holds contributor rules for this repository and stays outside the runtime hierarchy.
+The orchestrator rules of both `SKILL.md` files map onto the levels without moving: `## Anti-stall rules` is level 1 always-true (equal in both files, pinned by `tools/test/both-skills.test.mjs`), each `## Rules` section is level 2 always-true, and `## Tuning` points at the defaults. `AGENTS.md` holds contributor rules for this repository and stays outside the runtime hierarchy.
 
 ## Alternatives
 

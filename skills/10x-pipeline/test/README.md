@@ -16,7 +16,7 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | `archive.test.mjs` | archive adapter, `verify-archive`, the `--archive` run |
 | `step-safety.test.mjs` | shared Git/deletion/publication safety in all step tails, planning variants, overrides, file handoff, isolated runs and both archive paths |
 | `rules.test.mjs` | rule form of every prompt and rule file (GIVEN/WHEN/THEN, one RFC 2119 keyword; ADR-004) |
-| `rule-levels.test.mjs` | rule levels (ADR-023): the order after the template (chain defaults, suffix, step file, chain file, `shared/rules/top.md`), a suffix override keeps `top.md`, `ruleTail` on a scratch rule tree, the halts on a missing or unreadable rule file, the archive prompts of both chains, the placeholder limits, the `ruleFiles` provenance section and the precedence rules. A test that changes a rule file uses a scratch copy of the plugin tree |
+| `rule-levels.test.mjs` | rule levels (ADR-023): the order after the template (chain defaults, suffix, step file, chain file, `shared/rules/top.md`), a suffix override keeps `top.md`, `ruleTail` on a scratch rule tree, the halts on a missing or unreadable rule file, the 10x archive prompt, the placeholder limits, the `ruleFiles` provenance section and the precedence rules. A test that changes a rule file uses a scratch copy of the plugin tree |
 | `lessons.test.mjs` | lesson candidates: sanitizer, report section, prompt wiring |
 | `provenance.test.mjs` | run provenance: the record in `meta.json`, hash stability, independent hook/agent/rule drift, legacy runs, `compare` warnings. A test that changes a plugin file copies the plugin tree to a scratch directory and spawns the copy's `route.mjs`; it never edits a repository file |
 | `change-status.test.mjs` | Change status in done results and skill instructions |
@@ -125,7 +125,9 @@ Add the quoted repository-relative path as a key in `tools/test-durations.json` 
 | File | Scope |
 | --- | --- |
 | `agents-md-no-imports.test.mjs` | `AGENTS.md`, and `CLAUDE.md` when present, has no `@path` import outside a code span |
-| `chain-boundary.test.mjs` | Checks runtime import boundaries, chain folder references, loader errors and matching skill exports |
+| `both-skills.test.mjs` | Every case that needs both skills: equal anti-stall and `Bash timeout:` text, disjoint policy fragments, prompt references across skills, equal tiers of mirrored steps, OpenSpec policy and rule files in a 10x run, and names shared by the two chains |
+| `chain-boundary.test.mjs` | Checks runtime import boundaries, chain folder references, loader errors, matching skill exports, and that the tests of one skill do not use the other |
+| `child-suites-env.test.mjs` | Shared, tool and skill suites run under hostile Git variables and leave the victim repository byte-identical |
 | `one-chain.test.mjs` | Each skill installed alone, including worktree setup, dispatch, status, missing-chain refusal and name collisions |
 | `agents-md-size.test.mjs` | `AGENTS.md` stays at or under 12288 bytes; new detail goes into the index files |
 | `ci-runner.test.mjs` | `runs-on` lines of `ci.yml` and `pr-title.yml` (self-hosted with the fork fallback; ADR-020), the uid guard as the first step of the `test` job and of `pr-title.yml`, that each job of `ci.yml` and the job of `pr-title.yml` has `timeout-minutes: 15`, that the suite step sets `TMPDIR` to `${{ runner.temp }}`, six duration-balanced test shards with two concurrent files each and fail-fast disabled, and that `release.yml` stays hosted |

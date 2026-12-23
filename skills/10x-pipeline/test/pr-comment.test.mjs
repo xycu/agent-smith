@@ -526,10 +526,9 @@ test("mutation: without the author comparison a foreign marker comment would be 
 test("guard: router scripts never call gh and policy.json has no prComment key", () => {
   // The standalone hook classifies literal gh commands. step-guard.test.mjs pins its side-effect boundary.
   const excluded = ["pr-comment.mjs", "open-pr.mjs", "pr-common.mjs", "step-guard.mjs"];
-  const scripts = ["shared/scripts", "skills/10x-pipeline/scripts", "skills/openspec-pipeline/scripts"]
-    .flatMap(dir => fs.readdirSync(path.join(REPO, dir))
-      .filter(file => file.endsWith(".mjs") && !excluded.includes(file)).map(file => path.join(dir, file)));
-  assert.ok(scripts.includes(path.join("shared/scripts", "flow.mjs")));
+  const scripts = fs.globSync(["shared/scripts/*.mjs", "skills/*/scripts/*.mjs"], { cwd: REPO })
+    .filter(file => !excluded.includes(path.basename(file)));
+  for (const file of ["shared/scripts/flow.mjs", "skills/10x-pipeline/scripts/chain.mjs"]) assert.ok(scripts.includes(file), file);
   for (const file of scripts) {
     const source = fs.readFileSync(path.join(REPO, file), "utf8");
     assert.equal(/["'`]gh["'`]/.test(source), false, `${file} must not call gh`);
@@ -566,8 +565,7 @@ test("real gh without a login is not authenticated", { skip: win || !realGh }, (
 
 const REPO = path.resolve(path.dirname(SCRIPT), "../..");
 const readRepo = (rel) => {
-  const override = rel === "skills/10x-pipeline/SKILL.md" ? process.env.SKILL_PATH
-    : rel === "skills/openspec-pipeline/SKILL.md" ? process.env.OPENSPEC_SKILL_PATH : null;
+  const override = rel === "skills/10x-pipeline/SKILL.md" ? process.env.SKILL_PATH : null;
   return fs.readFileSync(override || path.join(REPO, rel), "utf8");
 };
 

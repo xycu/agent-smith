@@ -2,7 +2,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { cleanupAll, run, writeResult, readLogEntries, gitInit, git, gitEnv } from "../../../shared/test/helpers.mjs";
+import { cleanupAll, next, run, writeResult, readLogEntries, gitInit, git, gitEnv } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeArtifacts } from "./openspec-helpers.mjs";
 import { PRESET as preset, codexFixture, execute, calls } from "../../../shared/test/codex-helpers.mjs";
 
@@ -61,4 +61,26 @@ test("ended OpenAI archive rejects file fields without a model launch", () => {
     assert.match(refused.reason, /Archive action/);
   }
   assert.equal(calls(w.fixture).length, 0);
+});
+
+test("actual emitted sizes fit normal roots on both providers", () => {
+  const normalRoot = "/" + "r".repeat(99);
+  for (const provider of ["claude", "openai"]) {
+    const p = makeOpenspecProject({ policy: { ...(provider === "openai" ? preset : {}), ...ON } });
+    const check = (result) => {
+      const action = result.json;
+      canonical(p, action);
+      assert.equal(action.provider, provider);
+      // Measure the maximum ordinary root independently of the checkout or TMPDIR length.
+      const prompt = action.prompt.replace(JSON.stringify(taskPath(p)), JSON.stringify(path.join(normalRoot, action.promptFile)));
+      const size = Buffer.byteLength(JSON.stringify({ ...action, root: normalRoot, prompt }, null, 2) + "\n");
+      assert.ok(size <= 1536, `${provider}/${action.step}: ${size}`);
+    };
+    check(run(p, ["init", p.id, "--chain", "openspec", "--provider-mode", provider === "openai" ? "codex" : "claude", "--goal", "fix typo"]));
+    writeResult(p, { status: "orchestrator-error", note: "dispatch unavailable" });
+    check(next(p));
+    writeArtifacts(p, { proposal: true, specs: 1, tasks: { open: 1 } });
+    writeResult(p, { status: "done" });
+    check(next(p));
+  }
 });

@@ -42,6 +42,19 @@ export function copyShared(root) {
   });
 }
 
+// A scratch copy of the plugin tree without the test folders. It holds the skills that are installed here.
+export function pluginCopy() {
+  const { root } = scratch();
+  const repo = path.resolve(import.meta.dirname, "../..");
+  copyShared(root);
+  for (const dir of [".claude-plugin", "agents", "hooks"]) fs.cpSync(path.join(repo, dir), path.join(root, dir), { recursive: true });
+  for (const name of fs.readdirSync(path.join(repo, "skills"))) {
+    const skill = path.join(repo, "skills", name);
+    fs.cpSync(skill, path.join(root, "skills", name), { recursive: true, filter: src => src !== path.join(skill, "test") });
+  }
+  return { root, route: path.join(root, "shared/scripts/route.mjs") };
+}
+
 export const ROUTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/route.mjs");
 
 // The shipped rule folders of ADR-023, read here without the router code.

@@ -44,6 +44,26 @@ test("only the shared chain loader crosses the skill boundary", () => {
   }
 });
 
+// A case that needs both skills belongs in tools/test/both-skills.test.mjs. The listed files only build a scratch rule
+// tree or check the text of a shared document, so they pass without the other skill.
+const namesOther = {
+  "10x-pipeline": ["rule-levels.test.mjs", "skill-loop.test.mjs"],
+  "openspec-pipeline": [],
+};
+test("the tests of one skill do not use the other skill", () => {
+  for (const { id, skill } of CHAINS) {
+    const sources = fs.globSync("skills/" + skill + "/test/**/*.mjs", { cwd: root });
+    assert.ok(sources.length > 0, skill);
+    for (const file of sources) {
+      const code = codeOnly(fs.readFileSync(path.join(root, file), "utf8"));
+      for (const other of CHAINS.filter((chain) => chain.id !== id)) {
+        assert.ok(!code.includes("chainFixture(\"" + other.id + "\")"), file + " uses the fixture of " + other.id);
+        assert.ok(namesOther[skill].includes(path.basename(file)) || !code.includes(other.skill), file + " names " + other.skill);
+      }
+    }
+  }
+});
+
 test("the loader rejects unknown names and both chain modules expose the same interface", async () => {
   await assert.rejects(loadChains("unknown"), /Unknown chain unknown/);
   await loadChains();

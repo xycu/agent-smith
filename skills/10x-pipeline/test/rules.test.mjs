@@ -82,15 +82,17 @@ test("prose checker rejects stray keywords", () => {
   assert.deepEqual(proseProblems("The RESULT line says signals is optional."), []);
 });
 
-test("policy.json prompts of both skills follow the rule form", () => {
+test("policy.json prompts of every installed skill follow the rule form", () => {
   const policy = pluginPolicy();
   // A prompt is a string or an array of strings; a part may be a @prompts/<file>.md reference (the files are checked below).
   const lines = Object.values(policy.prompts).flatMap((s) => (Array.isArray(s) ? s : [s]).flatMap((part) => String(part).split("\n")));
   assert.deepEqual(lineProblems(lines, { strict: true }), []);
 });
 
-test("skills/10x-pipeline/prompts/*.md and skills/openspec-pipeline/prompts/*.md follow the rule form", () => {
-  for (const dir of [path.join(REPO, "shared/prompts"), path.join(SKILL_DIR, "prompts"), path.join(SKILL_DIR, "../openspec-pipeline/prompts")]) {
+test("shared/prompts/*.md and skills/*/prompts/*.md follow the rule form", () => {
+  const dirs = fs.globSync(["shared/prompts", "skills/*/prompts"], { cwd: REPO }).map((dir) => path.join(REPO, dir));
+  assert.ok(dirs.includes(path.join(REPO, "shared/prompts")) && dirs.includes(path.join(SKILL_DIR, "prompts")));
+  for (const dir of dirs) {
     const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md");
     assert.ok(files.length > 0, `no prompt files found in ${dir}`);
     for (const f of files) {
@@ -114,7 +116,7 @@ test("skills/*/rules/*.md and skills/*/rules/steps/*.md follow the rule form (AD
       }
     }
   }
-  for (const f of ["shared/rules/top.md", "skills/10x-pipeline/rules/steps/research.md", "skills/openspec-pipeline/rules/chain.md"]) {
+  for (const f of ["shared/rules/top.md", "skills/10x-pipeline/rules/steps/research.md", ...fs.globSync("skills/*/rules/chain.md", { cwd: REPO })]) {
     assert.ok(found.includes(f), `the scan reaches ${f}`);
   }
 });

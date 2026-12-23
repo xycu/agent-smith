@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { run, git, gitEnv } from "./helpers.mjs";
 import { PREPARE_RUN, REAL_GIT, relChange, setup } from "./prepare-run-helpers.mjs";
 
@@ -12,6 +13,16 @@ export function success(p, expected, options) {
   assert.equal(out.reason, null, JSON.stringify(out));
   assert.equal(out.case, expected);
   return out;
+}
+
+// The isolation switch as the real loadPolicy and isolationOn of `scripts` read it.
+export function effectiveIsolation(p, scripts = path.dirname(PREPARE_RUN)) {
+  const code = `import {loadPolicy} from ${JSON.stringify(pathToFileURL(path.join(scripts, "state.mjs")).href)};
+import {isolationOn} from ${JSON.stringify(pathToFileURL(path.join(scripts, "isolation.mjs")).href)};
+console.log(JSON.stringify(isolationOn(loadPolicy())));`;
+  const parity = spawnSync(process.execPath, ["--input-type=module", "-e", code], { cwd: p.root, env: gitEnv(p), encoding: "utf8", timeout: 120000 });
+  assert.equal(parity.status, 0, parity.stderr);
+  return JSON.parse(parity.stdout);
 }
 
 export function linked(p, branch = "agent-smith/demo", name = "custom checkout") {

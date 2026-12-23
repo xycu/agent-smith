@@ -15,7 +15,6 @@ import { buildPlan } from "./phase-helpers.mjs";
 import { pluginPolicy, policyProblems } from "../../../shared/scripts/state.mjs";
 import { checkPrompts } from "../../../shared/scripts/flow.mjs";
 import { makeProject, planText, freshPlan as writePlan, freshReview as writeReview } from "./fixture.mjs";
-import { chainFixture } from "../../../shared/test/chains.mjs";
 
 await loadChains();
 
@@ -306,8 +305,6 @@ test("actual emitted sizes fit normal roots and quantify long path/reason overhe
   const cases = [
     { label: "10x-claude", chain: "10x" },
     { label: "10x-openai", chain: "10x", openai: true },
-    { label: "openspec-claude", chain: "openspec" },
-    { label: "openspec-openai", chain: "openspec", openai: true },
     { label: "advisor", chain: "10x", advisor: { enabled: true } },
     { label: "manual-claude", chain: "10x", manual: true },
     { label: "manual-openai", chain: "10x", manual: true, openai: true },
@@ -334,7 +331,7 @@ test("actual emitted sizes fit normal roots and quantify long path/reason overhe
       ...(c.advisor ? { advisor: c.advisor } : {}),
       ...(c.manual ? { manualVerify: { minRigor: "lean" } } : {}),
     };
-    const p = c.chain === "openspec" ? chainFixture("openspec").makeProject({ policy }) : makeProject({ policy });
+    const p = makeProject({ policy });
     const provider = c.openai ? "openai" : "claude";
     const mode = c.openai ? "codex" : "claude";
     if (c.manual) {
@@ -347,8 +344,7 @@ test("actual emitted sizes fit normal roots and quantify long path/reason overhe
     writeResult(p, FAULT);
     record(p, next(p), c.label + "-retry", policy, provider);
     if (!c.manual) {
-      if (c.chain === "10x") writePlan(p, planText());
-      else chainFixture("openspec").writeArtifacts(p, { proposal: true, specs: 1, tasks: { open: 1 } });
+      writePlan(p, planText());
       writeResult(p, { status: "done" });
       record(p, next(p), c.label + "-next", policy, provider);
     }

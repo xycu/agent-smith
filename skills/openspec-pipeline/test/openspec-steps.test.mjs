@@ -10,8 +10,12 @@ import { fileURLToPath } from "node:url";
 import { cleanupAll, run, writeResult, readLogEntries, readMetaFile, readReportFile, ruleTail } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeArtifacts, writeVerify, initOpenspec } from "./openspec-helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
+import { loadChains } from "../../../shared/scripts/chains.mjs";
+import { tierFor } from "../../../shared/scripts/steps.mjs";
 import { readVerdict } from "../scripts/openspec.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+
+await loadChains();
 
 after(cleanupAll);
 
@@ -384,10 +388,23 @@ test("signals.needsHuman halts and signals.rigor raises the level", () => {
 
 // ---- tiers and dropped features ------------------------------------------------------
 
-test("the four os- steps carry the tiers of plan, implement, impl-review and archive", () => {
-  const pairs = { "os-propose": "plan", "os-apply": "implement", "os-verify": "impl-review", "os-archive": "archive" };
-  const pick = ({ baseTier, minTier, maxTier, interactive }) => ({ baseTier, minTier, maxTier, interactive: interactive === true });
-  for (const [step, like] of Object.entries(pairs)) assert.deepEqual(pick(POLICY.steps[step]), pick(POLICY.steps[like]), step);
+test("the four os- steps keep their model and effort at their base, min and max tier, and never pass their ceiling", () => {
+  const pins = {
+    "os-propose": { base: ["opus", "high"], min: ["sonnet", "medium"], max: ["opus", "max"] },
+    "os-apply": { base: ["sonnet", "high"], min: ["sonnet", "medium"], max: ["opus", "max"] },
+    "os-verify": { base: ["sonnet", "high"], min: ["sonnet", "medium"], max: ["opus", "xhigh"] },
+    "os-archive": { base: ["sonnet", "high"], min: ["sonnet", "high"], max: ["sonnet", "high"] },
+  };
+  // Two rungs above the shipped ladder, as in the opt-in fable ladder.
+  const longer = { ...POLICY, ladder: [...POLICY.ladder, { model: "fable", effort: "high" }, { model: "fable", effort: "xhigh" }] };
+  for (const [step, pin] of Object.entries(pins)) {
+    const s = POLICY.steps[step];
+    const at = (tier) => [POLICY.ladder[tier].model, POLICY.ladder[tier].effort];
+    assert.deepEqual({ base: at(s.baseTier), min: at(s.minTier), max: at(s.maxTier) }, pin, step);
+    for (const level of ["lean", "standard", "thorough"]) {
+      assert.equal(tierFor({ step, bump: 100 }, [], longer, { hasProgress: true, phases: 2, rows: 2 }, { goal: GOAL, chain: "openspec" }, level).tier, s.maxTier, `${step}/${level}`);
+    }
+  }
 });
 
 test("the tierWhy of the first os-propose starts with base 5", () => {

@@ -516,7 +516,9 @@ test("guard: the rule stays where agents read it", () => {
   assert.ok(ban < top.findIndex((l) => l.startsWith("RESULT:")), "rules come before the RESULT instructions");
   const mv = fs.readFileSync(path.join(SKILL_DIR, "prompts/manual-verify.md"), "utf8").split("\n");
   assert.ok(mv.some((l) => l.includes("**GIVEN**") && l.includes("`mktemp -d`") && l.includes("`rmdir`") && l.includes("one by one")), "manual-verify rule");
-  for (const skill of ["skills/10x-pipeline/SKILL.md", "skills/openspec-pipeline/SKILL.md"]) {
+  const skills = fs.globSync("skills/*/SKILL.md", { cwd: REPO });
+  assert.ok(skills.includes(path.join("skills", "10x-pipeline", "SKILL.md")));
+  for (const skill of skills) {
     const text = fs.readFileSync(path.join(REPO, skill), "utf8");
     assert.match(text, /`rmdir`/, skill);
     assert.match(text, /ADR-016/, skill);

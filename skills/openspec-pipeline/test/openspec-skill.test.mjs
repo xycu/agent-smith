@@ -1,5 +1,5 @@
 // Content check of skills/openspec-pipeline/SKILL.md (ADR-013): frontmatter, the shared router path, --chain openspec on
-// every router call, the anti-stall section copied from the 10x skill, no model alias, effort level or tier word, and
+// every router call, the anti-stall section, no model alias, effort level or tier word, and
 // the os- templates of policy.json resolving to prompt files. OPENSPEC_SKILL_PATH overrides the file, for the
 // deliberate-break check.
 import test from "node:test";
@@ -11,10 +11,8 @@ import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { promptText, checkPrompts } from "../../../shared/scripts/flow.mjs";
 
 const OS_SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SKILL_DIR = path.resolve(OS_SKILL_DIR, "../10x-pipeline");
 const skill = fs.readFileSync(process.env.OPENSPEC_SKILL_PATH || path.join(OS_SKILL_DIR, "SKILL.md"), "utf8");
 const lines = skill.split("\n");
-const tenx = fs.readFileSync(process.env.SKILL_PATH || path.join(SKILL_DIR, "SKILL.md"), "utf8").split("\n");
 const POLICY = pluginPolicy();
 
 const HEADING = "## Anti-stall rules";
@@ -85,7 +83,7 @@ test("frontmatter requires explicit invocation and preserves user invocation", (
   assert.equal(Object.hasOwn(fields, "user-invocable"), false);
 });
 
-test("the router is the shared 10x-pipeline route.mjs, and it exists next to the skill folder", () => {
+test("the router is the shared route.mjs, and it exists next to the skill folder", () => {
   const router = lines.filter((l) => l.startsWith("Router: "));
   assert.equal(router.length, 1);
   assert.ok(router[0].includes('`ROUTER="${CLAUDE_SKILL_DIR}/../../shared/scripts/route.mjs"`'), router[0]);
@@ -117,8 +115,7 @@ test("every router command line carries --chain openspec", () => {
   assert.ok(calls.some((l) => /verify-archive <change-name> --chain openspec --path <archivePath>/.test(l)), "verify-archive with --path");
 });
 
-test("the anti-stall section equals the one of the 10x skill and follows the rule form", () => {
-  assert.deepEqual(section(lines, HEADING), section(tenx, HEADING));
+test("the anti-stall section follows the rule form", () => {
   const rules = section(lines, HEADING).filter((l) => l.includes("**GIVEN**"));
   assert.equal(rules.length, 6);
   assert.equal(lines.filter((l) => l.includes("**GIVEN**")).length, 6, "no other **GIVEN** line in the skill");
@@ -170,7 +167,6 @@ test("every os- step has a template, and every os- template resolves to existing
 const readPolicy = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "policy.json"), "utf8"));
 
 test("the OpenSpec policy fragment owns its steps, prompts and split assignments", () => {
-  const tenxPolicy = readPolicy(SKILL_DIR);
   const fragment = readPolicy(OS_SKILL_DIR);
   assert.deepEqual(Object.keys(fragment).sort(), ["prompts", "splitProviders", "steps"]);
   assert.deepEqual(fragment.splitProviders, {
@@ -178,7 +174,6 @@ test("the OpenSpec policy fragment owns its steps, prompts and split assignments
   });
   for (const block of ["steps", "prompts"]) {
     assert.ok(Object.keys(fragment[block]).every((k) => k.startsWith("os-")), block);
-    assert.deepEqual(Object.keys(fragment[block]).filter((k) => Object.hasOwn(tenxPolicy[block], k)), [], block);
   }
   assert.deepEqual(Object.keys(pluginPolicy().steps).filter((k) => k.startsWith("os-")).sort(), ["os-apply", "os-archive", "os-propose", "os-verify"]);
 });
@@ -193,7 +188,6 @@ test("the resolver accepts @<skill>/prompts/<file>.md and rejects paths that lea
   const text = (part) => promptText({ prompts: { t: [part] } }, "t");
   const apply = fs.readFileSync(path.join(OS_SKILL_DIR, "prompts/os-apply.md"), "utf8").trim();
   assert.equal(text("@openspec-pipeline/prompts/os-apply.md"), apply);
-  assert.equal(text("@10x-pipeline/prompts/advisor.md"), text("@prompts/advisor.md"));
   assert.throws(() => text("@openspec-pipeline/prompts/../a.md"), /has a bad reference @openspec-pipeline\/prompts\/\.\.\/a\.md$/);
   assert.throws(() => text("@no-such-skill/prompts/a.md"), /refers to @no-such-skill\/prompts\/a\.md, which cannot be read$/);
   assert.throws(() => checkPrompts({ prompts: { t: "@no-such-skill/prompts/a.md" } }), /cannot be read\. The result file and the log are untouched/);
@@ -280,7 +274,7 @@ test("OpenSpec setup requires the custom verify workflow and tracked shared-skil
   assert.doesNotMatch(start, /\/opsx:/);
 });
 
-test("the Bash timeout line names the three scripts and `timeout: 600000`, outside the anti-stall section, equal to the 10x copy", () => {
+test("the Bash timeout line names the three scripts and `timeout: 600000`, outside the anti-stall section", () => {
   const hits = lines.filter((l) => l.startsWith("Bash timeout: "));
   assert.equal(hits.length, 1, "exactly one Bash timeout line");
   for (const needle of ["route.mjs", "open-pr.mjs", "pr-comment.mjs", "`timeout: 600000`"]) {
@@ -288,7 +282,6 @@ test("the Bash timeout line names the three scripts and `timeout: 600000`, outsi
   }
   assert.equal(lines.indexOf(hits[0]), lines.findIndex((l) => l.startsWith("Pull request script: ")) + 1);
   assert.ok(!section(lines, HEADING).includes(hits[0]), "not inside the anti-stall section");
-  assert.equal(hits[0], tenx.find((l) => l.startsWith("Bash timeout: ")));
 });
 
 test("archive reuses dispatch with its archive description override", () => {

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { cleanupAll, copyShared, run, git, gitEnv } from "../../../shared/test/helpers.mjs";
+import { cleanupAll, run, git, gitEnv } from "../../../shared/test/helpers.mjs";
 import {
   PREPARE_RUN, PROJECT_POLICY, relChange, fixture, fixtureRemote, setup, wrapper, commitProjectFiles,
   projectTools, launchSetup,
@@ -14,11 +14,10 @@ import { makeProject, planText, writeReview } from "./fixture.mjs";
 import {
   success, linked, override, snapshot, setupRecord, dependencyManifest, dependencyIgnore, installed,
   hookPolicy, assertGateRetry, freshnessState, copyConflict, waitFor, cleanSuccess, initialize,
-  originalState, blob, configurePrefix,
+  originalState, blob, configurePrefix, effectiveIsolation,
 } from "../../../shared/test/prepare-run-cases.mjs";
 
 after(cleanupAll);
-const SCRIPTS = path.dirname(PREPARE_RUN);
 
 test("opt-out without Git or a repository is read-only; bad argv never invokes Git", () => {
   const p = makeProject();
@@ -37,15 +36,6 @@ test("opt-out without Git or a repository is read-only; bad argv never invokes G
   assert.equal(fs.existsSync(w.log), false);
 });
 
-function effectiveIsolation(p, scripts = SCRIPTS) {
-  const code = `import {loadPolicy} from ${JSON.stringify(pathToFileURL(path.join(scripts, "state.mjs")).href)};
-import {isolationOn} from ${JSON.stringify(pathToFileURL(path.join(scripts, "isolation.mjs")).href)};
-console.log(JSON.stringify(isolationOn(loadPolicy())));`;
-  const parity = spawnSync(process.execPath, ["--input-type=module", "-e", code], { cwd: p.root, env: gitEnv(p), encoding: "utf8", timeout: 120000 });
-  assert.equal(parity.status, 0, parity.stderr);
-  return JSON.parse(parity.stdout);
-}
-
 test("policy projection agrees with real loadPolicy/isolationOn for all supported JSON shapes", () => {
   const values = [{}, { isolation: {} }, { isolation: { require: true } }, { isolation: { require: false } },
     ...[null, "true", 1, [], false].map((isolation) => ({ isolation })),
@@ -58,24 +48,6 @@ test("policy projection agrees with real loadPolicy/isolationOn for all supporte
   const p = fixture();
   fs.unlinkSync(path.join(p.root, "context/foundation/agent-smith-policy.json"));
   success(p, "created");
-});
-
-test("policy projection follows changed shipped defaults and OpenSpec fragments", () => {
-  const p = fixture();
-  const plugin = path.join(p.base, "plugin");
-  copyShared(plugin);
-  fs.cpSync(path.resolve(SCRIPTS, "../../skills"), path.join(plugin, "skills"), { recursive: true });
-  const script = path.join(plugin, "shared/scripts/prepare-run.mjs");
-  const base = path.join(plugin, "shared/policy.json");
-  const fragment = path.join(plugin, "skills/openspec-pipeline/policy.json");
-  fs.writeFileSync(base, JSON.stringify({ isolation: { require: false, branchPrefix: "base/" } }));
-  fs.writeFileSync(fragment, JSON.stringify({ isolation: { require: true, branchPrefix: "fragment/" } }));
-  override(p, { isolation: {} });
-  assert.equal(effectiveIsolation(p, path.dirname(script)), true);
-  assert.equal(success(p, "created", { script }).branch, "fragment/demo");
-  fs.writeFileSync(fragment, JSON.stringify({ isolation: { require: false } }));
-  assert.equal(effectiveIsolation(p, path.dirname(script)), false);
-  success(p, "opt-out", { script });
 });
 
 test("invalid and unreadable policy fail before any mutation, even with privileged tests", () => {

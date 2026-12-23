@@ -8,7 +8,11 @@ import {
 } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, initOpenspec } from "./openspec-helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
+import { loadChains } from "../../../shared/scripts/chains.mjs";
+import { promptProblem } from "../../../shared/scripts/flow.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+
+await loadChains();
 
 const OS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const POLICY = pluginPolicy();
@@ -57,4 +61,17 @@ test("(e) the os-archive prompt of the OpenSpec chain ends with the chain file a
   assert.equal(res.json.action, "archive", res.stdout);
   assert.equal(res.json.agent, "agent-smith:step");
   assert.ok(res.json.prompt.endsWith("\n\n" + SUFFIX + "\n\n" + OS_CHAIN.replaceAll("{id}", "demo") + "\n\n" + TOP), res.json.prompt.slice(-600));
+});
+
+test("(f) the chain defaults and the os-archive template take only {id}", () => {
+  const res = initOpenspec(makeOpenspecProject({ policy: { prompts: { "chain-openspec": "Goal {goal}" } } }), "Add a thing");
+  assert.equal(res.json.action, "halt", res.stdout);
+  assert.match(res.json.reason, /policy\.prompts\.chain-openspec uses \{goal\}, which the router never fills\. Known placeholders: id\./);
+  const over = (text) => promptProblem({ ...POLICY, prompts: { ...POLICY.prompts, "os-archive": text } });
+  assert.equal(over("Archive {id}."), null);
+  assert.match(over("Archive {id} for {goal}."), /^policy\.prompts\.os-archive uses \{goal\}, which the router never fills\. Known placeholders: id\. /);
+});
+
+test("(h) the chain file opens with its always-true heading", () => {
+  assert.match(OS_CHAIN.split("\n")[0], /^Always-true rules of the OpenSpec chain:$/);
 });

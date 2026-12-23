@@ -8,13 +8,11 @@ import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import {
-  cleanEnv, cleanupAll, copyShared, run, init, next, writeResult, readMetaFile, readLogEntries, writeLog, writeMetaFile,
+  cleanEnv, cleanupAll, pluginCopy, run, init, next, writeResult, readMetaFile, readLogEntries, writeLog, writeMetaFile,
   entry, gitAvailable, gitEnv, gitInit, commitFiles,
 } from "../../../shared/test/helpers.mjs";
 import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
@@ -35,11 +33,7 @@ const RESTRICTED = { ...SCORER, agents: { restricted: true } };
 const RUN_KEYS = ["action", "providerMode", "providersByStep", "change", "root", "chain", "n", "step", "agent", "host", "provider", "model", "effort", "claudeCaptureMode", "reason", "prompt", "resultFile"];
 const FACTORS = [...DEFAULT.score.factors.cognitive, ...DEFAULT.score.factors.execution];
 
-const copies = [];
-after(() => {
-  cleanupAll();
-  for (const dir of copies.splice(0)) removeTree(dir);
-});
+after(cleanupAll);
 
 const has = (obj, key) => Object.hasOwn(obj, key);
 
@@ -305,23 +299,6 @@ test("2.4 every value of agents.steps is <plugin name>:<file> for an existing ag
 });
 
 // ---- 2.5 provenance --------------------------------------------------------------------------
-
-// skills/10x-pipeline and skills/openspec-pipeline (without their tests), .claude-plugin and agents, with the same relative layout.
-function pluginCopy() {
-  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "as-plugin-"));
-  copies.push(root);
-  const skill = path.join(root, "skills/10x-pipeline");
-  const tests = path.join(SKILL_DIR, "test");
-  fs.cpSync(SKILL_DIR, skill, { recursive: true, filter: (src) => src !== tests });
-  const osSkill = path.resolve(SKILL_DIR, "../openspec-pipeline");
-  const osTests = path.join(osSkill, "test");
-  fs.cpSync(osSkill, path.join(root, "skills/openspec-pipeline"), { recursive: true, filter: (src) => src !== osTests });
-  fs.cpSync(path.join(REPO, ".claude-plugin"), path.join(root, ".claude-plugin"), { recursive: true });
-  fs.cpSync(path.join(REPO, "agents"), path.join(root, "agents"), { recursive: true });
-  copyShared(root);
-  fs.cpSync(path.join(REPO, "hooks"), path.join(root, "hooks"), { recursive: true });
-  return { root, route: path.join(root, "shared/scripts/route.mjs") };
-}
 
 // The record a fresh init writes, through the real router or through a copy's route.mjs.
 function record({ policy = null, copy = null } = {}) {
