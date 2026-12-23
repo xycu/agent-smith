@@ -796,6 +796,7 @@ function status(id, flags, chain = "10x", policy = null) {
     } : ({
       n: e.n, step: e.step, template: e.template ?? null, provider: providerOf(e), model: e.model, effort: e.effort, simple: e.simple ?? null,
       ...(providerOf(e) === "openai" ? { profile: e.profile ?? null, permissions: e.permissions ?? null } : {}),
+      ...(providerOf(e) === "openai" && typeof e.result?.resolvedModel === "string" ? { resolvedModel: e.result.resolvedModel } : {}),
       ok: e.ok ?? null, verified: e.verified ?? null, note: e.result?.note ?? null, reason: e.reason,
       ...statusAccounting(e, id, chain, host),
       ...(cost ? { cost: typeof cost.perEntry[e.n] === "number" ? roundUsd(cost.perEntry[e.n]) : null } : {}),

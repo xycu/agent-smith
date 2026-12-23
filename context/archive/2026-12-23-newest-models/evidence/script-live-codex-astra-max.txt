@@ -1,0 +1,47 @@
+Script (R = this branch's checkout, run 2026-12-23, codex-cli 0.179.0):
+  S=$(mktemp -d); cd $S && git init -b work
+  write context/changes/hello/change.md (goal: add hello.txt) and
+  context/foundation/agent-smith-policy.json = {"isolation":{"require":false},"steps":{"plan":{"baseTier":7,"minTier":7,"maxTier":7}}}
+  git add -A && git commit -m "chore: seed" && git worktree add -b run $S-wt && cd $S-wt
+  node $R/skills/10x-pipeline/scripts/route.mjs init hello --goal "Add a hello.txt file that contains the word hello" --provider-mode codex --rigor lean > ../action.json
+  node $R/skills/10x-pipeline/scripts/run-codex.mjs hello < ../action.json > ../envelope.json
+  write envelope.result to context/changes/hello/agent-smith/last-result.json
+  node $R/skills/10x-pipeline/scripts/route.mjs next hello
+  node $R/skills/10x-pipeline/scripts/route.mjs status hello --report
+
+Output
+
+Action: {"step": "plan", "provider": "openai", "model": "astra", "effort": "max"}
+
+Envelope (selected fields): {
+ "launched": true,
+ "completed": true,
+ "exitCode": 0,
+ "resolvedModel": "gpt-6.3-astra",
+ "usage": {
+  "durationMs": 113548,
+  "totalTokens": 549722
+ },
+ "result.status": "done",
+ "result.resolvedModel": "gpt-6.3-astra"
+}
+
+report.md:
+# Run report: hello
+
+Goal: Add a hello.txt file that contains the word hello
+Rigor: lean (--rigor lean)
+Provider mode: codex
+Outcome: not ended
+
+| # | Step | Provider | Model | Effort | Tier | Simple | Result | Tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | plan | openai | astra (gpt-6.3-astra) | max | 7 | no | ok | 549722 |
+| 2 | plan-review | openai | sol | medium | 2 | no | - | - |
+
+Steps: 2 · Tokens: 549722 (figures for 1 of 2 steps) · subtotal
+
+## Token coverage
+
+Verified observed host usage: 1 · Unavailable: 0 · Legacy/unverified scope: 0 · Missing figures: 1 · Transcript: 0
+Provider, model and tier groups describe the enclosing dispatch.

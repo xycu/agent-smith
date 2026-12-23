@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import {
-  cleanupAll, run, writeOverride, writeResult, readLogEntries, writeLog, writeMetaFile, entry,
+  cleanupAll, run, writeOverride, writeResult, readLogEntries, readReportFile, writeLog, writeMetaFile, entry,
   planText, gitInit, commitFiles, git, gitEnv,
 } from "../../../shared/test/helpers.mjs";
 import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
@@ -14,10 +14,15 @@ import { codexChildEnv } from "../../../shared/scripts/run-codex.mjs";
 import { PERMISSION_PROBE } from "../../../shared/scripts/permission-probe.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import { DATED_CHANGE, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { CODEX_FAMILIES, newestModel } from "../../../shared/scripts/runner-toolkit.mjs";
 import { codexFixture, execute, calls, metadataCalls, discoveryCalls, setMode, startRunner, waitForFile, runnerLeftovers } from "../../../shared/test/codex-helpers.mjs";
 
 after(cleanupAll);
 const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
+const modelLadder = model => PRESET.ladder.map(rung => ({ ...rung, model }));
+const modelRow = (model, efforts, hidden = false) => ({
+  model, hidden, supportedReasoningEfforts: efforts.map(reasoningEffort => ({ reasoningEffort })),
+});
 
 function snapshot(dir) {
   return Object.fromEntries(fs.readdirSync(dir, { recursive: true }).sort().filter(file => fs.statSync(path.join(dir, file)).isFile())
@@ -51,13 +56,19 @@ for (const chain of ["10x", "openspec"]) {
 
   test(`${chain}: exact model/effort/stdin/cwd, optional profile, observed accounting and read-only state`, () => {
     for (const profile of [null, "existing-profile"]) {
-      const w = codexFixture(chain, { profile });
+      const pin = "gpt-6.2-astra";
+      const w = codexFixture(chain, {
+        policy: { ladder: modelLadder(pin), codex: { profile } },
+        mode: { reply: 'RESULT: {"status":"done","note":"zażółć","signals":{"rigor":"thorough"},"custom":true,"resolvedModel":"child-claim"}' },
+      });
       const before = snapshot(w.project.agentDir);
       const result = execute(w);
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.equal(result.json.launched, true);
       assert.equal(result.json.completed, true);
       assert.deepEqual(result.json.result, { status: "done", note: "zażółć", signals: { rigor: "thorough" }, custom: true, usage: result.json.usage, usageEvidence: result.json.usageEvidence });
+      assert.equal(Object.hasOwn(result.json, "resolvedModel"), false);
+      assert.equal(discoveryCalls(w.fixture).some(call => call.method === "model/list"), false);
       assert.equal(result.json.usage.totalTokens, 110, "input 100 plus output 10 excludes duplicate cached/cache-write/reasoning counters");
       assert.equal(Object.hasOwn(result.json.usage, "toolUses"), false);
       assert.ok(result.json.usage.durationMs >= 0);
@@ -67,7 +78,8 @@ for (const chain of ["10x", "openspec"]) {
       assert.equal(model.cwd, w.project.root);
       assert.equal(model.input, w.action.prompt);
       assert.equal(model.args[model.args.indexOf("-C") + 1], w.project.root);
-      assert.equal(model.args[model.args.indexOf("-m") + 1], w.action.model);
+      assert.equal(w.action.model, pin);
+      assert.equal(model.args[model.args.indexOf("-m") + 1], pin);
       assert.ok(model.args.includes(`model_reasoning_effort=${JSON.stringify(w.action.effort)}`));
       assert.ok(model.args.includes("agents.enabled=true"));
       assert.ok(model.args.includes("multi_agent_v2"));
@@ -692,6 +704,109 @@ test("Codex rechecks policy, skill, template and advisor after preflight", () =>
   }
 });
 
+test("Codex chooses the numerically newest visible model of the requested family and effort", () => {
+  assert.deepEqual(CODEX_FAMILIES, ["luna", "sol", "terra", "astra"]);
+  const rows = [
+    modelRow("gpt-6.10-astra", ["high"]),
+    modelRow("gpt-6.9-astra", ["high", "medium"]),
+    modelRow("gpt-6-astra", ["low"]),
+    modelRow("gpt-6.1-astra", ["low"]),
+    modelRow("gpt-7-astra", ["high"], true),
+    modelRow("gpt-8-sol", ["high"]),
+    modelRow("gpt-8-astra-preview", ["high"]),
+    modelRow("gpt-8-astra\n", ["high"]),
+    modelRow("gpt-8.1-astra", []),
+    { model: "gpt-9-astra" },
+  ];
+  assert.equal(newestModel(rows, "astra", "high"), "gpt-6.10-astra");
+  assert.equal(newestModel(rows, "astra", "medium"), "gpt-6.9-astra");
+  assert.equal(newestModel(rows, "astra", "low"), "gpt-6.1-astra");
+  assert.equal(newestModel(rows, "astra", "max"), null);
+  assert.equal(newestModel([], "astra", "high"), null);
+});
+
+test("Codex discovers the skill and model in one base-profile session and records the launched slug", () => {
+  const profile = "existing-profile";
+  const w = codexFixture("10x", {
+    policy: { ladder: modelLadder("astra"), codex: { profile } },
+    mode: { reply: 'RESULT: {"status":"done","resolvedModel":"child-claim"}' },
+  });
+  const result = execute(w);
+  assert.equal(result.json.completed, true, result.stdout + result.stderr);
+  assert.equal(result.json.resolvedModel, "gpt-6.3-astra");
+  assert.equal(result.json.result.resolvedModel, "gpt-6.3-astra");
+  const discovery = discoveryCalls(w.fixture);
+  assert.deepEqual(discovery.map(call => call.method), ["initialize", "initialized", "skills/list", "model/list"]);
+  assert.ok(discovery.every(call => call.args.join(" ") === "app-server --stdio"));
+  const [probe, model] = calls(w.fixture);
+  assert.equal(probe.discoveries, discovery.length, "discovery ran before the sandbox");
+  assert.equal(model.args[model.args.indexOf("-p") + 1], profile);
+  assert.equal(model.args[model.args.indexOf("-m") + 1], "gpt-6.3-astra");
+
+  writePlan(w.project, planText());
+  writeResult(w.project, result.json.result);
+  const next = run(w.project, ["next", w.project.id], { env: w.env });
+  assert.equal(next.json.action, "run", next.stdout);
+  const entry = readLogEntries(w.project).find(row => row.n === w.action.n);
+  assert.equal(entry.model, "astra");
+  assert.equal(entry.result.resolvedModel, "gpt-6.3-astra");
+  const status = run(w.project, ["status", w.project.id, "--report"], { env: w.env });
+  assert.equal(status.status, 0, status.stdout);
+  const step = status.json.steps.find(row => row.n === w.action.n);
+  assert.equal(step.model, "astra");
+  assert.equal(step.resolvedModel, "gpt-6.3-astra");
+  assert.match(readReportFile(w.project), /\| openai \| astra \(gpt-6\.3-astra\) \|/);
+});
+
+function withoutSkill(model) {
+  return codexFixture("10x", { policy: { ladder: modelLadder(model), steps: { plan: { skill: null } } } });
+}
+
+test("a step without a skill discovers families only and skips discovery for an exact slug", () => {
+  for (const [model, methods, expected] of [
+    ["astra", ["initialize", "initialized", "model/list"], "gpt-6.9-astra"],
+    ["gpt-6.2-astra", [], "gpt-6.2-astra"],
+  ]) {
+    const w = withoutSkill(model);
+    setMode(w, { models: [modelRow("gpt-6.10-astra", []), modelRow("gpt-6.9-astra", [w.action.effort])] });
+    const result = execute(w);
+    assert.equal(result.json.completed, true, result.stdout + result.stderr);
+    assert.deepEqual(discoveryCalls(w.fixture).map(call => call.method), methods);
+    const [probe, exec] = calls(w.fixture);
+    assert.equal(probe.discoveries, methods.length);
+    assert.equal(exec.args[exec.args.indexOf("-m") + 1], expected);
+  }
+});
+
+test("a resolved model survives an app-server that only exits on the discovery timeout", () => {
+  const w = withoutSkill("astra");
+  setMode(w, { lingeringDiscovery: true });
+  const result = execute(w);
+  assert.equal(result.json.completed, true, result.stdout + result.stderr);
+  assert.equal(result.json.resolvedModel, "gpt-6.3-astra");
+});
+
+test("model discovery refuses before sandbox and exec on an empty, failed, oversized or paginated catalog", () => {
+  for (const [withSkill, mode, reason] of [
+    [true, { models: [] }, /^Codex lists no astra model that supports effort \w+\. Set an exact model in the ladder\. No model launched\.$/],
+    [true, { modelListError: true }, /Codex output: Codex toolkit discovery failed/],
+    [false, { modelListError: true }, /Codex output: Codex toolkit discovery failed/],
+    [false, { oversizedDiscovery: true }, /Codex output: Codex toolkit discovery exceeded its output limit/],
+    [true, { modelNextCursor: "another-page" }, /Codex output: Codex returned a paginated model list/],
+  ]) {
+    const w = withSkill ? codexFixture("10x", { policy: { ladder: modelLadder("astra") } }) : withoutSkill("astra");
+    setMode(w, mode);
+    const result = execute(w);
+    assert.equal(result.json.launched, false, result.stdout);
+    assert.equal(result.json.result, null);
+    assert.match(result.json.reason, reason);
+    if (!mode.models) assert.match(result.json.reason, /^Codex cannot list models for astra\. No model launched\./);
+    assert.deepEqual(calls(w.fixture), []);
+    assert.equal(discoveryCalls(w.fixture).at(-1).method, "model/list");
+    assert.deepEqual(runnerLeftovers(w), []);
+  }
+});
+
 test("Codex discovers the retained executor skill on the host and the required OpenSpec CLI inside its sandbox before exec", () => {
   for (const chain of ["10x", "openspec"]) {
     const w = codexFixture(chain);
@@ -719,7 +834,7 @@ test("Codex discovers the retained executor skill on the host and the required O
       setMode(w, { oversizedDiscovery: true });
       const module = new URL("../../../shared/scripts/runner-toolkit.mjs", import.meta.url);
       const probe = spawnSync(process.execPath, ["--input-type=module", "-e",
-        `import { proveCodexSkill } from ${JSON.stringify(module.href)}; await proveCodexSkill({ skill: "10x-e2e", cwd: process.cwd(), env: process.env });`],
+        `import { discoverCodex } from ${JSON.stringify(module.href)}; await discoverCodex({ skill: "10x-e2e", cwd: process.cwd(), env: process.env });`],
       { cwd: w.project.root, env: w.env, encoding: "utf8", timeout: 10000 });
       assert.equal(probe.status, 1, probe.error?.message);
       assert.match(probe.stderr, /discovery exceeded its output limit/);

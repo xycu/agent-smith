@@ -155,7 +155,9 @@ function buildReport(id, meta, fullLog) {
     const t = tokens(e);
     const usd = cost ? cost.perEntry[e.n] : undefined;
     const costCell = cost ? ` ${typeof usd === "number" ? `$${usd.toFixed(4)}` : "-"} |` : "";
-    return `| ${e.n} | ${e.step === "implement" && e.template !== e.step ? `implement (${e.template})` : e.step} | ${providerOf(e)} | ${e.model} | ${e.effort} | ${e.tier} | ${e.simple ? "yes" : "no"} | ${result} | ${t === null ? "-" : t} |${costCell}`;
+    const provider = providerOf(e);
+    const model = provider === "openai" && typeof e.result?.resolvedModel === "string" ? `${e.model} (${e.result.resolvedModel})` : e.model;
+    return `| ${e.n} | ${e.step === "implement" && e.template !== e.step ? `implement (${e.template})` : e.step} | ${provider} | ${model} | ${e.effort} | ${e.tier} | ${e.simple ? "yes" : "no"} | ${result} | ${t === null ? "-" : t} |${costCell}`;
   });
   const withTokens = log.filter((e) => tokens(e) !== null);
   const total = usageFigure(log, "totalTokens").total;

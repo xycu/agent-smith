@@ -60,26 +60,43 @@ const rootTurnId = mode.rootTurnId ?? "turn-" + rootId;
 const archivedIds = new Set(Object.values(mode.pages?.true ?? {}).flatMap(page => (page.data ?? []).map(item => item.id)));
 const sourcePath = id => path.join(process.env.CODEX_HOME, archivedIds.has(id) ? "archived_sessions" : "sessions", id + ".jsonl");
 const discoveryLog = path.join(fixture, "discovery-calls.jsonl");
+const modelRow = (model, efforts) => ({ model, hidden: false, supportedReasoningEfforts: efforts.map(reasoningEffort => ({ reasoningEffort })) });
+const models = [
+  modelRow("gpt-6-luna", ["low"]),
+  modelRow("gpt-6.2-sol", ["low", "medium", "high"]),
+  modelRow("gpt-6.3-astra", ["medium", "high", "xhigh", "max"]),
+];
 if (args.includes("app-server")) {
+  if (args.includes("-p") || args.some(arg => arg.startsWith("profile="))) { process.exitCode = 1; return; }
   const readline = require("node:readline");
   let archivedLists = 0;
   let discovery;
   fs.writeFileSync(path.join(fixture, "server-env.json"), JSON.stringify(seenEnv));
   readline.createInterface({ input: process.stdin }).on("line", line => {
     const request = JSON.parse(line);
-    // Host skill discovery initializes without experimentalApi and the metadata reader with it; their logs stay apart.
+    // Host discovery initializes without experimentalApi and the metadata reader with it; their logs stay apart.
     discovery ??= request.method === "initialize" && !request.params?.capabilities?.experimentalApi;
     if (discovery) {
       fs.appendFileSync(discoveryLog, JSON.stringify({ ...request, args, cwd: process.cwd(), env: seenEnv }) + "\\n");
       if (request.id === undefined) return;
       let result = {};
+      if (mode.lingeringDiscovery && request.method === "model/list") {
+        process.on("SIGTERM", () => {});
+        setInterval(() => {}, 1000);
+      }
+      if (mode.oversizedDiscovery && ["skills/list", "model/list"].includes(request.method)) {
+        process.stdout.write(" ".repeat(4 * 1024 * 1024 + 1));
+        return;
+      }
       if (request.method === "skills/list") {
-        if (mode.oversizedDiscovery) {
-          process.stdout.write(" ".repeat(4 * 1024 * 1024 + 1));
-          return;
-        }
         const names = mode.discoveredSkill ? [mode.discoveredSkill] : ${JSON.stringify([...SKILLS])};
         result = { data: [{ cwd: process.cwd(), skills: names.map(name => ({ name, enabled: true, path: path.join(fixture, "SKILL.md") })) }] };
+      } else if (request.method === "model/list") {
+        if (mode.modelListError) {
+          process.stdout.write(JSON.stringify({ id: request.id, error: { message: "fixture failure" } }) + "\\n");
+          return;
+        }
+        result = { data: mode.models ?? models, nextCursor: mode.modelNextCursor ?? null };
       }
       process.stdout.write(JSON.stringify({ id: request.id, result }) + "\\n");
       return;
@@ -266,7 +283,7 @@ export function metadataCalls(fixture) {
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];
 }
 
-// Host skill discovery requests, each with the app-server's args, cwd and token-like env names.
+// Host discovery requests, each with the app-server's args, cwd and token-like env names.
 export function discoveryCalls(fixture) {
   const file = path.join(fixture, "discovery-calls.jsonl");
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];

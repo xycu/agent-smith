@@ -27,8 +27,10 @@ function fixture(t, config = {}) {
 }
 
 function step(n, stepName, provider = "claude") {
-  return { n, step: stepName, provider, model: provider === "claude" ? "sonnet" : "gpt-6.2-sol", effort: "high", rigor: "lean",
-    startedAt: 1000 * n, finishedAt: 1000 * n + 82, result: { note: privateText }, ok: true, template: stepName,
+  return { n, step: stepName, provider, model: provider === "claude" ? "sonnet" : "sol", effort: "high", rigor: "lean",
+    startedAt: 1000 * n, finishedAt: 1000 * n + 82,
+    result: { note: privateText, ...(provider === "openai" ? { resolvedModel: "gpt-6.2-sol" } : {}) },
+    ok: true, template: stepName,
     tierWhy: "base 2", reason: privateText };
 }
 
@@ -102,6 +104,8 @@ test("Codex zero measured usage, duplicate structured denials and unfinished str
   assert.deepEqual(record.interactions, { asks: 1, permissionDenials: 2, scope: "claude-stream", completeness: "partial", childVisibility: "partial" });
   assert.deepEqual(record.router, { action: "halt", haltReason: "owner", ownerHalt: true });
   assert.deepEqual([record.tokens.total, record.tokens.measuredSteps, record.steps[0].tokens], [0, 1, 0]);
+  assert.equal(record.steps[0].model, "sol");
+  assert.equal(Object.hasOwn(record.steps[0], "resolvedModel"), false);
   assert.equal(record.steps[0].wallMs, null);
   assert.equal(record.costs.allProvidersActualUsd, null);
   assert.ok(!recordBytes(record).includes(privateText));
