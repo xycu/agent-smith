@@ -5,13 +5,13 @@ import {
   executed, writeLog, writeFileAtomic, lastIdx, trailingFailures, goalClass, isObject, rigorLevels, riskMeasured, loadPrices, estimateCost,
   halt, providerOf, hostOf, claudeCaptureMode, claudeDispatchBinding, claudeAttemptInput, prCommentField,
 } from "./state.mjs";
-import { readText, preplanFile, preplanNext, readComplexity, scoreNext, scoreSummary, replanNext } from "./preplan.mjs";
+import { readText, preplanFile, preplanNext, readComplexity, scoreNext, scoreSummary, replanNext } from "../../skills/10x-pipeline/scripts/preplan.mjs";
 import {
   verifyImplement, executorNext, retryRows, unprovenTicks, retryNext, reviewWarning, doneNotes, withoutEvidence,
   manualUnprovenIds, manualUnprovenWhyRows, manualVerifyNext, mergedReasons, manualNotProvedRows, verifyManual, CODE_REPLANS, codeReplanNext,
   verifyCodeReplan, PROMPT_PLACEHOLDERS, NARROW_PLACEHOLDERS, render,
 } from "./steps.mjs";
-import { verifyOpenspecStep } from "../../openspec-pipeline/scripts/openspec.mjs";
+import { verifyOpenspecStep } from "../../skills/openspec-pipeline/scripts/openspec.mjs";
 import { normalizeAccounting, unavailableEvidence, accountingFor, usageCoverage, usageFigure, TRANSCRIPT_LIMITATION } from "./usage.mjs";
 export { cleanUsage } from "./usage.mjs";
 

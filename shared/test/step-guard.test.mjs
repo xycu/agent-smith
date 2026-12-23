@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { cleanupAll, makeProject, gitInit, git, gitEnv } from "./helpers.mjs";
 
 after(cleanupAll);
-const root = fileURLToPath(new URL("../../../", import.meta.url));
-const script = path.join(root, "skills/10x-pipeline/scripts/step-guard.mjs");
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const script = path.join(root, "shared/scripts/step-guard.mjs");
 const hooks = JSON.parse(fs.readFileSync(path.join(root, "hooks/hooks.json"), "utf8"));
 const pluginPlaceholder = "$" + "{CLAUDE_PLUGIN_ROOT}";
 const payload = (command, extra = {}) => ({
@@ -49,7 +49,7 @@ function failedClosed(input, reason = /failed closed/) {
 
 test("shipped hook uses synchronous Bash shell-form Node, bounded timeout and fail-closed handling", () => {
   // No `args`: Codex ignores the field and would start a bare `node` that fails on the payload (ADR-024).
-  const command = (file) => ({ type: "command", command: `node "${pluginPlaceholder}/skills/10x-pipeline/scripts/${file}"`,
+  const command = (file) => ({ type: "command", command: `node "${pluginPlaceholder}/shared/scripts/${file}"`,
     timeout: 5, async: false, onFailure: "block" });
   const lifecycle = [{ hooks: [command("claude-hook.mjs")] }];
   const capture = { ...command("claude-capture-hook.mjs"), timeout: 3, onFailure: "continue" };
@@ -78,10 +78,11 @@ test("direct Git discard, hook bypass, unique-ref deletion and publication forms
     "git update-ref -d refs/heads/unique", "git worktree remove scratch", "git worktree prune",
     "git update-ref refs/agent-smith/run/failed-1 HEAD",
     "gh pr create", "gh pr comment 1 --body hello", "gh pr merge 1", "gh repo delete",
-    "node skills/10x-pipeline/scripts/open-pr.mjs demo",
-    "node -- skills/10x-pipeline/scripts/pr-comment.mjs demo",
-    'node "/plugin with spaces/skills/10x-pipeline/scripts/open-pr.mjs" demo',
-    "/plugin/skills/10x-pipeline/scripts/open-pr.mjs demo",
+    "node shared/scripts/open-pr.mjs demo",
+    "node -- shared/scripts/pr-comment.mjs demo",
+    "node skills/10x-pipeline/scripts/pr-comment.mjs demo",
+    'node "/plugin with spaces/shared/scripts/open-pr.mjs" demo',
+    "/plugin/shared/scripts/open-pr.mjs demo",
   ]) denied(command);
 });
 
@@ -498,16 +499,21 @@ const hostInvocations = {
 test("every shipped hook starts on Claude Code and Codex from a plugin path with spaces", () => {
   const p = makeProject();
   const plugin = path.join(p.root, "plugin with spaces ' $ literal");
-  const scripts = path.join(plugin, "skills/10x-pipeline/scripts");
+  const scripts = path.join(plugin, "shared/scripts");
   fs.mkdirSync(scripts, { recursive: true });
   for (const file of fs.readdirSync(path.dirname(script))) {
     if (file.endsWith(".mjs")) fs.copyFileSync(path.join(path.dirname(script), file), path.join(scripts, file));
   }
+  // The SessionStart receipt hashes these two.
+  for (const file of ["hooks/hooks.json", "agents/step.md"]) {
+    fs.mkdirSync(path.dirname(path.join(plugin, file)), { recursive: true });
+    fs.copyFileSync(path.join(root, file), path.join(plugin, file));
+  }
   const env = { ...process.env, CLAUDE_PLUGIN_ROOT: plugin };
   for (const name of Object.keys(env)) if (name.startsWith("AGENT_SMITH_")) delete env[name];
   for (const [host, invocation] of Object.entries(hostInvocations)) {
-    const start = (hook, input) => spawnSync(...invocation(hook, plugin),
-      { cwd: p.root, env, input: JSON.stringify(input), encoding: "utf8", timeout: 5000 });
+    const start = (hook, input, bound = {}) => spawnSync(...invocation(hook, plugin),
+      { cwd: p.root, env: { ...env, ...bound }, input: JSON.stringify(input), encoding: "utf8", timeout: 5000 });
     for (const [event, groups] of Object.entries(hooks.hooks)) {
       for (const hook of groups.flatMap((group) => group.hooks)) {
         const result = start(hook, { session_id: "native", hook_event_name: event, cwd: p.root, source: "startup",
@@ -515,6 +521,12 @@ test("every shipped hook starts on Claude Code and Codex from a plugin path with
         assert.deepEqual([result.status, result.stdout, result.stderr], [0, "", ""], `${host} ${event}: ${hook.command}`);
       }
     }
+    // Unbound hooks are silent, so a bound session proves that the lifecycle script itself ran.
+    const bound = start(hooks.hooks.SessionStart[0].hooks[0], { session_id: "bound", agent_type: "agent-smith:step",
+      hook_event_name: "SessionStart", source: "startup", cwd: p.root },
+    { AGENT_SMITH_CLAUDE_SESSION: "bound", AGENT_SMITH_CLAUDE_AGENT: "agent-smith:step" });
+    assert.equal(bound.status, 0, bound.stderr);
+    assert.match(bound.stderr, /^agent-smith-hook \{"session":"bound","event":"SessionStart"/, host);
     const guard = hooks.hooks.PreToolUse[0].hooks[0];
     const denial = start(guard, payload("git push"));
     assert.equal(denial.status, 0, denial.stderr);

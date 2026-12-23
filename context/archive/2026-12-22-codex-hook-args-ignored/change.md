@@ -1,10 +1,10 @@
 ---
 change_id: codex-hook-args-ignored
 title: Stop the plugin hooks from ending every Codex turn
-status: implemented
+status: archived
 created: 2026-12-22
-updated: 2026-12-22
-archived_at: null
+updated: 2026-12-23
+archived_at: 2026-12-22T23:52:29Z
 ---
 
 ## Notes

@@ -162,7 +162,7 @@ Both pipelines default to the current Claude Code session transcript. Start ordi
 A transcript figure counts distinct assistant messages in the fresh Agent invocation and its attributable children. Requests visible only in telemetry can make the figure an undercount. Status and reports distinguish transcript, verified, unavailable and legacy coverage. A transcript figure on either side of a comparison withholds the savings verdict. For verified request accounting, set `{ "claudeCapture": { "mode": "telemetry" } }` in the same policy file. On macOS or Linux with Node.js 24+, start the launcher from a terminal outside Claude Code in your project root, using your installed plugin’s absolute path.
 
 ```bash
-node "/absolute/path/to/agent-smith/skills/10x-pipeline/scripts/claude-capture.mjs"
+node "/absolute/path/to/agent-smith/shared/scripts/claude-capture.mjs"
 ```
 
 Run the same command with `--versions` to print the minimum supported Claude Code release. The launcher creates a private binding, hook file and OTLP file in local temporary storage and refuses conflicting export settings or managed policy. Run the pipeline in that launcher session. To resume after a halt, use the same change id and flags.

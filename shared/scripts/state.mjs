@@ -4,12 +4,12 @@ import path from "node:path";
 import { hash } from "node:crypto";
 export { runLockPath } from "./run-lock.mjs";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { accountingFor, nativeClaudeSession } from "./usage.mjs";
 
-export const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const PLUGIN_ROOT = path.resolve(import.meta.dirname, "../..");
+export const SKILL_DIR = path.join(PLUGIN_ROOT, "skills/10x-pipeline");
 // The OpenSpec chain's skill folder: its policy fragment, prompts, rules and module (ADR-013 Amendment 1).
-export const OPENSPEC_DIR = path.resolve(SKILL_DIR, "../openspec-pipeline");
+export const OPENSPEC_DIR = path.join(PLUGIN_ROOT, "skills/openspec-pipeline");
 export const ROOT = process.cwd();
 export const ID_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;
 

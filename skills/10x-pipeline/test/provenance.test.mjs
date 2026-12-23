@@ -9,11 +9,11 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { removeTree } from "../scripts/remove-tree.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import {
   cleanEnv, cleanupAll, makeProject, planText, writePlan, writeReview, run, init, next, writeResult, readMetaFile,
   writeMetaFile, writeLog, writeOverride, entry,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(SKILL_DIR, "../..");
@@ -68,8 +68,9 @@ function pluginCopy() {
   fs.cpSync(osSkill, path.join(root, "skills/openspec-pipeline"), { recursive: true, filter: (src) => src !== osTests });
   fs.cpSync(path.join(REPO, ".claude-plugin"), path.join(root, ".claude-plugin"), { recursive: true });
   if (fs.existsSync(path.join(REPO, "agents"))) fs.cpSync(path.join(REPO, "agents"), path.join(root, "agents"), { recursive: true });
+  fs.cpSync(path.join(REPO, "shared/scripts"), path.join(root, "shared/scripts"), { recursive: true });
   fs.cpSync(path.join(REPO, "hooks"), path.join(root, "hooks"), { recursive: true });
-  return { root, skill, route: path.join(skill, "scripts/route.mjs") };
+  return { root, skill, route: path.join(root, "shared/scripts/route.mjs") };
 }
 
 // Runs the copy's route.mjs in the project root, as helpers.run does for the real one.
@@ -516,9 +517,9 @@ test("1.3 a run with an override that sets prices records no prices section, and
   assert.ok(!res.json.warnings.some((w) => w.includes("prices")));
 });
 
-const captureData = "skills/10x-pipeline/scripts/claude-capture-data.mjs";
-const hookFiles = ["hooks/hooks.json", "skills/10x-pipeline/scripts/step-guard.mjs", "skills/10x-pipeline/scripts/claude-hook.mjs",
-  "skills/10x-pipeline/scripts/claude-capture-hook.mjs", captureData];
+const captureData = "shared/scripts/claude-capture-data.mjs";
+const hookFiles = ["hooks/hooks.json", "shared/scripts/step-guard.mjs", "shared/scripts/claude-hook.mjs",
+  "shared/scripts/claude-capture-hook.mjs", captureData];
 for (const name of [...hookFiles, "agents/step.md", "skills/10x-pipeline/rules/steps/plan.md"]) {
   test(name + " changes only its independent provenance section and records immutable drift", () => {
     const copy = pluginCopy();
@@ -561,7 +562,7 @@ test("missing or unreadable hook inputs yield a null hook hash", () => {
 
 test("missing Codex usage collector stays advisory and transport-specific", () => {
   const copy = pluginCopy();
-  fs.unlinkSync(path.join(copy.skill, "scripts/codex-usage.mjs"));
+  fs.unlinkSync(path.join(copy.root, "shared/scripts/codex-usage.mjs"));
   const claude = makeProject();
   const nativeInit = runCopy(copy, claude, ["init", claude.id, "--goal", "fix typo", "--host", "claude", "--provider-mode", "claude"]);
   assert.equal(nativeInit.status, 0, nativeInit.stderr);

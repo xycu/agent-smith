@@ -10,7 +10,7 @@ import {
   cleanupAll, makeProject, planText, writeReview, init, next, run, seedRun, entry, writeResult,
   readLogEntries, readMetaFile, readReportFile, writeOverride,
   ruleTail,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 
 after(cleanupAll);
 

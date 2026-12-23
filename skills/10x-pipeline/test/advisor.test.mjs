@@ -11,7 +11,7 @@ import {
   cleanupAll, makeProject, planText, writePlan, writeReview, run, init, next, writeResult, readMetaFile, readLogEntries,
   seedRun, writeLog, writeMetaFile, entry, gitAvailable, gitEnv, gitInit, commitFiles,
   ruleTail,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { buildPlan } from "./phase-helpers.mjs";
 
 after(cleanupAll);

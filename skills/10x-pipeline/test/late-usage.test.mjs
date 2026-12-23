@@ -8,12 +8,12 @@ import path from "node:path";
 import {
   cleanupAll, makeProject, commitFiles, run, git, gitAvailable, gitEnv, gitInit, writeResult, seedRun, writeLog,
   writeMetaFile, readLogEntries, readMetaFile, readReportFile, entry, planText
-} from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
 import { makeOpenspecProject, moveToArchive, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 import { boundClaudeFixture, collectInput, transcriptEnv, transcriptFixture } from "./claude-helpers.mjs";
-import { claudeCaptureCheckpoint, collectClaudeUsage } from "../scripts/claude-usage.mjs";
-import { unavailableEvidence } from "../scripts/usage.mjs";
+import { claudeCaptureCheckpoint, collectClaudeUsage } from "../../../shared/scripts/claude-usage.mjs";
+import { unavailableEvidence } from "../../../shared/scripts/usage.mjs";
 
 after(cleanupAll);
 

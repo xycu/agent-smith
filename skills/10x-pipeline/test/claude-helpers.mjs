@@ -8,11 +8,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { CAPTURE_ENV, captureFile, projectNative, projectTelemetry } from "../scripts/claude-capture-data.mjs";
-import { cleanEnv, makeProject, SPAWN_TIMEOUT_MS } from "./helpers.mjs";
+import { CAPTURE_ENV, captureFile, projectNative, projectTelemetry } from "../../../shared/scripts/claude-capture-data.mjs";
+import { cleanEnv, makeProject, SPAWN_TIMEOUT_MS } from "../../../shared/test/helpers.mjs";
 
 export function collectInput(project, descriptor, env, args = []) {
-  const cli = fileURLToPath(new URL("../scripts/claude-usage.mjs", import.meta.url));
+  const cli = fileURLToPath(new URL("../../../shared/scripts/claude-usage.mjs", import.meta.url));
   return JSON.parse(execFileSync(process.execPath, [cli, ...args], { cwd: project.root, env: { ...cleanEnv(), ...env },
     input: JSON.stringify(descriptor), encoding: "utf8", timeout: SPAWN_TIMEOUT_MS }));
 }

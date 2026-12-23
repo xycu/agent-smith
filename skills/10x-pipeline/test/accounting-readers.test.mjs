@@ -6,14 +6,14 @@ import path from "node:path";
 import {
   cleanupAll, makeProject, entry, skipEntry, writeLog, writeMetaFile, run, init,
   writeResult, readLogEntries, readReportFile, planText, preUpgradeDispatch,
-} from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
 import { makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { codexFixture, execute } from "./codex-helpers.mjs";
+import { codexFixture, execute } from "../../../shared/test/codex-helpers.mjs";
 import { boundClaudeFixture, claudeUsageFixture } from "./claude-helpers.mjs";
-import { claudeCaptureCheckpoint, collectClaudeUsage } from "../scripts/claude-usage.mjs";
-import { unavailableEvidence } from "../scripts/usage.mjs";
-import { estimateCost } from "../scripts/state.mjs";
+import { claudeCaptureCheckpoint, collectClaudeUsage } from "../../../shared/scripts/claude-usage.mjs";
+import { unavailableEvidence } from "../../../shared/scripts/usage.mjs";
+import { estimateCost } from "../../../shared/scripts/state.mjs";
 
 after(cleanupAll);
 const PRICES = { prices: { usdPerMillionTokens: { sonnet: 6 } } };

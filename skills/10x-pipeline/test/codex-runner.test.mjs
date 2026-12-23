@@ -8,14 +8,14 @@ import { setTimeout } from "node:timers/promises";
 import {
   cleanupAll, run, writeOverride, writeResult, readLogEntries, readReportFile, writeLog, writeMetaFile, entry,
   planText, gitInit, commitFiles, git, gitEnv,
-} from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
-import { codexChildEnv } from "../scripts/run-codex.mjs";
-import { PERMISSION_PROBE } from "../scripts/permission-probe.mjs";
-import { removeTree } from "../scripts/remove-tree.mjs";
-import { CODEX_FAMILIES, newestModel } from "../scripts/runner-toolkit.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
+import { codexChildEnv } from "../../../shared/scripts/run-codex.mjs";
+import { PERMISSION_PROBE } from "../../../shared/scripts/permission-probe.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import { CODEX_FAMILIES, newestModel } from "../../../shared/scripts/runner-toolkit.mjs";
 import { writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { codexFixture, execute, calls, metadataCalls, discoveryCalls, setMode, startRunner, waitForFile, runnerLeftovers } from "./codex-helpers.mjs";
+import { codexFixture, execute, calls, metadataCalls, discoveryCalls, setMode, startRunner, waitForFile, runnerLeftovers } from "../../../shared/test/codex-helpers.mjs";
 
 after(cleanupAll);
 const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
@@ -832,7 +832,7 @@ test("Codex discovers the retained executor skill on the host and the required O
     assert.deepEqual(runnerLeftovers(w), []);
     if (chain === "10x") {
       setMode(w, { oversizedDiscovery: true });
-      const module = new URL("../scripts/runner-toolkit.mjs", import.meta.url);
+      const module = new URL("../../../shared/scripts/runner-toolkit.mjs", import.meta.url);
       const probe = spawnSync(process.execPath, ["--input-type=module", "-e",
         `import { discoverCodex } from ${JSON.stringify(module.href)}; await discoverCodex({ skill: "10x-e2e", cwd: process.cwd(), env: process.env });`],
       { cwd: w.project.root, env: w.env, encoding: "utf8", timeout: 10000 });
@@ -860,7 +860,7 @@ test("Codex discovers the retained executor skill on the host and the required O
 
 test("the sandboxed permission probe writes only synchronously", () => {
   // On Linux, Codex's seccomp filter drops a sandboxed Node child's async writes to Node's socketpair stdio.
-  const sources = [PERMISSION_PROBE, fs.readFileSync(new URL("../scripts/run-codex.mjs", import.meta.url), "utf8").match(/fs\.writeFileSync\(probe, ([\s\S]*?)\+ PERMISSION_PROBE/)[1]];
+  const sources = [PERMISSION_PROBE, fs.readFileSync(new URL("../../../shared/scripts/run-codex.mjs", import.meta.url), "utf8").match(/fs\.writeFileSync\(probe, ([\s\S]*?)\+ PERMISSION_PROBE/)[1]];
   for (const source of sources) assert.doesNotMatch(source, /process\.(stdout|stderr)\.write|console\./);
 });
 
@@ -878,7 +878,7 @@ fs.appendFileSync(process.env.OPENSPEC_RECORD, JSON.stringify({ stdinFifo: stdin
 console.log(process.env.OPENSPEC_VERSION);
 `, { mode: 0o755 });
     const record = path.join(base, "record.jsonl");
-    const module = new URL("../scripts/runner-toolkit.mjs", import.meta.url);
+    const module = new URL("../../../shared/scripts/runner-toolkit.mjs", import.meta.url);
     const prove = (version) => {
       const scratch = fs.mkdtempSync(path.join(base, "scratch-"));
       return spawnSync(process.execPath, ["--input-type=module", "-e",

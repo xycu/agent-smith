@@ -4,14 +4,14 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../../", import.meta.url)));
+export const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 export const digest = (value) => createHash("sha256").update(value).digest("hex");
 
 export function guardRevision(root, agent) {
   if (!["agent-smith:step", "agent-smith:score"].includes(agent)) throw new Error("Unsupported Claude agent.");
-  return digest(["hooks/hooks.json", "skills/10x-pipeline/scripts/step-guard.mjs",
-    "skills/10x-pipeline/scripts/claude-hook.mjs", "skills/10x-pipeline/scripts/claude-capture-hook.mjs",
-    "skills/10x-pipeline/scripts/claude-capture-data.mjs", `agents/${agent.split(":")[1]}.md`]
+  return digest(["hooks/hooks.json", "shared/scripts/step-guard.mjs",
+    "shared/scripts/claude-hook.mjs", "shared/scripts/claude-capture-hook.mjs",
+    "shared/scripts/claude-capture-data.mjs", `agents/${agent.split(":")[1]}.md`]
     .map(file => digest(fs.readFileSync(path.join(root, file)))).join("/"));
 }
 

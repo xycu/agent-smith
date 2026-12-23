@@ -5,10 +5,10 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 import { copyFixture, fixtureId, fixtureRunRoot, seedFixture } from "../live-kpi-fixture.mjs";
 
-const scripts = path.resolve(import.meta.dirname, "../../skills/10x-pipeline/scripts");
+const scripts = path.resolve(import.meta.dirname, "../../shared/scripts");
 const acceptance = path.resolve(import.meta.dirname, "../../fixtures/live-kpi/acceptance.mjs");
 
 function scratch(t) {

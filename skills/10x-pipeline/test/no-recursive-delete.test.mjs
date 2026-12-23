@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { removeTree } from "../scripts/remove-tree.mjs";
-import { cleanupAll, makeProject } from "./helpers.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import { cleanupAll, makeProject } from "../../../shared/test/helpers.mjs";
 
 const scratches = [];
 function scratch() {
@@ -150,7 +150,7 @@ const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const REPO = path.resolve(SKILL_DIR, "../..");
 const SELF = fileURLToPath(import.meta.url);
 const ADR = path.join(REPO, "docs/ADR/ADR-016-no-recursive-force-delete.md");
-const SCAN_DIRS = ["skills", "agents", "docs", "tools", ".github", "hooks"];
+const SCAN_DIRS = ["shared", "skills", "agents", "docs", "tools", ".github", "hooks"];
 const SCAN_FILES = ["README.md", "AGENTS.md"];
 const SKIP = new Set([SELF, ADR]);
 
@@ -497,7 +497,7 @@ test("guard: no scanned file uses a recursive or forced directory delete", () =>
   for (const file of Object.keys(fixtures).slice(0, 4)) {
     assert.ok(problems.some((problem) => problem.startsWith(file + ": ")), file);
   }
-  assert.ok(scannedFiles().some((file) => file.endsWith(path.join("scripts", "route.mjs"))), "the walk reaches the router");
+  assert.ok(scannedFiles().some((file) => file.endsWith(path.join("shared", "scripts", "route.mjs"))), "the walk reaches the router");
   assert.deepEqual(scanFiles(), []);
 });
 

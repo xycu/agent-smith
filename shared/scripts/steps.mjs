@@ -4,7 +4,7 @@ import {
   isFailure, trailingFailures, goalClass, isObject, atOrAbove, SHA_RE, runGit, gitOut,
   globToRegex, churnExcludes, planFileTokens, guardedStat,
 } from "./state.mjs";
-import { readText, goalPhrase, predicate, scoreShift } from "./preplan.mjs";
+import { readText, goalPhrase, predicate, scoreShift } from "../../skills/10x-pipeline/scripts/preplan.mjs";
 
 // ---- phase executors ----------------------------------------------------------
 

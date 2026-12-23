@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { ROOT, SKILL_DIR, claudeCaptureMode, hostOf, providerOf, providersByStep } from "./state.mjs";
+import { ROOT, PLUGIN_ROOT, claudeCaptureMode, hostOf, providerOf, providersByStep } from "./state.mjs";
 import { codexChildEnv } from "./codex-startup.mjs";
 
 // SemVer 2.0.0 version fields, as used by the release version check.
@@ -74,7 +74,7 @@ export async function claudeUsagePreflight(policy, selection, neutralReplay, id,
     : UNAVAILABLE + " Exit this session and relaunch Claude using the documented capture setup.";
   if (!policy.claudeCapture.require || process.env.AGENT_SMITH_CLAUDE_SESSION) return { warning };
   const recovery = transcript ? "Check CLAUDE_CODE_SESSION_ID and the projects directory under CLAUDE_CONFIG_DIR or ~/.claude"
-    : `Run node "${path.join(SKILL_DIR, "scripts", "claude-capture.mjs")}" from a terminal outside Claude Code in the project root`;
+    : `Run node "${path.join(PLUGIN_ROOT, "shared/scripts", "claude-capture.mjs")}" from a terminal outside Claude Code in the project root`;
   const skill = chain === "openspec" ? "openspec-pipeline" : "10x-pipeline";
   return { stop: `${warning} ${recovery}, then run /agent-smith:${skill} ${id} again in that session with the same flags. ` +
     "A run that already has steps resumes with its saved host and provider mode. " +

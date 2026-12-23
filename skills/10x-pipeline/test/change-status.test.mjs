@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   cleanupAll, makeProject, planText, writeReview, run, init, seedRun, writeLog, entry, writeMetaFile, readMetaFile, readReportFile,
   gitEnv, gitInit, commitFiles, gitAvailable,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeVerify } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 
 after(cleanupAll);

@@ -4,7 +4,7 @@ The rules agent-smith hands to a step subagent come in three levels and two cate
 
 | Level | Always-true (no override) | Defaults (overridable) |
 | --- | --- | --- |
-| 1 top | `skills/10x-pipeline/rules/top.md` (both chains; it lives with the shared router) | `prompts.suffix` in `skills/10x-pipeline/policy.json` |
+| 1 top | `skills/10x-pipeline/rules/top.md` (read by the shared router for both chains) | `prompts.suffix` in `skills/10x-pipeline/policy.json` |
 | 2 chain 10x | `skills/10x-pipeline/rules/chain.md` (none shipped) | `prompts.chain-10x` (none shipped) |
 | 2 chain OpenSpec | `skills/openspec-pipeline/rules/chain.md` | `prompts.chain-openspec` (none shipped) |
 | 3 step | `<chain skill>/rules/steps/<step>.md`, keyed by step, so it covers every template of the step | the step's templates, `prompts.<template>` |

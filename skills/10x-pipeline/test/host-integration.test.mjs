@@ -5,10 +5,10 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   cleanupAll, makeProject, init, next, writeResult, seedRun, entry, readLogEntries,
-} from "./helpers.mjs";
-import { writePlan, writeReview, stampAhead } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview, stampAhead } from "../../../shared/test/ahead.mjs";
 import { buildPlan } from "./phase-helpers.mjs";
-import { promptText, ruleTail } from "../scripts/flow.mjs";
+import { promptText, ruleTail } from "../../../shared/scripts/flow.mjs";
 
 after(cleanupAll);
 const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
@@ -171,7 +171,7 @@ test("both shared skills bind the actual host, runner lifetime, archive and comm
     assert.match(start, /Append `--provider-mode <mode>` only when explicitly supplied, including on resume/);
     assert.match(start, /Show init `providerMode` and `providersByStep` before dispatch/);
     assert.match(text, /^argument-hint:.*\[--provider-mode <mode>\]/m);
-    assert.match(text, /RUN_CLAUDE` \(`scripts\/run-claude\.mjs`\).*absolute SKILL\.md path/);
+    assert.match(text, /RUN_CLAUDE` \(`\.\.\/\.\.\/shared\/scripts\/run-claude\.mjs`\).*absolute SKILL\.md path/);
     const run = text.split("- **`run`**")[1].split("- **`done`**")[0];
     assert.match(run, /With `completed: false` and `launched: true`[^\n]*`usage` and `usageEvidence`/);
     assert.match(run, /For `provider: "claude"` on host `claude`, use native Agent/);
@@ -194,6 +194,6 @@ test("both shared skills bind the actual host, runner lifetime, archive and comm
     sections.push(text.split("## Anti-stall rules\n")[1].split("\n## ")[0]);
   }
   assert.equal(sections[0], sections[1]);
-  assert.match(texts[1], /sibling `\.\.\/10x-pipeline\/` directory/);
+  for (const text of texts) assert.match(text, /using its `\.\.\/\.\.\/shared\/scripts\/` directory/);
   for (const runner of ["RUN_CODEX", "RUN_CLAUDE"]) assert.ok(texts[1].includes(`node "$${runner}" <change-name> --chain openspec`));
 });

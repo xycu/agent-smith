@@ -12,7 +12,7 @@ import {
   cleanupAll, makeProject, init, next, run, writeOverride, writeResult, writeReview, planText, readMetaFile,
   readLogEntries, readReportFile, gitAvailable, gitEnv, gitInit, commitFiles,
   ruleTail,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 
 after(cleanupAll);
 

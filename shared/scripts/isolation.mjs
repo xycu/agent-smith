@@ -5,13 +5,13 @@ import { gitOperationProblem } from "./git-operation.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  SKILL_DIR, ROOT, out, readJson, mtime, readPlan, executed, writeLog, writeFileAtomic, isFailure, isObject, SHA_RE, runGit,
+  PLUGIN_ROOT, ROOT, out, readJson, mtime, readPlan, executed, writeLog, writeFileAtomic, isFailure, isObject, SHA_RE, runGit,
   ignoredProbePaths, halt, coAuthorProblem, coAuthorTrailer, prCommentField, hostOf, dispatchTarget, stepPolicy, providersByStep, stateTempFiles,
   claudeAttemptInput, claudeDispatchBinding,
 } from "./state.mjs";
-import { artifactFile } from "./preplan.mjs";
+import { artifactFile } from "../../skills/10x-pipeline/scripts/preplan.mjs";
 import { doneNotes, tierFor, render } from "./steps.mjs";
-import { readOpenspec, openspecArchivePath } from "../../openspec-pipeline/scripts/openspec.mjs";
+import { readOpenspec, openspecArchivePath } from "../../skills/openspec-pipeline/scripts/openspec.mjs";
 import { finishRun, endRun, promptText, ruleTail, dispatchProblem, dispatchAgent } from "./flow.mjs";
 
 // ---- run provenance -------------------------------------------------------------
@@ -19,7 +19,6 @@ import { finishRun, endRun, promptText, ruleTail, dispatchProblem, dispatchAgent
 // What a run ran with: the plugin version, one hash per merged-policy section (prompts by resolved text), a hash of the
 // plugin's agent definitions and the flags in force. Recorded once in meta.json and read by compare. Every input is
 // only read; computing the record never throws, so it never halts init or next.
-const PLUGIN_ROOT = path.resolve(SKILL_DIR, "../..");
 const PROVENANCE_DEFAULTS = { ignore: ["compare", "provenance", "prices", "coAuthor"], expected: { pinned: ["ladder", "rigor", "score"], unpinned: ["score"] } };
 
 // The provenance block of the policy. A list that is not an array of strings reads as the shipped default.
@@ -85,8 +84,8 @@ function ruleFilesHash() {
 function hookFilesHash() {
   try {
     const files = {};
-    for (const name of ["hooks/hooks.json", "skills/10x-pipeline/scripts/step-guard.mjs", "skills/10x-pipeline/scripts/claude-hook.mjs",
-      "skills/10x-pipeline/scripts/claude-capture-hook.mjs", "skills/10x-pipeline/scripts/claude-capture-data.mjs"]) {
+    for (const name of ["hooks/hooks.json", "shared/scripts/step-guard.mjs", "shared/scripts/claude-hook.mjs",
+      "shared/scripts/claude-capture-hook.mjs", "shared/scripts/claude-capture-data.mjs"]) {
       files[name] = fs.readFileSync(path.join(PLUGIN_ROOT, name), "utf8");
     }
     return hash16(canonicalJson(files));

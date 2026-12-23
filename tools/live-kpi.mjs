@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import policy from "../skills/10x-pipeline/policy.json" with { type: "json" };
 import codex from "../skills/10x-pipeline/codex-policy.json" with { type: "json" };
 import openspec from "../skills/openspec-pipeline/policy.json" with { type: "json" };
-import { accountingFor, readBoundedFile } from "../skills/10x-pipeline/scripts/usage.mjs";
+import { accountingFor, readBoundedFile } from "../shared/scripts/usage.mjs";
 
 const CHANGE = "collapse-dashes";
 const CHAINS = ["10x", "openspec"];

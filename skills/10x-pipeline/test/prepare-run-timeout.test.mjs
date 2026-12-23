@@ -3,7 +3,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { cleanupAll } from "./helpers.mjs";
+import { cleanupAll } from "../../../shared/test/helpers.mjs";
 import { PROJECT_POLICY, commitProjectFiles, fixture, launchSetup, projectTools, relChange, setup, wrapper } from "./prepare-run-helpers.mjs";
 
 after(cleanupAll);

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { cleanupAll, makeProject, run, git, gitEnv, ROUTE, planText, writeReview } from "./helpers.mjs";
+import { cleanupAll, makeProject, run, git, gitEnv, ROUTE, planText, writeReview } from "../../../shared/test/helpers.mjs";
 import { PREPARE_RUN, PROJECT_POLICY, REAL_GIT, relChange, fixture, fixtureRemote, setup, wrapper, commitProjectFiles,
   projectTools, launchSetup } from "./prepare-run-helpers.mjs";
 
@@ -240,10 +240,11 @@ test("policy projection agrees with real loadPolicy/isolationOn for all supporte
 test("policy projection follows changed shipped defaults and OpenSpec fragments", () => {
   const p = fixture();
   const plugin = path.join(p.base, "plugin");
-  fs.cpSync(path.resolve(SCRIPTS, "../.."), plugin, { recursive: true });
-  const script = path.join(plugin, "10x-pipeline/scripts/prepare-run.mjs");
-  const base = path.join(plugin, "10x-pipeline/policy.json");
-  const fragment = path.join(plugin, "openspec-pipeline/policy.json");
+  fs.cpSync(SCRIPTS, path.join(plugin, "shared/scripts"), { recursive: true });
+  fs.cpSync(path.resolve(SCRIPTS, "../../skills"), path.join(plugin, "skills"), { recursive: true });
+  const script = path.join(plugin, "shared/scripts/prepare-run.mjs");
+  const base = path.join(plugin, "skills/10x-pipeline/policy.json");
+  const fragment = path.join(plugin, "skills/openspec-pipeline/policy.json");
   fs.writeFileSync(base, JSON.stringify({ isolation: { require: false, branchPrefix: "base/" } }));
   fs.writeFileSync(fragment, JSON.stringify({ isolation: { require: true, branchPrefix: "fragment/" } }));
   override(p, { isolation: {} });

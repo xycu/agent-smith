@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, init, makeProject, next, planText, writeResult, writeReview } from "./helpers.mjs";
+import { cleanupAll, init, makeProject, next, planText, writeResult, writeReview } from "../../../shared/test/helpers.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const POLICY = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));

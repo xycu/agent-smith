@@ -6,10 +6,10 @@ import path from "node:path";
 import {
   cleanupAll, makeProject, run, git, gitInit, writeOverride, writeResult,
   readLogEntries, readMetaFile, writeMetaFile, readReportFile, planText, preUpgradeDispatch,
-} from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
 import { makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { codexFixture, execute, calls, setMode, runnerLeftovers } from "./codex-helpers.mjs";
+import { codexFixture, execute, calls, setMode, runnerLeftovers } from "../../../shared/test/codex-helpers.mjs";
 
 after(cleanupAll);
 const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));

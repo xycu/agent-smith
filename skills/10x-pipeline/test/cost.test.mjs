@@ -9,15 +9,15 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   cleanupAll, makeProject, entry, writeLog, writeMetaFile, run, init, next, writePlan, planText, writeResult, readReportFile, preUpgradeDispatch,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, initOpenspec, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { priceTable, estimateCost } from "../scripts/state.mjs";
+import { priceTable, estimateCost } from "../../../shared/scripts/state.mjs";
 
 after(cleanupAll);
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
-const STATE = pathToFileURL(path.join(SKILL_DIR, "scripts/state.mjs")).href;
+const STATE = pathToFileURL(path.join(SKILL_DIR, "../../shared/scripts/state.mjs")).href;
 const PRICES = { prices: { usdPerMillionTokens: { opus: 30, sonnet: 6, haiku: 2 } } };
 
 // loadPrices() run in the project root, as the router runs it.

@@ -10,7 +10,7 @@ import {
   cleanupAll, makeProject, writePlan, writeReview, init, next, run, writeResult, readLogEntries, readMetaFile, writeMetaFile,
   readReportFile, entry, seedRun, writeLog, gitInit, git, gitEnv, commitFiles, gitAvailable,
   ruleTail,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { buildPlan, pendingEntry, headSha, gateCheck } from "./phase-helpers.mjs";
 
 after(cleanupAll);

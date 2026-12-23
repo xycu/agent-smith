@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { buildRecord, recordBytes, recordDetails, recordPath, routerEvidenceReady, sessionNotes, summaryMarkdown, validateRecord } from "../live-kpi.mjs";
-import { removeTree } from "../../skills/10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 
 const privateText = "SECRET-private-toolkit-content";
 const privateCommit = "f".repeat(40);

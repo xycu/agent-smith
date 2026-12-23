@@ -103,8 +103,10 @@ for (const [chain, rel] of Object.entries(SKILLS)) {
 }
 
 test("the router scripts never mention AskUserQuestion", () => {
-  const dir = path.join(ROOT, "skills/10x-pipeline/scripts");
-  for (const f of fs.readdirSync(dir)) {
-    assert.ok(!fs.readFileSync(path.join(dir, f), "utf8").includes("AskUserQuestion"), f);
+  const files = ["shared/scripts", "skills/10x-pipeline/scripts", "skills/openspec-pipeline/scripts"]
+    .flatMap(dir => fs.readdirSync(path.join(ROOT, dir)).map(file => path.join(dir, file)));
+  assert.ok(files.includes(path.join("shared/scripts", "flow.mjs")));
+  for (const file of files) {
+    assert.ok(!fs.readFileSync(path.join(ROOT, file), "utf8").includes("AskUserQuestion"), file);
   }
 });

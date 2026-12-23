@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const RULES = fileURLToPath(new URL("../../../.codex/rules/project.rules", import.meta.url));
+const RULES = fileURLToPath(new URL("../../.codex/rules/project.rules", import.meta.url));
 const STRICTNESS = { allow: 0, prompt: 1, forbidden: 2 };
 
 // Parses a pattern list: strings and nested alternation lists, e.g. ["git", "push", ["-f", "--force"]].

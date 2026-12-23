@@ -6,7 +6,6 @@
 // Plain node: built-ins and standalone helpers only; no router module.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   ID_RE, DEFAULT_TIMEOUT_MS, GH_HOST, firstLine, spawn, runGh, ghFailure, checkReportArg, capBody, withTempDir, isEntryPoint, withPublicationLock, PublicationSuspended,
 } from "./pr-common.mjs";
@@ -37,7 +36,7 @@ export function coAuthorLine(policy) {
 // An unreadable file or bad JSON counts as no key.
 function readCoAuthor() {
   const read = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
-  const plugin = read(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "policy.json"));
+  const plugin = read(path.resolve(import.meta.dirname, "../../skills/10x-pipeline/policy.json"));
   const override = read(path.join("context", "foundation", "agent-smith-policy.json"));
   const plain = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
   const has = (o) => plain(o) && Object.hasOwn(o, "coAuthor");

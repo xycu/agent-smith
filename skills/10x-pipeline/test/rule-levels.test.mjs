@@ -13,12 +13,12 @@ import { fileURLToPath } from "node:url";
 import {
   cleanEnv, cleanupAll, makeProject, planText, writeReview, writeLog, writeMetaFile, readMetaFile, entry, init, run,
   gitAvailable, gitEnv, gitInit, commitFiles, ruleTail as expectedTail,
-} from "./helpers.mjs";
+} from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, initOpenspec } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { ruleTail, checkPrompts } from "../scripts/flow.mjs";
-import { pluginPolicy } from "../scripts/state.mjs";
-import { PROMPT_PLACEHOLDERS } from "../scripts/steps.mjs";
-import { removeTree } from "../scripts/remove-tree.mjs";
+import { ruleTail, checkPrompts } from "../../../shared/scripts/flow.mjs";
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
+import { PROMPT_PLACEHOLDERS } from "../../../shared/scripts/steps.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OS_DIR = path.resolve(SKILL_DIR, "../openspec-pipeline");
@@ -80,8 +80,8 @@ function pluginCopy() {
     fs.cpSync(dir, path.join(root, "skills", name), { recursive: true, filter: (src) => src !== tests });
   }
   fs.cpSync(path.join(REPO, ".claude-plugin"), path.join(root, ".claude-plugin"), { recursive: true });
-  for (const dir of ["agents", "hooks"]) fs.cpSync(path.join(REPO, dir), path.join(root, dir), { recursive: true });
-  return { root, route: path.join(root, "skills/10x-pipeline/scripts/route.mjs") };
+  for (const dir of ["agents", "hooks", "shared/scripts"]) fs.cpSync(path.join(REPO, dir), path.join(root, dir), { recursive: true });
+  return { root, route: path.join(root, "shared/scripts/route.mjs") };
 }
 
 function runCopy(copy, project, args) {

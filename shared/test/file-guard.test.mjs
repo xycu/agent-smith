@@ -5,11 +5,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { guardedStat, readGuarded, planFileTokens, readPlan } from "../scripts/state.mjs";
-import { readComplexity } from "../scripts/preplan.mjs";
+import { readComplexity } from "../../skills/10x-pipeline/scripts/preplan.mjs";
 import { verifyManual } from "../scripts/steps.mjs";
 import { removeTree } from "../scripts/remove-tree.mjs";
 
-const policy = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
+const policy = JSON.parse(fs.readFileSync(new URL("../../skills/10x-pipeline/policy.json", import.meta.url), "utf8"));
 const scratch = () => fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "as-guard-"));
 
 test("guardedStat and readGuarded", () => {

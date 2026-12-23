@@ -5,14 +5,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { claudeCaptureCheckpoint, collectClaudeUsage, CLAUDE_USAGE_LIMITS } from "../scripts/claude-usage.mjs";
-import { claudeTranscriptReadiness } from "../scripts/claude-transcript.mjs";
-import { captureFile } from "../scripts/claude-capture-data.mjs";
-import { cleanupAll, cleanEnv } from "./helpers.mjs";
+import { claudeCaptureCheckpoint, collectClaudeUsage, CLAUDE_USAGE_LIMITS } from "../../../shared/scripts/claude-usage.mjs";
+import { claudeTranscriptReadiness } from "../../../shared/scripts/claude-transcript.mjs";
+import { captureFile } from "../../../shared/scripts/claude-capture-data.mjs";
+import { cleanupAll, cleanEnv } from "../../../shared/test/helpers.mjs";
 import { boundClaudeFixture, claudeUsageFixture, transcriptFixture, eventValue, otelAttribute, prependQueuedCommands, setEvent } from "./claude-helpers.mjs";
 
 after(cleanupAll);
-const CLI = fileURLToPath(new URL("../scripts/claude-usage.mjs", import.meta.url));
+const CLI = fileURLToPath(new URL("../../../shared/scripts/claude-usage.mjs", import.meta.url));
 const named = (fixture, name) => fixture.events.filter(event => event.body.stringValue === `claude_code.${name}`);
 const key = (event, name) => eventValue(event, name)?.stringValue;
 const unavailable = (measurement, reason) => {
@@ -320,7 +320,7 @@ test("the CLI decodes a Unicode source path across arbitrary descriptor chunk bo
     const bytes = Buffer.from(${JSON.stringify(JSON.stringify(fixture.descriptor))});
     Object.defineProperty(process, "stdin", { value: Readable.from(Array.from(bytes, byte => Buffer.from([byte])), { objectMode: false }) });
     process.argv[1] = ${JSON.stringify(CLI)};
-    await import(${JSON.stringify(new URL("../scripts/claude-usage.mjs", import.meta.url).href)});
+    await import(${JSON.stringify(new URL("../../../shared/scripts/claude-usage.mjs", import.meta.url).href)});
   `;
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", wrapper], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);

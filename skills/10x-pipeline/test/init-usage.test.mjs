@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { CAPTURE_ENV, CAPTURE_LIMITS, CLAUDE_CAPTURE_MIN_VERSION, captureFile } from "../scripts/claude-capture-data.mjs";
-import { CODEX_USAGE_FLOOR } from "../scripts/codex-usage.mjs";
-import { cleanupAll, entry, gitEnv, makeProject, readLogEntries, run, seedRun, writeLog, writeMetaFile, writeOverride, writeResult } from "./helpers.mjs";
+import { CAPTURE_ENV, CAPTURE_LIMITS, CLAUDE_CAPTURE_MIN_VERSION, captureFile } from "../../../shared/scripts/claude-capture-data.mjs";
+import { CODEX_USAGE_FLOOR } from "../../../shared/scripts/codex-usage.mjs";
+import { cleanupAll, entry, gitEnv, makeProject, readLogEntries, run, seedRun, writeLog, writeMetaFile, writeOverride, writeResult } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 
 after(cleanupAll);

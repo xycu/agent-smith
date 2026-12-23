@@ -7,11 +7,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, run, writeResult, readLogEntries, readMetaFile, readReportFile, ruleTail } from "../../10x-pipeline/test/helpers.mjs";
+import { cleanupAll, run, writeResult, readLogEntries, readMetaFile, readReportFile, ruleTail } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeArtifacts, writeVerify, initOpenspec } from "./openspec-helpers.mjs";
-import { pluginPolicy } from "../../10x-pipeline/scripts/state.mjs";
+import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { readVerdict } from "../scripts/openspec.mjs";
-import { removeTree } from "../../10x-pipeline/scripts/remove-tree.mjs";
+import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
 after(cleanupAll);
 

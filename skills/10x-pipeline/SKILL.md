@@ -18,14 +18,14 @@ allowed-tools:
 
 Execute each router action.
 
-Router: `ROUTER="${CLAUDE_SKILL_DIR}/scripts/route.mjs"`. Use `node` from the run root. Quote the path.
-PR comment script: `PR_COMMENT="${CLAUDE_SKILL_DIR}/scripts/pr-comment.mjs"`.
-Pull request script: `OPEN_PR="${CLAUDE_SKILL_DIR}/scripts/open-pr.mjs"`.
+Router: `ROUTER="${CLAUDE_SKILL_DIR}/../../shared/scripts/route.mjs"`. Use `node` from the run root. Quote the path.
+PR comment script: `PR_COMMENT="${CLAUDE_SKILL_DIR}/../../shared/scripts/pr-comment.mjs"`.
+Pull request script: `OPEN_PR="${CLAUDE_SKILL_DIR}/../../shared/scripts/open-pr.mjs"`.
 Bash timeout: run every `route.mjs`, `open-pr.mjs` and `pr-comment.mjs` call with the Bash tool's `timeout: 600000`, its maximum. The default can kill a slow router commit.
 
-Under Claude, set `RUN_CODEX="${CLAUDE_SKILL_DIR}/scripts/run-codex.mjs"`. Under Codex, resolve `RUN_CODEX`, `RUN_CLAUDE` (`scripts/run-claude.mjs`) and the other script paths from the loaded absolute SKILL.md path. Keep every script path absolute and quoted.
+Under Claude, set `RUN_CODEX="${CLAUDE_SKILL_DIR}/../../shared/scripts/run-codex.mjs"`. Under Codex, resolve `RUN_CODEX`, `RUN_CLAUDE` (`../../shared/scripts/run-claude.mjs`) and the other script paths from the loaded absolute SKILL.md path using its `../../shared/scripts/` directory. Keep every script path absolute and quoted.
 
-Native Claude accounting uses `CLAUDE_USAGE="${CLAUDE_SKILL_DIR}/scripts/claude-usage.mjs"`.
+Native Claude accounting uses `CLAUDE_USAGE="${CLAUDE_SKILL_DIR}/../../shared/scripts/claude-usage.mjs"`.
 
 Set `--host <host>` from the actual session (`claude` or `codex`).
 
@@ -35,7 +35,7 @@ Set `--host <host>` from the actual session (`claude` or `codex`).
    Consume `--provider-mode <mode>` or `--provider-mode=<mode>` before deriving goal text or preparing isolation. Require `claude`, `codex` or `split` for a supplied value.
    Parse `--rigor` with a following `lean`, `standard` or `thorough` (`--rigor=<level>` too), remove it from goal text and forward only when supplied.
 2. Check host Node.js and Git. Require the routed 10x toolkit skill in its executing provider.
-3. Prepare run isolation before init. `<root>` is this session's original project root. Under Claude, define `PREPARE_RUN="${CLAUDE_SKILL_DIR}/scripts/prepare-run.mjs"`. Under Codex, resolve `scripts/prepare-run.mjs` from the absolute SKILL.md path. Keep `PREPARE_RUN` absolute and quoted.
+3. Prepare run isolation before init. `<root>` is this session's original project root. Under Claude, define `PREPARE_RUN="${CLAUDE_SKILL_DIR}/../../shared/scripts/prepare-run.mjs"`. Under Codex, resolve `../../shared/scripts/prepare-run.mjs` from the absolute SKILL.md path. Keep `PREPARE_RUN` absolute and quoted.
    - Run `cd "<root>" && node "$PREPARE_RUN" <change-id>` with the Bash tool's `timeout: 600000`.
    - Parse exactly one JSON object and validate `root`, `runRoot`, `worktree`, `branch`, `case`, `copied`, `excludeAdded`, `notInRun`, `left` and `reason`. Require `reason: null`, absolute `root` and `runRoot`, and an array of path strings in `notInRun`. On nonzero exit, missing/malformed JSON, invalid fields or non-null `reason`, show diagnostics and STOP before `init`.
 

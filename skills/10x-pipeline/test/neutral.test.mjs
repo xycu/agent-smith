@@ -9,8 +9,8 @@ import path from "node:path";
 import {
   cleanupAll, makeProject, planText, init, next, seedRun, writeLog, entry, readLogEntries, readMetaFile, writeResult, run,
   readReportFile, writeMetaFile, gitAvailable, gitEnv, gitInit, git, commitFiles
-} from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
+} from "../../../shared/test/helpers.mjs";
+import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
 import { makeOpenspecProject, initOpenspec, writeArtifacts, moveToArchive } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 
 after(cleanupAll);

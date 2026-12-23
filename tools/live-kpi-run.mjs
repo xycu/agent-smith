@@ -3,14 +3,14 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { isEntryPoint } from "../skills/10x-pipeline/scripts/pr-common.mjs";
-import { liveRunDirectory, runLockPath } from "../skills/10x-pipeline/scripts/run-lock.mjs";
+import { isEntryPoint } from "../shared/scripts/pr-common.mjs";
+import { liveRunDirectory, runLockPath } from "../shared/scripts/run-lock.mjs";
 import { copyFixture, fixtureId, fixtureRunRoot, seedFixture } from "./live-kpi-fixture.mjs";
 import { HOST_EFFORTS, HOST_MODELS, buildRecord, recordBytes, recordDetails, routerEvidenceReady, sessionNotes, summaryMarkdown } from "./live-kpi.mjs";
 import { collectFiles, encryptBundle, publicKeyProblem, redact } from "./live-kpi-diagnostics.mjs";
 
 const plugin = path.resolve(import.meta.dirname, "..");
-const scripts = path.join(plugin, "skills/10x-pipeline/scripts");
+const scripts = path.join(plugin, "shared/scripts");
 const skills = ["10x-plan", "10x-plan-review", "10x-goal-implement", "10x-impl-review"];
 const versions = { claude: "2.1.311", codex: "0.172.0", openspec: "2.0.0" };
 const configs = ["10x", "openspec"].flatMap(chain => ["claude", "codex", "split"].map(providerMode => ({ chain, providerMode })));
