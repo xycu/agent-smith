@@ -303,11 +303,11 @@ Each hook reads one small JSON file more. The hook limits of three and five seco
 
 #### Automated
 
-- [x] 3.1 Full test suite passes
-- [x] 3.2 coverage.md lists all 143 cases, and every earlier title still runs or has a named replacement
-- [x] 3.3 The shared tests pass in a copy without the 10x skill and in a copy without the OpenSpec skill, apart from codex-rules
-- [x] 3.4 No file in shared/test/ asks for a fixed chain, proven by a test
-- [x] 3.5 The version check passes and no version field changed
+- [x] 3.1 Full test suite passes — ade12620
+- [x] 3.2 coverage.md lists all 143 cases, and every earlier title still runs or has a named replacement — ade12620
+- [x] 3.3 The shared tests pass in a copy without the 10x skill and in a copy without the OpenSpec skill, apart from codex-rules — ade12620
+- [x] 3.4 No file in shared/test/ asks for a fixed chain, proven by a test — ade12620
+- [x] 3.5 The version check passes and no version field changed — ade12620
 
 #### Manual
 

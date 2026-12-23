@@ -1,9 +1,9 @@
 ---
 change_id: plugin-identity
 title: Let two differently named copies of the plugin run without affecting each other
-status: implementing
+status: implemented
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 archived_at: null
 ---
 
