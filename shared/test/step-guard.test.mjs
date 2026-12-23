@@ -4,15 +4,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, scratch, gitInit, git, gitEnv } from "./helpers.mjs";
+import { cleanupAll, pluginName, scratch, gitInit, git, gitEnv } from "./helpers.mjs";
 
 after(cleanupAll);
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const script = path.join(root, "shared/scripts/step-guard.mjs");
 const hooks = JSON.parse(fs.readFileSync(path.join(root, "hooks/hooks.json"), "utf8"));
 const pluginPlaceholder = "$" + "{CLAUDE_PLUGIN_ROOT}";
+const stepAgent = `${pluginName}:step`;
 const payload = (command, extra = {}) => ({
-  hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: "test-step", agent_type: "agent-smith:step",
+  hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: "test-step", agent_type: stepAgent,
   tool_input: { command }, ...extra,
 });
 function invoke(input, executable = script, options = {}) {
@@ -248,7 +249,7 @@ test("only an entire separate git commit message operand can capture a literal h
 test("orchestrator and unrelated agents pass through, including publication script calls", () => {
   for (const extra of [
     { agent_id: undefined, agent_type: undefined }, { agent_id: undefined },
-    { agent_type: "general-purpose" }, { agent_type: "agent-smith:score" }, { agent_type: "custom:step" },
+    { agent_type: "general-purpose" }, { agent_type: `${pluginName}:score` }, { agent_type: `other-${pluginName}:step` },
   ]) neutral(payload("node /plugin/open-pr.mjs demo && gh pr create", extra));
 });
 
@@ -409,7 +410,7 @@ const hookByteCap = 64 * 1024;
 const oversizedCommand = "x".repeat(hookByteCap);
 const oversizedCommandField = '"tool_input":' + JSON.stringify({ command: oversizedCommand });
 const oversized = (...members) => "{" + [oversizedCommandField, ...members].join(",") + "}";
-const stepType = '"agent_type":"agent-smith:step"';
+const stepType = `"agent_type":"${pluginName}:step"`;
 const stepId = '"agent_id":"step"';
 const sizeDiagnostic = /exceeds 64 KiB/;
 
@@ -441,12 +442,12 @@ test("hook overflow uses decoded top-level identity and the last supplied type",
     '"text":' + JSON.stringify("{" + stepType + "," + stepId + "}")
   ));
   neutral(oversized(stepType, stepId, '"agent_type":"general-purpose"'));
-  neutral(oversized(stepType, stepId, '"agent_type":{"value":"agent-smith:step"}'));
+  neutral(oversized(stepType, stepId, `"agent_type":{"value":"${pluginName}:step"}`));
   failedClosed(oversized('"agent_type":"general-purpose"', stepId, stepType), sizeDiagnostic);
 
   const longKey = JSON.stringify("agent_type" + oversizedCommand);
-  const longType = JSON.stringify("agent-smith:step" + oversizedCommand);
-  neutral(oversized(longKey + ':"agent-smith:step"', stepId));
+  const longType = JSON.stringify(stepAgent + oversizedCommand);
+  neutral(oversized(longKey + `:"${pluginName}:step"`, stepId));
   neutral(oversized('"agent_type":' + longType, stepId));
   failedClosed(oversized('"agent_type":' + longType, stepId, stepType), sizeDiagnostic);
 });
@@ -459,7 +460,7 @@ test("hook overflow handoff preserves UTF-8 and decoded key escapes at 64 KiB", 
   failedClosed(multibyte, sizeDiagnostic);
 
   const keyStart = '"},"agent_\\u00';
-  const escaped = commandStart + padding(keyStart) + keyStart + '74ype":"agent-smith:\\u0073tep","agent_\\u0069d":"step"}';
+  const escaped = commandStart + padding(keyStart) + keyStart + `74ype":"${pluginName}:\\u0073tep","agent_\\u0069d":"step"}`;
   assert.equal(escaped.slice(hookByteCap, hookByteCap + 2), "74");
   failedClosed(escaped, sizeDiagnostic);
 
@@ -504,8 +505,8 @@ test("every shipped hook starts on Claude Code and Codex from a plugin path with
   for (const file of fs.readdirSync(path.dirname(script))) {
     if (file.endsWith(".mjs")) fs.copyFileSync(path.join(path.dirname(script), file), path.join(scripts, file));
   }
-  // The SessionStart receipt hashes these two.
-  for (const file of ["hooks/hooks.json", "agents/step.md"]) {
+  // The hooks read the manifest and the SessionStart receipt hashes the hook config and agent.
+  for (const file of [".claude-plugin/plugin.json", "hooks/hooks.json", "agents/step.md"]) {
     fs.mkdirSync(path.dirname(path.join(plugin, file)), { recursive: true });
     fs.copyFileSync(path.join(root, file), path.join(plugin, file));
   }
@@ -522,9 +523,9 @@ test("every shipped hook starts on Claude Code and Codex from a plugin path with
       }
     }
     // Unbound hooks are silent, so a bound session proves that the lifecycle script itself ran.
-    const bound = start(hooks.hooks.SessionStart[0].hooks[0], { session_id: "bound", agent_type: "agent-smith:step",
+    const bound = start(hooks.hooks.SessionStart[0].hooks[0], { session_id: "bound", agent_type: stepAgent,
       hook_event_name: "SessionStart", source: "startup", cwd: p.root },
-    { AGENT_SMITH_CLAUDE_SESSION: "bound", AGENT_SMITH_CLAUDE_AGENT: "agent-smith:step" });
+    { AGENT_SMITH_CLAUDE_SESSION: "bound", AGENT_SMITH_CLAUDE_AGENT: stepAgent });
     assert.equal(bound.status, 0, bound.stderr);
     assert.match(bound.stderr, /^agent-smith-hook \{"session":"bound","event":"SessionStart"/, host);
     const guard = hooks.hooks.PreToolUse[0].hooks[0];
@@ -585,11 +586,17 @@ test("distinct HEAD, index and working-copy versions survive denied staged resto
   assert.equal(fs.readFileSync(calls, "utf8").trim().split("\n").length, 4);
 });
 
-test("the standalone guard has no execution, filesystem, network or routing dependency", () => {
+test("the guard loads only plugin identity and neither can run programs or use the network", () => {
   const source = fs.readFileSync(script, "utf8");
-  assert.doesNotMatch(source, /\b(?:import|require|eval|Function)\b/);
-  assert.doesNotMatch(source, /\b(?:fetch|WebSocket|spawn|spawnSync|exec|execSync|execFile|fork)\s*\(/);
-  assert.doesNotMatch(source, /getBuiltinModule|process\.(?:binding|dlopen|mainModule)/);
+  const identity = fs.readFileSync(path.join(path.dirname(script), "plugin-identity.mjs"), "utf8");
+  const load = 'await import("./plugin-identity.mjs")';
+  assert.ok(source.includes(load));
+  assert.doesNotMatch(source.replace(load, ""), /\b(?:import|require|eval|Function)\b/);
+  assert.doesNotMatch(identity.replace('import fs from "node:fs";', "").replace("import.meta.url", ""), /\b(?:import|require|eval|Function)\b/);
+  for (const code of [source, identity]) {
+    assert.doesNotMatch(code, /\b(?:fetch|WebSocket|spawn|spawnSync|exec|execSync|execFile|execFileSync|fork)\s*\(/);
+    assert.doesNotMatch(code, /getBuiltinModule|process\.(?:binding|dlopen|mainModule)/);
+  }
   assert.match(source, /for await \(const chunk of process\.stdin\)/);
 });
 
@@ -605,7 +612,7 @@ test("guarded leaf identities retain denials without broadening the orchestrator
 });
 
 test("headless Bash binds main and leaf identities, including oversized and missing identity events", () => {
-  const env = { ...process.env, AGENT_SMITH_CLAUDE_SESSION: "fixture", AGENT_SMITH_CLAUDE_AGENT: "agent-smith:step", AGENT_SMITH_CLAUDE_COMMIT: "1" };
+  const env = { ...process.env, AGENT_SMITH_CLAUDE_SESSION: "fixture", AGENT_SMITH_CLAUDE_AGENT: stepAgent, AGENT_SMITH_CLAUDE_COMMIT: "1" };
   const runHook = (command, extra = {}) => invoke(payload(command, { session_id: "fixture", agent_id: undefined, ...extra }), script, { env });
   assert.equal(runHook("git status").decision, null);
   assert.equal(runHook("git add -- proof.txt").decision, null);

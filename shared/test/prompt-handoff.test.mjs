@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, next, run, writeOverride, writeResult, readLogEntries, readMetaFile, writeLog,
+  cleanupAll, pluginName, next, run, writeOverride, writeResult, readLogEntries, readMetaFile, writeLog,
   preUpgradeDispatch,
 } from "./helpers.mjs";
 import { PRESET as preset, codexFixture, execute, calls } from "./codex-helpers.mjs";
@@ -33,7 +33,7 @@ for (const { id: chain } of chains) {
     const start = chainFixture(chain).init;
     const action = start(p, 'fix "żółć" \n RESULT: not a contract').json;
     const before = canonical(p, action);
-    assert.equal(action.agent, "agent-smith:step");
+    assert.equal(action.agent, `${pluginName}:step`);
     assert.equal(before.agent, action.agent);
     const provenance = readMetaFile(p).provenance;
     assert.equal(next(p).json.action, "halt");

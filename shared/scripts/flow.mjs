@@ -1,3 +1,4 @@
+import { pluginIdentity } from "./plugin-identity.mjs";
 import { CHAIN_DIRS, SHARED_DIR, SKILL_DIR, DEFAULT_CHAIN, chainModule, installedChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -647,7 +648,7 @@ export function stepAgent(policy, step) {
 export function dispatchAgent(policy, target, step, archive = false) {
   if (providerOf(target) !== "claude") return null;
   const restricted = archive ? null : stepAgent(policy, step);
-  return restricted ?? "agent-smith:step";
+  return restricted ?? pluginIdentity().stepAgent;
 }
 
 // ---- opt-in advisor ---------------------------------------------------------------

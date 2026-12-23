@@ -11,6 +11,7 @@ const arg = flag => process.argv[process.argv.indexOf(flag) + 1];
 const session = arg("--session-id");
 const agent = arg("--agent");
 const root = arg("--plugin-dir");
+const { name: pluginName } = JSON.parse(fs.readFileSync(path.join(root, ".claude-plugin/plugin.json"), "utf8"));
 const fixture = process.env.CLAUDE_FIXTURE_DIR;
 const mode = JSON.parse(fs.readFileSync(path.join(fixture, "mode.json")));
 const agentPath = path.join(root, "agents", agent.split(":")[1] + ".md");
@@ -62,7 +63,7 @@ async function handle(message) {
       if (!mode.missingHandshake) hook("SessionStart", { source: "startup", ...mode.badHandshake ? { session_id: "another-session" } : {} });
       if (mode.earlyLeaf === "other-hook") {
         event({ type: "system", subtype: "hook_response", hook_event: "SubagentStart", outcome: "success", exit_code: 0, stderr: "" });
-      } else if (mode.earlyLeaf) hook("SubagentStart", { agent_type: "agent-smith:step", agent_id: "unowned" });
+      } else if (mode.earlyLeaf) hook("SubagentStart", { agent_type: `${pluginName}:step`, agent_id: "unowned" });
     }
     send({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: init ? {
       hooks_applied: !mode.disabledHooks, agents: [{ name: agent }], claude_code_version: "2.1.311",
@@ -108,7 +109,7 @@ async function handle(message) {
   fs.writeFileSync(path.join(fixture, "work.txt"), message.message.content);
   if (mode.hold) return;
   const reply = mode.reply ?? 'RESULT: {"status":"done","usage":{"totalTokens":987654},"usageEvidence":{"status":"verified"}}';
-  const leafInput = { subagent_type: "agent-smith:step", prompt: "Bounded fixture task", description: "Read fixture" };
+  const leafInput = { subagent_type: `${pluginName}:step`, prompt: "Bounded fixture task", description: "Read fixture" };
   if (mode.background || mode.leaf) {
     const refusal = await callback("PreToolUse", "Agent", { ...leafInput, run_in_background: true }, "background");
     assert.equal(refusal.hookSpecificOutput.permissionDecision, "deny");

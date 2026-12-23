@@ -3,19 +3,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { pluginIdentity } from "./plugin-identity.mjs";
 
 export const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 export const digest = (value) => createHash("sha256").update(value).digest("hex");
 
 export function guardRevision(root, agent) {
-  if (!["agent-smith:step", "agent-smith:score"].includes(agent)) throw new Error("Unsupported Claude agent.");
-  return digest(["hooks/hooks.json", "shared/scripts/step-guard.mjs",
+  const { stepAgent, scoreAgent } = pluginIdentity();
+  if (![stepAgent, scoreAgent].includes(agent)) throw new Error("Unsupported Claude agent.");
+  return digest(["hooks/hooks.json", "shared/scripts/step-guard.mjs", "shared/scripts/plugin-identity.mjs",
     "shared/scripts/claude-hook.mjs", "shared/scripts/claude-capture-hook.mjs",
     "shared/scripts/claude-capture-data.mjs", `agents/${agent.split(":")[1]}.md`]
     .map(file => digest(fs.readFileSync(path.join(root, file)))).join("/"));
 }
 
 async function receipt() {
+  const { stepAgent } = pluginIdentity();
   const session = process.env.AGENT_SMITH_CLAUDE_SESSION;
   if (!session) return;
   const agent = process.env.AGENT_SMITH_CLAUDE_AGENT;
@@ -27,7 +30,7 @@ async function receipt() {
     chunks.push(bytes);
   }
   const event = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks, size)));
-  if (event.session_id !== session || event.agent_type !== (event.agent_id ? "agent-smith:step" : agent)
+  if (event.session_id !== session || event.agent_type !== (event.agent_id ? stepAgent : agent)
       || fs.realpathSync(process.env.CLAUDE_PLUGIN_ROOT) !== pluginRoot) throw new Error("Claude lifecycle identity mismatch.");
   const record = { session, event: event.hook_event_name, agent: event.agent_type, id: event.agent_id };
   switch (record.event) {

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, writeLog, writeMetaFile, entry, run, gitAvailable, gitEnv, gitInit, commitFiles,
+  cleanupAll, pluginName, writeLog, writeMetaFile, entry, run, gitAvailable, gitEnv, gitInit, commitFiles,
 } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, initOpenspec } from "./openspec-helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
@@ -59,7 +59,7 @@ test("(e) the os-archive prompt of the OpenSpec chain ends with the chain file a
   commitFiles(project, ["README.md"]);
   const res = run(project, ["next", project.id], { env: gitEnv(project) });
   assert.equal(res.json.action, "archive", res.stdout);
-  assert.equal(res.json.agent, "agent-smith:step");
+  assert.equal(res.json.agent, `${pluginName}:step`);
   assert.ok(res.json.prompt.endsWith("\n\n" + SUFFIX + "\n\n" + OS_CHAIN.replaceAll("{id}", "demo") + "\n\n" + TOP), res.json.prompt.slice(-600));
 });
 

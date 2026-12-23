@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pluginPolicy } from "../scripts/state.mjs";
 import { promptText, ruleTail } from "../scripts/flow.mjs";
-import { cleanupAll, run, writeLog, writeMetaFile, entry, gitInit, gitEnv, commitFiles } from "./helpers.mjs";
+import { cleanupAll, pluginName, run, writeLog, writeMetaFile, entry, gitInit, gitEnv, commitFiles } from "./helpers.mjs";
 import { chains, chainFixture } from "./chains.mjs";
 import { safety } from "./step-safety-cases.mjs";
 
@@ -71,7 +71,7 @@ for (const { id: chain } of chains) {
     commitFiles(p, ["README.md"]);
     const action = run(p, ["next", p.id, "--chain", chain], { env: gitEnv(p) }).json;
     assert.equal(action.action, "archive", action.reason);
-    assert.equal(action.agent, "agent-smith:step");
+    assert.equal(action.agent, `${pluginName}:step`);
     safety(action.prompt);
   });
 }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, init, run, writeOverride, writeResult, readLogEntries, readMetaFile, writeMetaFile, writeLog,
+  cleanupAll, pluginName, init, run, writeOverride, writeResult, readLogEntries, readMetaFile, writeMetaFile, writeLog,
   entry, gitAvailable, gitInit, gitEnv, git, commitFiles,
 } from "./helpers.mjs";
 import { chains, chainFixture } from "./chains.mjs";
@@ -118,7 +118,7 @@ for (const { id: chain, skill } of chains) {
       const first = start(p);
       assert.equal(first.json.action, "run", first.stdout);
       assert.equal(first.json.provider, "claude");
-      assert.equal(first.json.agent, "agent-smith:step");
+      assert.equal(first.json.agent, `${pluginName}:step`);
       assert.equal(first.json.host, "claude");
       assert.equal(Object.hasOwn(first.json, "profile"), false);
       assert.equal(readMetaFile(p).host, "claude");
@@ -255,7 +255,7 @@ for (const { id: chain, skill } of chains) {
   test(`${chain}: restricted native agent and advisor refuse OpenAI dispatch instead of silently dropping opt-ins`, () => {
     const step = chainFixture(chain).firstStep;
     for (const capability of [
-      { agents: { restricted: true, steps: { [step]: "agent-smith:score" } } },
+      { agents: { restricted: true, steps: { [step]: `${pluginName}:score` } } },
       { advisor: { enabled: true, templates: [step] } },
     ]) {
       const p = make({ ...GPT, ...capability });
@@ -307,7 +307,7 @@ for (const { id: chain } of chains) {
       assert.equal(result.json.claudeCaptureMode, host === "claude" && provider === "claude" ? "transcript" : undefined);
       assert.equal(result.json.action, "archive", result.stdout);
       assert.equal(result.json.provider, provider);
-      assert.equal(result.json.agent, provider === "claude" ? "agent-smith:step" : undefined);
+      assert.equal(result.json.agent, provider === "claude" ? `${pluginName}:step` : undefined);
       assert.match(result.json.prompt, /Archive|archive/);
     }
   });

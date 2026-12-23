@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { CAPTURE_ENV } from "../scripts/claude-capture-data.mjs";
-import { cleanupAll, readLogEntries, writeLog, writeOverride, writeResult } from "./helpers.mjs";
+import { cleanupAll, pluginName, readLogEntries, writeLog, writeOverride, writeResult } from "./helpers.mjs";
 import { chains } from "./chains.mjs";
 import {
   OFF, UNAVAILABLE, HEADLESS, TRANSCRIPT, TELEMETRY, WRONG_VERSION, PRIVATE, PIN, fakeCodex, init,
@@ -104,7 +104,7 @@ for (const { id: chain, makeProject: make, skill } of chains) {
       assert.match(reason, wording, label);
       assert.match(reason, /node "\/[^"]+\/scripts\/claude-capture\.mjs"/, label);
       assert.match(reason, /outside Claude Code/, label);
-      assert.ok(reason.includes(`/agent-smith:${skill} ${project.id} again in that session with the same flags`), label);
+      assert.ok(reason.includes(`/${pluginName}:${skill} ${project.id} again in that session with the same flags`), label);
       assert.ok(reason.includes('{ "claudeCapture": { "require": false } } in context/foundation/agent-smith-policy.json'), label);
       assert.match(reason, /Nothing was written\.$/, label);
       nothingStored(project);

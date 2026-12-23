@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  cleanupAll, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile, readLogEntries,
+  cleanupAll, pluginName, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile, readLogEntries,
   readMetaFile, entry,
 } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeArtifacts, writeVerify } from "./openspec-helpers.mjs";
@@ -203,6 +203,6 @@ test("the fix-loop halt of an isolated run adds the commit rule", () => {
   assert.equal(res.json.reason,
     `OpenSpec verify FAIL after 2 fix loops. Needs a human. Fix the issues, set the first lines of ${CHANGE}/agent-smith/verify.md ` +
     'to "Verdict: PASS" and "Critical: 0", and remove the `- ` lines under `## Critical`. ' +
-    "Then run /agent-smith:openspec-pipeline demo again. " +
+    `Then run /${pluginName}:openspec-pipeline demo again. ` +
     "Commit the edit in the run worktree first: a failed step rolls back uncommitted edits.");
 });

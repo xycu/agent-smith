@@ -61,9 +61,9 @@ function runCopy(copy, project, args) {
   return { status: res.status, json, stdout: res.stdout, stderr: res.stderr };
 }
 
-function copyRecord(copy, policy = null) {
-  const project = makeProject({ policy });
-  const res = runCopy(copy, project, ["init", project.id, "--goal", "fix typo"]);
+function copyRecord(copy, args = []) {
+  const project = makeProject();
+  const res = runCopy(copy, project, ["init", project.id, "--goal", "fix typo", ...args]);
   assert.equal(res.status, 0, res.stdout);
   return readMetaFile(project).provenance;
 }
@@ -152,11 +152,14 @@ test("1.1 computing the record never halts: a bad prompt reference records promp
 test("1.1 an unreadable plugin.json gives plugin null, and agentFiles hashes agents/*.md or is null without a readable folder", () => {
   const copy = pluginCopy();
   const manifest = path.join(copy.root, ".claude-plugin/plugin.json");
+  // Claude dispatch needs a valid plugin identity. Codex still records provenance without one.
+  const codex = ["--host", "codex", "--provider-mode", "codex"];
   fs.writeFileSync(manifest, "{ not json");
-  assert.equal(copyRecord(copy).plugin, null);
+  assert.equal(copyRecord(copy, codex).plugin, null);
   fs.rmSync(manifest);
-  assert.equal(copyRecord(copy).plugin, null);
+  assert.equal(copyRecord(copy, codex).plugin, null);
 
+  fs.writeFileSync(manifest, JSON.stringify(PLUGIN));
   const agents = path.join(copy.root, "agents");
   removeTree(agents);
   assert.equal(copyRecord(copy).sections.agentFiles, null, "no agents folder");
@@ -488,7 +491,7 @@ test("1.3 a run with an override that sets prices records no prices section, and
 const captureData = "shared/scripts/claude-capture-data.mjs";
 const hookFiles = ["hooks/hooks.json", "shared/scripts/step-guard.mjs", "shared/scripts/claude-hook.mjs",
   "shared/scripts/claude-capture-hook.mjs", captureData];
-for (const name of [...hookFiles, "agents/step.md", "skills/10x-pipeline/rules/steps/plan.md"]) {
+for (const name of [...hookFiles, "shared/scripts/plugin-identity.mjs", "agents/step.md", "skills/10x-pipeline/rules/steps/plan.md"]) {
   test(name + " changes only its independent provenance section and records immutable drift", () => {
     const copy = pluginCopy();
     const project = makeProject();
@@ -521,7 +524,7 @@ test("missing or unreadable hook inputs yield a null hook hash", () => {
         assert.equal(res.json?.action, "run", res.stdout);
         const warnings = res.stderr.split("\n").filter(line => line.startsWith("Warning: Usage capture preflight."));
         assert.equal(warnings.length, 1, res.stderr);
-        assert.match(warnings[0], /Could not check native Claude token capture.*Verify the installed agent-smith plugin/);
+        assert.match(warnings[0], new RegExp(`Could not check native Claude token capture.*Verify the installed ${PLUGIN.name} plugin`));
         assert.match(warnings[0], /docs\/REFERENCE\.md#accounting-activation-and-rollback/);
       }
     }
@@ -551,5 +554,5 @@ test("missing Codex usage collector stays advisory and transport-specific", () =
   assert.equal(codexInit.status, 0, codexInit.stderr);
   assert.equal(codexInit.json?.action, "run", codexInit.stdout);
   assert.equal(codexInit.stderr, "Warning: Usage capture preflight. Could not check Codex token capture readiness. " +
-    "Verify the installed agent-smith plugin. See docs/REFERENCE.md#accounting-activation-and-rollback.\n");
+    `Verify the installed ${PLUGIN.name} plugin. See docs/REFERENCE.md#accounting-activation-and-rollback.\n`);
 });

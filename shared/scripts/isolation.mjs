@@ -84,7 +84,7 @@ function hookFilesHash() {
   try {
     const files = {};
     for (const name of ["hooks/hooks.json", "shared/scripts/step-guard.mjs", "shared/scripts/claude-hook.mjs",
-      "shared/scripts/claude-capture-hook.mjs", "shared/scripts/claude-capture-data.mjs"]) {
+      "shared/scripts/plugin-identity.mjs", "shared/scripts/claude-capture-hook.mjs", "shared/scripts/claude-capture-data.mjs"]) {
       files[name] = fs.readFileSync(path.join(PLUGIN_ROOT, name), "utf8");
     }
     return hash16(canonicalJson(files));

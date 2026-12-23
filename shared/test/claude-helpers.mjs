@@ -10,7 +10,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CAPTURE_ENV, captureFile, projectNative, projectTelemetry } from "../scripts/claude-capture-data.mjs";
-import { cleanEnv, SPAWN_TIMEOUT_MS } from "./helpers.mjs";
+import { cleanEnv, pluginName, SPAWN_TIMEOUT_MS } from "./helpers.mjs";
 
 export function collectInput(project, descriptor, env, args = []) {
   const cli = fileURLToPath(new URL("../scripts/claude-usage.mjs", import.meta.url));
@@ -73,7 +73,7 @@ export function claudeUsageFixture({ chain = chains[0].id, project = chainFixtur
     const description = id === "step-agent" ? (n == null ? `agent-smith ${project.id} archive` : `agent-smith ${project.id} step ${n} ${step}`) : "bounded child";
     native.push({ hook_event_name: "PreToolUse", session_id: "native-session", tool_name: "Agent", tool_use_id: runId,
       ...parentField, tool_input: { description, prompt } },
-    { hook_event_name: "SubagentStop", session_id: "native-session", agent_id: id, agent_type: "agent-smith:step",
+    { hook_event_name: "SubagentStop", session_id: "native-session", agent_id: id, agent_type: `${pluginName}:step`,
       agent_transcript_path: file, ...(quiet ? {} : { last_assistant_message: `${id} finished` }) },
     { hook_event_name: "PostToolUse", session_id: "native-session", tool_name: "Agent", tool_use_id: runId,
       ...parentField, tool_response: async && id === "step-agent" ? { status: "async_launched", agentId: id }

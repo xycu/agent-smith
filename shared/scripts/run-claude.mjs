@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { ROOT, ID_RE, acquireRunLock, isObject, parseFlags } from "./state.mjs";
 import { validateAction, readResult } from "./runner-dispatch.mjs";
 import { digest, guardRevision, pluginRoot } from "./claude-hook.mjs";
+import { pluginIdentity } from "./plugin-identity.mjs";
 import { PERMISSION_PROBE } from "./permission-probe.mjs";
 import { unavailableEvidence } from "./usage.mjs";
 import { removeTree } from "./remove-tree.mjs";
@@ -92,8 +93,9 @@ export async function runClaude(id, chain, action) {
     const mod = await loadChains(chain);
     lock = acquireRunLock(id, chain, fail);
     const required = validateAction(action, id, chain, "claude");
-    const scorer = action.agent === "agent-smith:score" && mod.advisoryStep !== null && required.step === mod.advisoryStep;
-    if (!(scorer || action.agent === "agent-smith:step") || required.advisor) {
+    const { name, stepAgent, scoreAgent } = pluginIdentity();
+    const scorer = action.agent === scoreAgent && mod.advisoryStep !== null && required.step === mod.advisoryStep;
+    if (!(scorer || action.agent === stepAgent) || required.advisor) {
       fail("Headless Claude cannot prove this exact agent mapping or native advisor requirement.");
     }
     const revision = guardRevision(pluginRoot, action.agent);
@@ -128,7 +130,7 @@ export async function runClaude(id, chain, action) {
       }
       const input = event.tool_input;
       const key = event.tool_use_id;
-      if ((leaf ? event.agent_type !== "agent-smith:step" || !active.has(event.agent_id) : event.agent_type !== action.agent)
+      if ((leaf ? event.agent_type !== stepAgent || !active.has(event.agent_id) : event.agent_type !== action.agent)
           || typeof key !== "string" || !key || !isObject(input)
           || (event.permission_mode !== undefined && !permissionModes.has(event.permission_mode))) {
         fail("Claude tool identity or effective permission mode could not be verified.");
@@ -143,11 +145,11 @@ export async function runClaude(id, chain, action) {
             || input.run_in_background === true || input.dangerouslyDisableSandbox === true) {
           return denied("Detached work, permission overrides and unsupported tools are unavailable in this session.");
         } else if (tool === "Agent") {
-          if (leaf || scorer || input.subagent_type !== "agent-smith:step"
+          if (leaf || scorer || input.subagent_type !== stepAgent
               || typeof input.prompt !== "string" || !input.prompt.trim()
               || Object.keys(input).some(k => !["description", "prompt", "subagent_type", "run_in_background"].includes(k))
               || (Object.hasOwn(input, "run_in_background") && input.run_in_background !== false)) {
-            return denied("Delegate only an awaited foreground agent-smith:step leaf with inherited restrictions.");
+            return denied(`Delegate only an awaited foreground ${stepAgent} leaf with inherited restrictions.`);
           }
           if (calls.has(key) || calls.size >= 512) fail("Duplicate or excessive native leaf calls.");
           calls.add(key);
@@ -237,12 +239,12 @@ export async function runClaude(id, chain, action) {
             maybeProbe();
             break;
           case "SubagentStart":
-            if (!envelope.launched || !calls.size || record.agent !== "agent-smith:step" || typeof record.id !== "string"
+            if (!envelope.launched || !calls.size || record.agent !== stepAgent || typeof record.id !== "string"
                 || !record.id || active.has(record.id) || stopped.has(record.id) || active.size + stopped.size >= 512) fail("Unmatched native leaf start.");
             active.add(record.id);
             break;
           case "SubagentStop":
-            if (!active.delete(record.id) || record.agent !== "agent-smith:step") fail("Unmatched native leaf stop.");
+            if (!active.delete(record.id) || record.agent !== stepAgent) fail("Unmatched native leaf stop.");
             stopped.add(record.id);
             break;
           case "Stop":
@@ -257,7 +259,7 @@ export async function runClaude(id, chain, action) {
       } else if (e.type === "system" && e.subtype === "init") {
         if (!permissionModes.has(e.permissionMode)) fail("Claude did not report a supported effective permission mode.");
         if (!models?.has(e.model) || (e.effort != null && e.effort !== action.effort) || !Array.isArray(e.tools) || e.cwd !== ROOT
-            || e.plugin_errors?.length || !e.plugins?.some(p => p.name === "agent-smith" && fs.realpathSync(p.path) === pluginRoot)
+            || e.plugin_errors?.length || !e.plugins?.some(p => p.name === name && fs.realpathSync(p.path) === pluginRoot)
             || (scorer ? JSON.stringify([...e.tools].sort()) !== JSON.stringify(scoreTools) : !["Bash","Read","Write"].every(t => e.tools.includes(t)))
             || (required.skill && (!e.skills?.includes(required.skill) || !e.tools.includes("Skill")))) {
           fail("Claude did not expose the required effective tools, skill, or trusted plugin in the execution session.");

@@ -21,6 +21,7 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | `policy-layers.test.mjs` | Each installed chain with only shared defaults, including missing and unreadable policy files |
 | `pr-common.test.mjs` | `pr-common.mjs`, the helpers shared by both PR scripts |
 | `rollback.test.mjs` | **Stage 2 open work, requires 10x.** failed-step rollback, preserved interrupted index-snapshot ancestry, undo on halt, and committed re-plan repair through rollback (ADR-010) |
+| `plugin-identity.test.mjs` | manifest names, derived agents and commands, and fail-closed hooks on a missing or invalid manifest |
 | `step-guard.test.mjs` | scoped plugin Bash hook, registration, start of every shipped hook the way Claude Code and Codex invoke it, the Codex manifest without hooks, fail-closed input, direct-command denial, command shapes, wrappers, ANSI-C quoting, Git option abbreviations, safe commands, recording clients, side-effect boundaries and paths with spaces |
 | `stepcommit.test.mjs` | **Stage 2 open work, requires 10x.** the start and step commits (ADR-010) |
 | `usage-evidence.test.mjs` | Additive bounded evidence normalization, safe counters and zero, privacy, exact host identities and guarded local input reads |

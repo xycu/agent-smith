@@ -12,7 +12,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  cleanEnv, cleanupAll, pluginCopy, run, init, next, writeResult, readMetaFile, readLogEntries, writeLog, writeMetaFile,
+  cleanEnv, cleanupAll, pluginName, pluginCopy, run, init, next, writeResult, readMetaFile, readLogEntries, writeLog, writeMetaFile,
   entry, gitAvailable, gitEnv, gitInit, commitFiles,
 } from "../../../shared/test/helpers.mjs";
 import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
@@ -26,7 +26,7 @@ const PLUGIN = readJson(path.join(REPO, ".claude-plugin/plugin.json"));
 const MARKETPLACE = readJson(path.join(REPO, ".claude-plugin/marketplace.json"));
 const HEX16 = /^[0-9a-f]{16}$/;
 const SCORE_AGENT = "agent-smith:score";
-const STEP_AGENT = "agent-smith:step";
+const STEP_AGENT = `${pluginName}:step`;
 const GOAL = "Add a retry counter to the status output so the report shows how often each step ran again";
 const SCORER = { score: { minRigor: "standard" } };
 const RESTRICTED = { ...SCORER, agents: { restricted: true } };

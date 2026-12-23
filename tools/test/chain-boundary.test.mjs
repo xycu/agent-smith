@@ -14,8 +14,16 @@ function codeOnly(source) {
     part => part.startsWith("/") ? " " : part);
 }
 
+const sources = fs.globSync(["shared/scripts/**/*.mjs", "skills/*/scripts/**/*.mjs"], { cwd: root });
+
+test("scripts derive agent and command names from the plugin manifest", () => {
+  for (const file of sources) {
+    const source = fs.readFileSync(path.join(root, file), "utf8");
+    assert.doesNotMatch(source, /agent-smith:(?:step|score)\b|\/agent-smith:/, file);
+  }
+});
+
 test("only the shared chain loader crosses the skill boundary", () => {
-  const sources = fs.globSync(["shared/scripts/**/*.mjs", "skills/*/scripts/**/*.mjs"], { cwd: root });
   assert.ok(sources.includes(loader));
   for (const file of sources) {
     const absolute = path.join(root, file);
@@ -23,7 +31,7 @@ test("only the shared chain loader crosses the skill boundary", () => {
     const shared = file.startsWith("shared/");
     if (shared && file !== loader) {
       for (const { skill } of CHAINS) {
-        assert.ok(!code.replaceAll("/agent-smith:" + skill, "").includes(skill), file + " names " + skill);
+        assert.ok(!code.includes(skill), file + " names " + skill);
       }
     }
     // Static imports, re-exports, side-effect imports and literal dynamic imports.

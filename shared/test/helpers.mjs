@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { removeTree } from "../scripts/remove-tree.mjs";
 
+export const pluginName = JSON.parse(fs.readFileSync(new URL("../../.claude-plugin/plugin.json", import.meta.url), "utf8")).name;
 export const SPAWN_TIMEOUT_MS = 120000;
 
 // A spawn that timed out, could not start or was killed by a signal fails the calling test with the command in the message.

@@ -1,6 +1,7 @@
 // The OpenSpec chain (ADR-013): reads the state of openspec/changes/<id>/ from files and picks the next step.
 // It never calls the openspec CLI (D2).
 import fs from "node:fs";
+import { pluginIdentity } from "../../../shared/scripts/plugin-identity.mjs";
 import path from "node:path";
 import { ROOT, executed, mtime, archiveRoot, readGuarded } from "../../../shared/scripts/state.mjs";
 import { DATED_ID } from "../../../shared/scripts/chains.mjs";
@@ -194,12 +195,12 @@ export function decideOpenspec(p, log, policy, meta) {
   const file = rel(p.verify);
   const read = readVerdict(p.verify);
   if (!read.ok) {
-    return { halt: `The OpenSpec verify verdict cannot be read from ${file}: ${read.error}. Needs a human: fix the file, then run /agent-smith:openspec-pipeline ${id} again.` };
+    return { halt: `The OpenSpec verify verdict cannot be read from ${file}: ${read.error}. Needs a human: fix the file, then run ${pluginIdentity().command("openspec-pipeline")} ${id} again.` };
   }
   if (read.verdict !== "FAIL") return { done: true, reason: `OpenSpec verify ${read.verdict}` };
   const loops = ran.filter((e) => e.step === "os-apply" && e.template === "os-apply-fix" && e.ok === true).length;
   if (loops >= policy.limits.maxFixLoops) {
-    let text = `OpenSpec verify FAIL after ${loops} fix loops. Needs a human. Fix the issues, set the first lines of ${file} to "Verdict: PASS" and "Critical: 0", and remove the \`- \` lines under \`## Critical\`. Then run /agent-smith:openspec-pipeline ${id} again.`;
+    let text = `OpenSpec verify FAIL after ${loops} fix loops. Needs a human. Fix the issues, set the first lines of ${file} to "Verdict: PASS" and "Critical: 0", and remove the \`- \` lines under \`## Critical\`. Then run ${pluginIdentity().command("openspec-pipeline")} ${id} again.`;
     if (meta.isolated === true) text += " Commit the edit in the run worktree first: a failed step rolls back uncommitted edits.";
     return { halt: text };
   }

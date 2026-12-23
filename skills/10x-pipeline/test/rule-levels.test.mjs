@@ -11,7 +11,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  cleanEnv, cleanupAll, pluginCopy, writeLog, writeMetaFile, readMetaFile, entry, init, run, gitAvailable, gitEnv,
+  cleanEnv, cleanupAll, pluginName, pluginCopy, writeLog, writeMetaFile, readMetaFile, entry, init, run, gitAvailable, gitEnv,
   gitInit, commitFiles, ruleTail as expectedTail,
 } from "../../../shared/test/helpers.mjs";
 import { ruleTail, checkPrompts } from "../../../shared/scripts/flow.mjs";
@@ -162,7 +162,7 @@ test("(e) the archive prompt of the 10x chain ends with top.md", { skip: noGit }
   commitFiles(project, ["README.md"]);
   const res = run(project, ["next", project.id], { env: gitEnv(project) });
   assert.equal(res.json.action, "archive", res.stdout);
-  assert.equal(res.json.agent, "agent-smith:step");
+  assert.equal(res.json.agent, `${pluginName}:step`);
   assert.ok(res.json.prompt.endsWith("\n\n" + SUFFIX + "\n\n" + TOP), res.json.prompt.slice(-300));
 });
 
