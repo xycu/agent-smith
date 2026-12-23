@@ -297,7 +297,7 @@ Each hook reads one small JSON file more. The hook limits of three and five seco
 
 #### Manual
 
-- [ ] 2.5 A real headless Claude step completes while a second, differently named copy is installed and enabled
+- [x] 2.5 A real headless Claude step completes while a second, differently named copy is installed and enabled — evidence: evidence/script-2.5-headless-two-copies.md
 
 ### Phase 3: OpenSpec Coverage for the 10x-Only Shared Tests
 
