@@ -65,20 +65,22 @@ export async function claudeUsagePreflight(policy, selection, neutralReplay, id,
   if (hostOf(selection) === "codex") {
     return { warning: "Headless Claude on Codex records duration only. Start a Claude-hosted run or resume one with its saved provider mode for native capture." };
   }
+  // Dispatch needs the identity, so a bad manifest halts here, before run-state writes.
+  const { name, claudeEnv, command } = pluginIdentity();
   const mode = claudeCaptureMode(policy, neutralReplay);
   const readiness = await claudeReadiness(mode);
   if (readiness === "ready") return {};
-  if (readiness === "unknown") return { warning: `Could not check native Claude token capture. Verify the installed ${pluginIdentity().name} plugin.` };
+  if (readiness === "unknown") return { warning: `Could not check native Claude token capture. Verify the installed ${name} plugin.` };
   const transcript = mode === "transcript";
   const warning = transcript
     ? "Native Claude transcript capture is unavailable. Open a Claude Code session with a readable current session transcript."
     : readiness === "disabled" ? OFF + " Start a fresh Claude session with the capture launcher."
     : UNAVAILABLE + " Exit this session and relaunch Claude using the documented capture setup.";
-  if (!policy.claudeCapture.require || process.env[pluginIdentity().claudeEnv.session]) return { warning };
+  if (!policy.claudeCapture.require || process.env[claudeEnv.session]) return { warning };
   const recovery = transcript ? "Check CLAUDE_CODE_SESSION_ID and the projects directory under CLAUDE_CONFIG_DIR or ~/.claude"
     : `Run node "${path.join(PLUGIN_ROOT, "shared/scripts", "claude-capture.mjs")}" from a terminal outside Claude Code in the project root`;
   const { skill } = chainInfo(chain);
-  return { stop: `${warning} ${recovery}, then run ${pluginIdentity().command(skill)} ${id} again in that session with the same flags. ` +
+  return { stop: `${warning} ${recovery}, then run ${command(skill)} ${id} again in that session with the same flags. ` +
     "A run that already has steps resumes with its saved host and provider mode. " +
     'To skip this check, set { "claudeCapture": { "require": false } } in context/foundation/agent-smith-policy.json. ' +
     "Nothing was written." };
