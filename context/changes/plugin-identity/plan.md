@@ -311,4 +311,4 @@ Each hook reads one small JSON file more. The hook limits of three and five seco
 
 #### Manual
 
-- [ ] 3.6 The owner reads coverage.md and agrees with the cases marked as 10x only
+- [x] 3.6 The owner reads coverage.md and agrees with the cases marked as 10x only — evidence: evidence/judgment-3.6-coverage.md

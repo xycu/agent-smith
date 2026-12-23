@@ -1,0 +1,1 @@
+- 2.5 — needs a real headless Claude run with a second copy installed; a throwaway CLAUDE_CONFIG_DIR is not logged in (claude auth status: loggedIn false, authMethod none), the owner has to sign in there, and installing into the real configuration would change files outside the run root
