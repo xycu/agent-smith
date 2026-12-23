@@ -9,10 +9,12 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { removeTree } from "../scripts/remove-tree.mjs";
 import {
-  cleanupAll, makeProject, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile,
-  readLogEntries, readMetaFile, readReportFile, entry, planText
+  cleanupAll, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile, readLogEntries,
+  readMetaFile, readReportFile, entry,
 } from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
+import { chainFixture } from "./chains.mjs";
+
+const { freshPlan: writePlan, freshReview: writeReview, makeProject, planText } = chainFixture("10x");
 
 after(cleanupAll);
 

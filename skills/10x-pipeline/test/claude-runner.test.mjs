@@ -2,135 +2,14 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { once } from "node:events";
-import {
-  cleanupAll, makeProject, run, writeResult, readLogEntries, writeLog, entry, readMetaFile, writeMetaFile,
-  writePlan, planText, writeReview, readReportFile, gitEnv, gitInit, commitFiles,
-} from "../../../shared/test/helpers.mjs";
-import { DATED_CHANGE, makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { cleanupAll, readLogEntries, writeLog, entry, readMetaFile, writeMetaFile } from "../../../shared/test/helpers.mjs";
 import { waitForFile } from "../../../shared/test/codex-helpers.mjs";
+import { writePlan, planText, writeReview } from "./fixture.mjs";
+import { runner, fixture, archiveFixture } from "../../../shared/test/claude-runner-cases.mjs";
 
 after(cleanupAll);
-const runner = fileURLToPath(new URL("../../../shared/scripts/run-claude.mjs", import.meta.url));
-const peer = fileURLToPath(new URL("fake-claude.mjs", import.meta.url));
-const shell = path => "'" + path.replaceAll("'", "'\\''") + "'";
-
-function fixture(chain = "10x", policy = {}, mode = {}) {
-  const p = chain === "10x" ? makeProject({ policy }) : makeOpenspecProject({ id: DATED_CHANGE, policy });
-  gitInit(p);
-  commitFiles(p, ["README.md"]);
-  const dir = makeProject().root;
-  const tmp = path.join(dir, "tmp");
-  fs.mkdirSync(tmp);
-  fs.writeFileSync(path.join(dir, "claude"), "#!/bin/sh\nexec " + shell(process.execPath) + " " + shell(peer) + ' "$@"\n', { mode: 0o755 });
-  fs.writeFileSync(path.join(dir, "openspec"), '#!/bin/sh\n[ "$1" = "--version" ] && echo 2.0.0\n', { mode: 0o755 });
-  fs.writeFileSync(path.join(dir, "SKILL.md"), "# Fixture skill");
-  const env = { ...gitEnv(p), CLAUDE_FIXTURE_DIR: dir, TMPDIR: tmp, PATH: dir + path.delimiter + process.env.PATH };
-  const call = args => run(p, [...args, "--chain", chain], { env });
-  const action = call(["init", p.id, "--goal", "fix typo", "--host", "codex", "--provider-mode", "claude", "--rigor", "standard"]).json;
-  assert.equal(action.action, "run", JSON.stringify(action));
-  assert.equal(action.provider, "claude");
-  const setMode = value => fs.writeFileSync(path.join(dir, "mode.json"), JSON.stringify({ chain, ...value }));
-  setMode(mode);
-  const execute = (input = action) => {
-    const result = spawnSync(process.execPath, [runner, p.id, "--chain", chain], { cwd: p.root, env,
-      encoding: "utf8", input: JSON.stringify(input), timeout: 15000 });
-    assert.equal(result.error, undefined, result.error?.message);
-    return JSON.parse(result.stdout);
-  };
-  return { p, action, execute, env, call, dir, tmp, setMode };
-}
-
-function archiveFixture(chain) {
-  const w = fixture(chain);
-  const { p } = w;
-  if (chain === "10x") {
-    writePlan(p, planText({ done: 1 }));
-    fs.writeFileSync(path.join(p.changeDir, "change.md"), "---\nchange_id: demo\nstatus: impl_reviewed\ncreated: 2026-01-01\n---\n");
-    writeReview(p, "plan-review", { verdict: "SOUND" });
-    writeReview(p, "impl-review", { verdict: "APPROVED" });
-  } else {
-    writeArtifacts(p, { proposal: true, design: true, specs: 1, tasks: { done: 1 }, verify: "Verdict: PASS\nCritical: 0\nWarnings: 0\n\n## Critical\n\n## Warnings\n" });
-  }
-  writeLog(p, [entry(1, chain === "10x" ? "implement" : "os-apply"), entry(2, chain === "10x" ? "impl-review" : "os-verify")]);
-  writeMetaFile(p, { ...readMetaFile(p), archive: true });
-  const archive = w.call(["next", p.id]).json;
-  assert.equal(archive.action, "archive", JSON.stringify(archive));
-  return { w, p, archive };
-}
-
-for (const chain of ["10x", "openspec"]) {
-  for (const byFile of [false, true]) test(`${chain}: headless Claude exact ${byFile ? "file" : "inline"} action, foreground leaves and unavailable accounting`, () => {
-    const w = fixture(chain, { prompts: { byFile } }, { leaf: true });
-    for (const field of ["root","change","chain","host","model","effort","agent","n","resultFile","prompt","provider"]) {
-      assert.equal(w.execute({ ...w.action, [field]: "wrong" }).launched, false, field);
-    }
-    if (byFile) assert.equal(w.execute({ ...w.action, promptFile: "wrong" }).launched, false);
-    const result = w.execute();
-    assert.equal(result.completed, true, result.reason);
-    assert.equal(result.launched, true);
-    assert.equal(fs.readFileSync(path.join(w.dir, "work.txt"), "utf8"), w.action.prompt);
-    const args = JSON.parse(fs.readFileSync(path.join(w.dir, "args.json")));
-    for (const key of ["model","effort","agent"]) assert.equal(args[args.indexOf("--" + key) + 1], w.action[key]);
-    assert.equal(result.usageEvidence.status, "unavailable");
-    assert.equal(result.usageEvidence.invocation, undefined);
-    assert.equal(result.result.usage.totalTokens, undefined);
-    assert.ok(result.result.usage.durationMs >= 0);
-    assert.deepEqual(fs.readdirSync(w.tmp), []);
-    writeResult(w.p, result.result);
-    w.call(["next", w.p.id]);
-    const status = w.call(["status", w.p.id, "--report"]).json;
-    assert.equal(status.usageCoverage.unavailable, 1);
-    assert.equal(status.tokens.stepsWithFigures, 0);
-    assert.match(readReportFile(w.p), /incomplete-capture/);
-    const pair = w.call(["compare", w.p.id, "--baseline", w.p.root, "--routed", w.p.root, "--unpinned"]).json;
-    assert.equal(pair.routed.usageCoverage.unavailable, 1);
-    assert.doesNotMatch(JSON.stringify(pair), /987654/);
-  });
-
-  test(`${chain}: archive validates exact prompt, agent and target before moving with the original lock`, () => {
-    const { w, p, archive } = archiveFixture(chain);
-    for (const key of ["agent","prompt","archivePath"]) {
-      const invalid = w.execute({ ...archive, [key]: "other" });
-      assert.equal(invalid.launched, false);
-      assert.match(invalid.reason, new RegExp(key));
-    }
-    const moveTo = path.join(p.root, archive.archivePath);
-    fs.mkdirSync(path.dirname(moveTo), { recursive: true });
-    w.setMode({ skill: chain === "10x" ? "10x-archive" : null, moveFrom: p.changeDir, moveTo });
-    const result = w.execute(archive);
-    assert.equal(result.completed, true, result.reason);
-    assert.match(result.reply, /^RESULT:/);
-    assert.equal(fs.existsSync(p.changeDir), false);
-    assert.deepEqual(fs.readdirSync(w.tmp), []);
-  });
-
-  for (const outcome of ["cli-error", "malformed", "invalid-status", "blocked", "failed"]) {
-    test(`${chain}: archive ${outcome} reports the reply and lock disposition`, () => {
-      const { w, p, archive } = archiveFixture(chain);
-      const settled = outcome === "blocked" || outcome === "failed";
-      const reply = outcome === "malformed" ? "RESULT: {" : "RESULT: " + JSON.stringify({ status: outcome === "cli-error" ? "done" : outcome });
-      const terminal = outcome === "cli-error" ? { subtype: "error_max_turns", is_error: true } : undefined;
-      w.setMode({ skill: chain === "10x" ? "10x-archive" : null, reply, terminal });
-      const result = w.execute(archive);
-      assert.equal(result.launched, true, result.reason);
-      assert.equal(result.completed, settled, result.reason);
-      if (settled) {
-        assert.equal(result.reply, reply);
-        assert.equal(result.result.status, outcome);
-        assert.deepEqual(fs.readdirSync(w.tmp), []);
-      } else {
-        assert.equal(result.reply, undefined);
-        assert.equal(result.result, null);
-        assert.match(result.reason, /^Execution suspended: native ownership unresolved/);
-        assert.match(result.reason, outcome === "cli-error" ? /archive did not complete/ : /invalid (JSON|status)/);
-        assert.match(w.call(["next", p.id]).json.reason, /native ownership unresolved/);
-      }
-    });
-  }
-}
 
 test("the Stop receipt hashes a multibyte reply across hook input chunks", () => {
   const reply = "界".repeat(128 * 1024) + '\nRESULT: {"status":"done"}';
@@ -279,35 +158,6 @@ test("executor preflight requires the skill stored with the actual pending templ
     assert.equal(ok.completed, true, ok.reason);
   }
 });
-
-for (const chain of ["10x", "openspec"]) {
-  test(`${chain}: verified unsuccessful results and settled malformed replies release ownership`, () => {
-    for (const status of ["failed", "blocked", "malformed", "cli-error"]) {
-      const reply = status === "malformed" ? "RESULT: {" : "RESULT: " + JSON.stringify({ status: status === "cli-error" ? "done" : status });
-      const terminal = status === "cli-error" ? { subtype: "error_max_turns", is_error: true } : undefined;
-      const w = fixture(chain, {}, { reply, terminal });
-      const result = w.execute();
-      assert.equal(result.launched, true, result.reason);
-      assert.deepEqual(fs.readdirSync(w.tmp), []);
-      assert.equal(result.completed, ["failed", "blocked"].includes(status));
-      if (result.completed) {
-        assert.equal(result.result.status, status);
-        continue;
-      }
-      assert.equal(result.result, null);
-      assert.match(result.reason, status === "malformed" ? /invalid JSON/ : /exited unsuccessfully/);
-      writeResult(w.p, { status: "unknown", note: result.reason, usage: result.usage, usageEvidence: result.usageEvidence });
-      w.call(["next", w.p.id]);
-      const row = readLogEntries(w.p).find(e => e.n === w.action.n);
-      assert.equal(row.result.status, "unknown");
-      assert.ok(Number.isSafeInteger(row.usage.durationMs) && row.usage.durationMs >= 0);
-      assert.deepEqual(row.usage, result.usage);
-      assert.equal(row.usageEvidence.status, "unavailable");
-      assert.deepEqual(row.usageEvidence, result.usageEvidence);
-      assert.equal(w.call(["usage", w.p.id, String(row.n), "--tokens", "1"]).json.attached, false);
-    }
-  });
-}
 
 test("unmatched lifecycle before work, missing leaf collection and conflicting output retain native ownership", () => {
   for (const mode of [{ earlyLeaf: true }, { earlyLeaf: "other-hook" }, { leaf: true, uncollected: true }, { leaf: true, earlyStop: true }, { mismatch: true },

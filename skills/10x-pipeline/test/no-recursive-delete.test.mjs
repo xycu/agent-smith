@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
-import { cleanupAll, makeProject } from "../../../shared/test/helpers.mjs";
+import { cleanupAll } from "../../../shared/test/helpers.mjs";
+import { makeProject } from "./fixture.mjs";
 
 const scratches = [];
 function scratch() {

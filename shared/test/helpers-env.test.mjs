@@ -6,10 +6,10 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cleanEnv, gitEnv, git, run } from "../../../shared/test/helpers.mjs";
-import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import { cleanEnv, gitEnv, git, run } from "./helpers.mjs";
+import { removeTree } from "../scripts/remove-tree.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 test("environment builders strip inherited Git keys and preserve explicit overrides", () => {
   const parent = { ...process.env };
@@ -119,6 +119,8 @@ const representative = [
 const combined = [
   ...representative,
   "shared/test/isolation.test.mjs",
+  "shared/test/open-pr.test.mjs",
+  "shared/test/pr-comment.test.mjs",
   ...["open-pr", "pr-comment", "provenance", "rule-levels", "agents"]
     .map((name) => `skills/10x-pipeline/test/${name}.test.mjs`),
 ];

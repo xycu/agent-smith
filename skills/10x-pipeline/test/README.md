@@ -10,7 +10,6 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 
 | File | Scope |
 | --- | --- |
-| `change-id.test.mjs` | Both-chain init boundaries, pre-read refusal, PR-pattern parity and legacy longer-id command compatibility |
 | `route.test.mjs` | `init`, `next`, `status` and the main routing paths |
 | `init-permissions.test.mjs` | Codex configuration diagnostics and Claude worktree Git advice on init, provider and resume scoping, and stderr/stdout separation |
 | `init-usage.test.mjs` | Both-chain transcript and telemetry readiness, replay after policy edits and pre-mode entries, private launcher source probes, bounded model-free Codex version checks, split and legacy provider selection, neutral replay scoping, and the `claudeCapture.require` halting gate (off, unavailable, ready, opt-out and the never-halt cases) |
@@ -20,7 +19,11 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | `rule-levels.test.mjs` | rule levels (ADR-023): the order after the template (chain defaults, suffix, step file, chain file, `rules/top.md`), a suffix override keeps `top.md`, `ruleTail` on a scratch rule tree, the halts on a missing or unreadable rule file, the archive prompts of both chains, the placeholder limits, the `ruleFiles` provenance section and the precedence rules. A test that changes a rule file uses a scratch copy of the plugin tree |
 | `lessons.test.mjs` | lesson candidates: sanitizer, report section, prompt wiring |
 | `provenance.test.mjs` | run provenance: the record in `meta.json`, hash stability, independent hook/agent/rule drift, legacy runs, `compare` warnings. A test that changes a plugin file copies the plugin tree to a scratch directory and spawns the copy's `route.mjs`; it never edits a repository file |
-| `helpers-env.test.mjs` | inherited Git prefix stripping, fixture override precedence and hostile child suites with byte-identical victim repositories, all in system temporary directories |
+| `change-status.test.mjs` | Change status in done results and skill instructions |
+| `crlf-plan.test.mjs` | Reading plans with CRLF line endings |
+| `file-guard.test.mjs` | Plan file tokens and symlink protection for score and manual evidence files |
+| `fixture.mjs` | Test project, init, first step, first skill and change paths for this chain |
+| `forwarders.test.mjs` | The three documented commands forward arguments and preserve stdout, stderr and exit status. |
 
 ## Pre-plan steps and loops
 
@@ -53,13 +56,8 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | --- | --- |
 | `ladder.test.mjs` | the 8-rung ladder and effort floor (ADR-010), the noisy plan-review threshold, critical legacy implementation reviews, the fix retry floor and the inclusive simple-plan row limit |
 | `prepare-run.test.mjs` | Both-chain real setup, policy parity, timestamp and resume preservation, pending-copy recovery after failure or interruption, ownership and stale registration checks, concurrent setup exclusion, runtime failures and command restrictions |
-| `prepare-run-timeout.test.mjs` | Git deadline failure JSON and subprocess termination with `GIT_TIMEOUT_MS=1000` set for the setup subprocess. The per-call limit defaults to 120000 ms. Also covers setup lock retention through deadline and signal cleanup |
-| `prepare-run-helpers.mjs` | Shared setup fixtures, JSON assertions and Git wrapper for both pre-init test files |
 | `firstattempt.test.mjs` | the cheaper first implement attempt (ADR-010) |
-| `claude-usage.test.mjs` | current-session transcript discovery, fresh flat/nested/archive lineage, message deduplication, late identity, rejected resumes, and shared read limits; native 2.1.311 telemetry capture: authorized descriptors and launcher-bound checkpoint attribution, process-qualified event prefix, transcript/request membership, cache buckets, late exports, duplicate/conflicting records and safe bounded reads; interactive async-launch settlement of the root run (launch-only status, result before completion, null stop hash, tool-only final request, branch attachments, telemetry-only requests) and its fail-closed boundaries; synthetic fixtures do not qualify live hosts |
-| `claude-helpers.mjs` | hand-authored ordinary sessions with Agent metadata and foreground returns, plus native hooks, transcript and OTLP JSON fixtures shared by collector and producer-to-reader integration checks, in two shapes: the default synchronous Agent shape and an `async` option that follows the live 2.1.323 interactive wire shape; registers no tests |
 | `claude-runner.test.mjs` | guarded headless CLI discovery, exact run and archive handoffs, foreground leaf collection, cancellation, retained ownership, and unavailable token evidence through intake and reporting |
-| `fake-claude.mjs` | model-free stream-json CLI peer exercising the candidate's real hook scripts and bounded permission fixture |
 | `codex-runner.test.mjs` | fake Codex CLI execution, exact dispatch and slug compatibility, optional profiles, permission preflight, host-side skill and model discovery before the sandbox probe, version and effort selection, discovery refusals, runner-owned slug evidence through intake, status and report, synchronous sandbox output, the per-run gitdir grant (permissions name from `codex.permissions`, the project config or `CODEX_HOME`, unsafe config files, no-grant cases, identical sandbox and exec argv, legacy entries and archive actions without `permissions`), the preflight refusal detail (grant status or no-grant reason, and a bounded, sanitized tail of Codex's stderr), RESULT/completion/usage boundaries, settled failure intake and retry on both chains, retained ownership for uncertain closure and archive failure, held-descendant collection, recursive metadata, cancellation with SIGKILL escalation, temporary-file cleanup, archive moves and GitHub-token-free child environments (`codexChildEnv`) |
 | `result-persist.test.mjs` | persist-before-unlink, both-chain inline/file crash recovery, cleanup errors, result ownership boundaries, isolated success commits and failure snapshots, pending neutral retry and late-usage preservation |
 | `run-state.test.mjs` | atomic log, metadata and report publication, failure and process-termination boundaries, permission preservation, exact owned-temp cleanup, strict log guards and read-only diagnostics, both-chain CLI smoke checks and byte-exact late-usage recovery |
@@ -80,15 +78,12 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | `policy-validate.test.mjs` | the policy check at load (ADR-022): `init`, `next` and `usage` halt with the key name and write nothing on a malformed limit, ladder, step tier, `claudeCapture` block or prompt placeholder; `status` reports `policyProblem`; the shipped `policy.json` and `baseline-policy.json` pass |
 | `providers.test.mjs` | per-rung provider and fixed run host: legacy Claude defaults, GPT overlay/profile and `codex.permissions` validation, exact neutral retry, capability refusals, both archive actions, provenance and provider-aware report/comparison aggregates |
 | `host-integration.test.mjs` | Shared host instruction and packaging contracts, OpenAI manual template selection and truthful browser evidence kinds |
-| `codex-chain.test.mjs` | Both-chain runner/result/router matrix, completion/report/comparison, typed child commits, guarded archive and isolated mixed-provider rollback/neutral retry and distinct staged/working versions after collected child failure |
-| `pr-comment-intent.test.mjs` | Router-owned boolean opt-in/reset/resume intent and terminal done/halt/archive propagation on both chains |
 
 ## Orchestrator skills and pull-request scripts
 
 | File | Scope |
 | --- | --- |
 | `skill-loop.test.mjs` | cross-chain Claude Write preflight and result-write recovery, including owned scratch cleanup, startup and intake ordering, and STOP precedence. `SKILL_PATH` and `OPENSPEC_SKILL_PATH` select deliberate-break copies. Checks script-path quoting across both skills and runs documented commands against harmless scripts under paths containing spaces. Also checks required sections, Anti-stall scope, STOP and external runner rules, routing literals, late usage, Bash timeout, publication and archive ordering, and split dispatch/setup contracts. `openspec-skill.test.mjs` checks Anti-stall equality |
-| `archive-gate.test.mjs` | the Manual gate in the `archive` branch of both `SKILL.md` files (ADR-014): `AskUserQuestion` in `allowed-tools`, placement, labels, fail-closed text, six `**GIVEN**` lines, no `AskUserQuestion` in the router scripts |
 | `nested-subagents.test.mjs` | bounded native children (ADR-018 Amendment 3): depth two, the shared child contract before `RESULT:`, enclosing executor ownership, the sixth anti-stall rule of both skills, the `docs/REFERENCE.md` and ADR-018 checks |
 | `no-recursive-delete.test.mjs` | `removeTree` (ADR-016), including nested and root symlinks, and the guard that keeps recursive or forced deletes out of `shared/`, `skills/`, `agents/`, `docs/`, `tools/`, `.github/`, `hooks/`, `README.md` and `AGENTS.md`; checks the rule stays in `rules/top.md` and out of `prompts.suffix`, in `manual-verify.md` and both `SKILL.md` files, and the test of `cleanupAll`. The scan reads every `.md` there, this file's folder included: name the ban in words, never write a banned command form |
 | `open-pr.test.mjs` | `open-pr.mjs` (ADR-017) with a local bare remote, a linked worktree, a logging Git shim and a fake GitHub client. Covers partial staging recovery, rename paths, case-insensitive host matching, title control characters and the router's publication boundary |

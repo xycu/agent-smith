@@ -1,3 +1,4 @@
+import { chainFixture, chains } from "./chains.mjs";
 // Hand-authored documented 2.1.311 capture shapes, not retained telemetry or live-host qualification.
 // The default synchronous Agent shape (completed PostToolUse with totalTokens, result after completion) is hand-authored.
 // `async: true` follows the wire shape of the live 2.1.323 interactive capture (async_launched PostToolUse without
@@ -8,11 +9,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { CAPTURE_ENV, captureFile, projectNative, projectTelemetry } from "../../../shared/scripts/claude-capture-data.mjs";
-import { cleanEnv, makeProject, SPAWN_TIMEOUT_MS } from "../../../shared/test/helpers.mjs";
+import { CAPTURE_ENV, captureFile, projectNative, projectTelemetry } from "../scripts/claude-capture-data.mjs";
+import { cleanEnv, SPAWN_TIMEOUT_MS } from "./helpers.mjs";
 
 export function collectInput(project, descriptor, env, args = []) {
-  const cli = fileURLToPath(new URL("../../../shared/scripts/claude-usage.mjs", import.meta.url));
+  const cli = fileURLToPath(new URL("../scripts/claude-usage.mjs", import.meta.url));
   return JSON.parse(execFileSync(process.execPath, [cli, ...args], { cwd: project.root, env: { ...cleanEnv(), ...env },
     input: JSON.stringify(descriptor), encoding: "utf8", timeout: SPAWN_TIMEOUT_MS }));
 }
@@ -27,8 +28,8 @@ export const setEvent = (event, key, value) => {
   else event.attributes[index] = item;
 };
 
-export function claudeUsageFixture({ project = makeProject(), chain = "10x", n = 1,
-  step = chain === "openspec" ? "os-propose" : "plan", children = true,
+export function claudeUsageFixture({ chain = chains[0].id, project = chainFixture(chain).makeProject(), n = 1,
+  step = chainFixture(chain).firstStep, children = true,
   async = false, nullStop = false, branch = false, telemetryOnly = false } = {}) {
   const root = path.join(project.root, "claude-capture");
   fs.mkdirSync(root);

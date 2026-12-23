@@ -4,14 +4,15 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { makeProject, run, gitEnv, writeOverride } from "./helpers.mjs";
-import { makeOpenspecProject } from "../../skills/openspec-pipeline/test/openspec-helpers.mjs";
+import { scratch, run, gitEnv, writeOverride } from "./helpers.mjs";
+import { chainFixture, chains } from "./chains.mjs";
 
 export const RUNNER = fileURLToPath(new URL("../scripts/run-codex.mjs", import.meta.url));
-const PRESET = JSON.parse(fs.readFileSync(new URL("../../skills/10x-pipeline/codex-policy.json", import.meta.url), "utf8"));
+export const PRESET = JSON.parse(fs.readFileSync(new URL("../../skills/10x-pipeline/codex-policy.json", import.meta.url), "utf8"));
 // Every skill a dispatch of either chain can require, so the runner's host discovery passes by default.
 const SKILLS = new Set();
-for (const file of ["../../skills/10x-pipeline/policy.json", "../../skills/openspec-pipeline/policy.json"]) {
+for (const { skill } of chains) {
+  const file = `../../skills/${skill}/policy.json`;
   JSON.parse(fs.readFileSync(new URL(file, import.meta.url), "utf8"), (key, value) => {
     if (key === "skill" && typeof value === "string") SKILLS.add(value);
     return value;
@@ -255,13 +256,13 @@ process.stdin.on("end", async () => {
 });
 `;
 
-export function codexFixture(chain = "10x", { id = "demo", profile = null, mode = {}, project: existingProject = null, host = "codex", policy: selectedPolicy = null } = {}) {
+export function codexFixture(chain = chains[0].id, { id = "demo", profile = null, mode = {}, project: existingProject = null, host = "codex", policy: selectedPolicy = null } = {}) {
   const policy = selectedPolicy ?? { ...PRESET, codex: { profile } };
-  const project = existingProject ?? (chain === "openspec" ? makeOpenspecProject({ id, policy }) : makeProject({ id, policy }));
+  const project = existingProject ?? chainFixture(chain).makeProject({ id, policy });
   if (existingProject && selectedPolicy) writeOverride(project, policy);
   const fixture = path.join(project.base, "fake-codex");
   const bin = path.join(fixture, "bin");
-  const tmp = path.join(makeProject({ id: "runner-temp" }).base, "tmp");
+  const tmp = path.join(scratch().base, "tmp");
   fs.mkdirSync(bin, { recursive: true });
   fs.mkdirSync(tmp);
   fs.writeFileSync(path.join(bin, "codex"), FAKE, { mode: 0o755 });

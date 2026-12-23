@@ -3,13 +3,16 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { cleanupAll } from "../../../shared/test/helpers.mjs";
-import { PROJECT_POLICY, commitProjectFiles, fixture, launchSetup, projectTools, relChange, setup, wrapper } from "./prepare-run-helpers.mjs";
+import { cleanupAll } from "./helpers.mjs";
+import {
+  PROJECT_POLICY, commitProjectFiles, fixture, launchSetup, projectTools, relChange, setup, wrapper,
+} from "./prepare-run-helpers.mjs";
+import { chains } from "./chains.mjs";
 
 after(cleanupAll);
 
-test("configured Git deadline returns failure JSON before the outer helper deadline", { timeout: 20000 }, () => {
-  const p = fixture();
+for (const { id: chain } of chains) test(`configured Git deadline returns failure JSON before the outer helper deadline${chain === chains[0].id ? "" : ` (${chain})`}`, { timeout: 20000 }, () => {
+  const p = fixture(chain);
   const w = wrapper(p, "timeout", "show-ref");
   const out = setup(p, { env: { ...w.env, GIT_TIMEOUT_MS: "1000" }, timeout: 15000 });
   assert.equal(out.runRoot, null);
@@ -27,9 +30,9 @@ async function waitFor(file) {
 
 for (const signal of [null, "SIGINT", "SIGTERM"]) {
   const label = signal ?? "setup deadline";
-  test(`${label}: setup retains its lock through project process-group termination and can retry`,
+  for (const { id: chain } of chains) test(`${label}: setup retains its lock through project process-group termination and can retry${chain === chains[0].id ? "" : ` (${chain})`}`,
     { timeout: 60000, skip: process.platform === "win32" }, async () => {
-      const p = fixture(signal ? "openspec" : "10x");
+      const p = fixture(chain);
       const prefix = path.join(p.base, ".git");
       const ready = path.join(prefix, "gate-ready");
       const terminated = path.join(prefix, "gate-terminated");
@@ -111,4 +114,3 @@ Object.defineProperty(performance, "now", { value: () => {
       }
     });
 }
-

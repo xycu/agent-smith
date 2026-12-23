@@ -4,23 +4,21 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, makeProject, run, git, gitInit, writeOverride, writeResult,
-  readLogEntries, readMetaFile, writeMetaFile, readReportFile, planText, preUpgradeDispatch,
-} from "../../../shared/test/helpers.mjs";
-import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
-import { DATED_CHANGE, makeOpenspecProject, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
-import { codexFixture, execute, calls, setMode, runnerLeftovers } from "../../../shared/test/codex-helpers.mjs";
+  cleanupAll, run, git, gitInit, writeOverride, writeResult, readLogEntries, readMetaFile, writeMetaFile,
+  readReportFile, preUpgradeDispatch,
+} from "./helpers.mjs";
+import { PRESET, codexFixture, execute, calls, setMode, runnerLeftovers } from "./codex-helpers.mjs";
+import { chains, chainFixture } from "./chains.mjs";
 
 after(cleanupAll);
-const PRESET = JSON.parse(fs.readFileSync(new URL("../codex-policy.json", import.meta.url), "utf8"));
-const DEFAULT = JSON.parse(fs.readFileSync(new URL("../policy.json", import.meta.url), "utf8"));
+const DEFAULT = JSON.parse(fs.readFileSync(new URL("../../skills/10x-pipeline/policy.json", import.meta.url), "utf8"));
 const PASS = "Verdict: PASS\nCritical: 0\nWarnings: 0\n\n## Critical\n\n## Warnings\n";
 const DONE = 'RESULT: {"status":"done","note":"matrix fixture"}';
 const changePrefix = (chain, id = "demo") => `${chain === "openspec" ? "openspec" : "context"}/changes/${id}`;
 const gw = (project, args) => git(project, ["-C", project.root, ...args]);
 
 function projectFor(chain, policy, isolated = false, id = "demo") {
-  const main = chain === "openspec" ? makeOpenspecProject({ id, policy }) : makeProject({ id, policy });
+  const main = chainFixture(chain).makeProject({ id, policy });
   if (chain === "10x") fs.writeFileSync(path.join(main.changeDir, "change.md"), "---\nchange_id: demo\nstatus: planned\ncreated: 2026-01-01\n---\n");
   gitInit(main);
   git(main, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
@@ -36,18 +34,18 @@ function artifacts(w) {
   const p = w.project;
   const step = w.action.step;
   let commitPaths;
-  if (step === "plan") writePlan(p, planText({ files: ["**File**: `feature.mjs`"] }));
-  else if (step === "plan-review") writeReview(p, "plan-review", { verdict: "SOUND" });
-  else if (step === "os-propose") writeArtifacts(p, { proposal: true, design: true, specs: 1, tasks: { open: 1 } });
+  if (step === "plan") chainFixture("10x").freshPlan(p, chainFixture("10x").planText({ files: ["**File**: `feature.mjs`"] }));
+  else if (step === "plan-review") chainFixture("10x").freshReview(p, "plan-review", { verdict: "SOUND" });
+  else if (step === "os-propose") chainFixture("openspec").writeArtifacts(p, { proposal: true, design: true, specs: 1, tasks: { open: 1 } });
   else if (["implement", "os-apply"].includes(step)) {
     fs.writeFileSync(path.join(p.root, "feature.mjs"), "export const ready = true;\n");
     commitPaths = ["feature.mjs"];
-    if (w.chain === "10x") writePlan(p, planText({ done: 1, files: ["**File**: `feature.mjs`"] }));
-    else writeArtifacts(p, { tasks: { done: 1 } });
+    if (w.chain === "10x") chainFixture("10x").freshPlan(p, chainFixture("10x").planText({ done: 1, files: ["**File**: `feature.mjs`"] }));
+    else chainFixture("openspec").writeArtifacts(p, { tasks: { done: 1 } });
   } else if (step === "impl-review") {
-    writeReview(p, "impl-review", { verdict: "APPROVED" });
+    chainFixture("10x").freshReview(p, "impl-review", { verdict: "APPROVED" });
     fs.writeFileSync(path.join(p.changeDir, "change.md"), "---\nchange_id: demo\nstatus: impl_reviewed\ncreated: 2026-01-01\n---\n");
-  } else if (step === "os-verify") writeArtifacts(p, { verify: PASS });
+  } else if (step === "os-verify") chainFixture("openspec").writeArtifacts(p, { verify: PASS });
   else assert.fail(`Unexpected matrix step ${step}`);
   return commitPaths;
 }
@@ -101,7 +99,7 @@ function finishRun(w, { mixedScope = false } = {}) {
   return compared.json;
 }
 
-for (const chain of ["10x", "openspec"]) {
+for (const { id: chain } of chains) {
   test(`${chain}: a failed OpenAI result rolls back before the higher-tier retry`, () => {
     const policy = { ...PRESET, isolation: { require: true } };
     const project = projectFor(chain, policy, true);
@@ -130,7 +128,7 @@ for (const chain of ["10x", "openspec"]) {
 
   test(`${chain}: OpenAI runner results drive completion, report, comparison and guarded archive`, () => {
     const policy = { ...PRESET, codex: { profile: null } };
-    const project = projectFor(chain, policy, false, chain === "openspec" ? DATED_CHANGE : "demo");
+    const project = projectFor(chain, policy, false, chain === "openspec" ? chainFixture("openspec").DATED_CHANGE : "demo");
     const w = codexFixture(chain, { project, policy, mode: { reply: DONE } });
     assert.equal(w.action.provider, "openai");
     finishRun(w);
@@ -196,7 +194,7 @@ for (const chain of ["10x", "openspec"]) {
   });
 }
 
-for (const chain of ["10x", "openspec"]) {
+for (const { id: chain } of chains) {
   test(`${chain}: collected child failure preserves distinct staged and working versions`, () => {
     const policy = { ...PRESET, isolation: { require: true } };
     const project = projectFor(chain, policy, true);

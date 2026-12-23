@@ -7,10 +7,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, makeProject, planText, writeReview, init, next, run, seedRun, entry, writeResult,
-  readLogEntries, readMetaFile, readReportFile, writeOverride,
-  ruleTail,
+  cleanupAll, init, next, run, seedRun, entry, writeResult, readLogEntries, readMetaFile, readReportFile,
+  writeOverride, ruleTail,
 } from "../../../shared/test/helpers.mjs";
+import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 

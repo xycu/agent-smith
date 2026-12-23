@@ -6,7 +6,7 @@ import { once } from "node:events";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CAPTURE_ENV, CAPTURE_LIMITS, claudeCaptureSupported } from "../scripts/claude-capture-data.mjs";
-import { cleanupAll, makeProject } from "./helpers.mjs";
+import { cleanupAll, scratch } from "./helpers.mjs";
 
 after(cleanupAll);
 const launcher = fileURLToPath(new URL("../scripts/claude-capture.mjs", import.meta.url));
@@ -14,7 +14,7 @@ const hook = fileURLToPath(new URL("../scripts/claude-capture-hook.mjs", import.
 const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 
 function launcherFixture(source = "", version = "2.1.311") {
-  const project = makeProject();
+  const project = scratch();
   const config = path.join(project.root, "config");
   const temp = path.join(project.root, "temp");
   const bin = path.join(project.root, "bin");

@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, init, makeProject, next, planText, writeResult, writeReview } from "../../../shared/test/helpers.mjs";
+import { cleanupAll, init, next, writeResult } from "../../../shared/test/helpers.mjs";
+import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const POLICY = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
@@ -104,60 +105,6 @@ test("the new lines name no model, effort or tier", () => {
     ...prompt("research-with-map.md").split("\n").filter((l) => l.includes("three analyses")),
   ];
   for (const line of added) assert.doesNotMatch(line, NO_TIER_WORD, line);
-});
-
-// ---- Phase 2: the sixth anti-stall rule of both orchestrator skills ----------------------------
-
-const SKILLS = {
-  "10x": path.join(SKILL_DIR, "SKILL.md"),
-  openspec: path.resolve(SKILL_DIR, "../openspec-pipeline/SKILL.md"),
-};
-
-// The `## Anti-stall rules` section: from its heading to the next `## ` heading.
-function antiStall(file) {
-  const lines = fs.readFileSync(file, "utf8").split("\n");
-  const start = lines.indexOf("## Anti-stall rules");
-  assert.ok(start >= 0, `no anti-stall section in ${file}`);
-  let end = start + 1;
-  while (end < lines.length && !lines[end].startsWith("## ")) end++;
-  return lines.slice(start + 1, end);
-}
-
-const sixthRule = (file) => antiStall(file).filter((l) => l.includes("**GIVEN**"))[5];
-
-test("the sixth rule of both skills ignores a hand-back from a subagent the orchestrator did not launch", () => {
-  for (const [chain, file] of Object.entries(SKILLS)) {
-    const rule = sixthRule(file);
-    assert.ok(rule, `${chain}: no sixth rule`);
-    for (const needle of ["hand-back", "did not launch for the current step", "**MUST NOT**", "result file", "`next`", "own report"]) {
-      assert.ok(rule.includes(needle), `${chain}: sixth rule lacks "${needle}"`);
-    }
-    assert.deepEqual(ruleProblems(rule), [], chain);
-    assert.doesNotMatch(rule, NO_TIER_WORD, chain);
-  }
-});
-
-test("the sixth rule is the same line in both skills", () => {
-  assert.equal(sixthRule(SKILLS["10x"]), sixthRule(SKILLS.openspec));
-});
-
-test("child notifications never certify a whole native step token total", () => {
-  for (const file of Object.values(SKILLS)) {
-    const source = fs.readFileSync(file, "utf8");
-    assert.match(source, /Notification `subagent_tokens` covers the final request only/);
-    assert.match(source, /strip step-authored `usage`, `usageEvidence` and handoff identity/);
-    assert.match(source, /router measures the settled step tree at `next`/);
-    assert.match(source, /child notifications never complete the step/);
-  }
-});
-
-test("the intro of both anti-stall sections names the sixth rule", () => {
-  for (const [chain, file] of Object.entries(SKILLS)) {
-    const intro = antiStall(file).find((l) => l.startsWith("Rules "));
-    assert.ok(intro, `${chain}: no intro line`);
-    assert.match(intro, /Rules 1, 2, 3 and 6 hold for every `run` step/, chain);
-    assert.match(intro, /Rules 1 and 6 also hold for the archive subagent/, chain);
-  }
 });
 
 // ---- Phase 3: the documents ---------------------------------------------------------------------

@@ -6,11 +6,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, makeProject, commitFiles, run, git, gitAvailable, gitEnv, gitInit, writeOverride, writeResult, writeLog,
-  writeMetaFile, writeReview, readMetaFile, entry, planText,
+  cleanupAll, commitFiles, run, git, gitAvailable, gitEnv, gitInit, writeOverride, writeResult, writeLog,
+  writeMetaFile, readMetaFile, entry,
 } from "./helpers.mjs";
-import { writePlan } from "./ahead.mjs";
+
 import { coAuthorProblem, coAuthorTrailer } from "../scripts/state.mjs";
+import { chainFixture } from "./chains.mjs";
+
+const { freshPlan: writePlan, makeProject, writeReview, planText } = chainFixture("10x");
 
 after(cleanupAll);
 

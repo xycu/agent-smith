@@ -11,9 +11,10 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import {
-  cleanEnv, cleanupAll, makeProject, planText, writePlan, writeReview, run, init, next, writeResult, readMetaFile,
-  writeMetaFile, writeLog, writeOverride, entry,
+  cleanEnv, cleanupAll, run, init, next, writeResult, readMetaFile, writeMetaFile, writeLog, writeOverride,
+  entry,
 } from "../../../shared/test/helpers.mjs";
+import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(SKILL_DIR, "../..");

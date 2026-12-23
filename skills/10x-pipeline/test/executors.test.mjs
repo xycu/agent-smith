@@ -7,11 +7,11 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  cleanupAll, makeProject, writePlan, writeReview, init, next, run, writeResult, readLogEntries, readMetaFile, writeMetaFile,
-  readReportFile, entry, seedRun, writeLog, gitInit, git, gitEnv, commitFiles, gitAvailable,
-  ruleTail,
+  cleanupAll, init, next, run, writeResult, readLogEntries, readMetaFile, writeMetaFile, readReportFile,
+  entry, seedRun, writeLog, gitInit, git, gitEnv, commitFiles, gitAvailable, ruleTail,
 } from "../../../shared/test/helpers.mjs";
 import { buildPlan, pendingEntry, headSha, gateCheck } from "./phase-helpers.mjs";
+import { makeProject, writePlan, writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 

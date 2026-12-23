@@ -7,11 +7,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LEGACY_REPLAN_HALT_PREFIX } from "../../../shared/scripts/flow.mjs";
 import {
-  cleanupAll, makeProject, init, next, writeResult, readLogEntries, readMetaFile, writeMetaFile, entry, seedRun, writeLog,
+  cleanupAll, init, next, writeResult, readLogEntries, readMetaFile, writeMetaFile, entry, seedRun, writeLog,
   writeOverride,
 } from "../../../shared/test/helpers.mjs";
-import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
+
 import { buildPlan, pendingEntry } from "./phase-helpers.mjs";
+import { freshPlan as writePlan, freshReview as writeReview, makeProject } from "./fixture.mjs";
 
 after(cleanupAll);
 

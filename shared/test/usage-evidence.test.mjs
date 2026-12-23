@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { cleanUsage, normalizeAccounting, unavailableEvidence, readBoundedFile, USAGE_LIMITS } from "../scripts/usage.mjs";
-import { cleanupAll, makeProject } from "./helpers.mjs";
+import { cleanupAll, scratch } from "./helpers.mjs";
 
 after(cleanupAll);
 const invocation = { host: "codex", rootThreadId: "root", rootTurnId: "turn" };
@@ -83,7 +83,9 @@ test("transcript evidence requires a qualified Claude invocation and at least on
 });
 
 test("bounded regular inputs accept the limit and reject redirects, outside roots, and excess bytes", () => {
-  const p = makeProject();
+  const p = scratch();
+  p.changeDir = path.join(p.root, "change");
+  fs.mkdirSync(p.changeDir);
   const file = path.join(p.root, "usage.json");
   fs.writeFileSync(file, "x".repeat(USAGE_LIMITS.fileBytes));
   assert.equal(readBoundedFile(file, { root: p.root }).length, USAGE_LIMITS.fileBytes);
@@ -101,7 +103,7 @@ test("bounded regular inputs accept the limit and reject redirects, outside root
 });
 
 test("a source that changes during reading is rejected without exposing its contents", (t) => {
-  const p = makeProject();
+  const p = scratch();
   const file = path.join(p.root, "source");
   fs.writeFileSync(file, "private-source");
   const read = fs.readSync;

@@ -4,137 +4,22 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { cleanEnv, makeProject, cleanupAll, seedRun, entry as runEntry, run, readReportFile } from "../../../shared/test/helpers.mjs";
-import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { cleanEnv, cleanupAll } from "../../../shared/test/helpers.mjs";
 import { COMMENT_JQ } from "../../../shared/scripts/pr-comment.mjs";
-import { runLockPath } from "../../../shared/scripts/run-lock.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
-import { unavailableEvidence } from "../../../shared/scripts/usage.mjs";
-
-const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../shared/scripts/pr-comment.mjs");
-const win = process.platform === "win32";
-const dirs = [];
+import { makeProject } from "./fixture.mjs";
+import {
+  SCRIPT, win, dirs, tmpDir, PR_URL, PR_OPEN, world, runScript, calls, assertSkip, COMMENT_URL, markerOf,
+  postWorld, methodsOf, capturedBody, TRUNCATED, live,
+} from "../../../shared/test/pr-comment-cases.mjs";
 
 after(() => {
   cleanupAll();
   for (const d of dirs.splice(0)) removeTree(d);
 });
-
-function tmpDir(prefix) {
-  const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), prefix));
-  dirs.push(dir);
-  return dir;
-}
-
-// The fake gh. It logs argv (unit-separator format, one line per call), copies the `-F body=@file` file to
-// body-<n>.txt while it still exists, and answers from <FAKE_GH_DIR>/<kind>.{out,err,code,sleep}.
-// Kinds: pr-view, user, comments, post, patch.
-// Without --paginate the comments call prints comments.firstpage (one page) when that file exists; without --jq it
-// prints comments.nojq (raw JSON) when that file exists. Both fall back to comments.out.
-const SHIM = `#!/bin/sh
-if [ -n "$EXPECTED_RUN_LOCK" ] && [ ! -s "$EXPECTED_RUN_LOCK" ]; then exit 91; fi
-D="$FAKE_GH_DIR"
-n=$(( $(cat "$D/count" 2>/dev/null || echo 0) + 1 ))
-echo "$n" > "$D/count"
-printf '%s\\037' "$@" >> "$D/calls.log"
-printf '\\n' >> "$D/calls.log"
-method=GET
-prev=
-paginate=0
-jq=0
-for a in "$@"; do
-  case "$a" in
-    --paginate) paginate=1 ;;
-    --jq) jq=1 ;;
-  esac
-  case "$prev" in
-    --method) method="$a" ;;
-    -F) case "$a" in body=@*) cp "\${a#body=@}" "$D/body-$n.txt" ;; esac ;;
-  esac
-  prev="$a"
-done
-kind=other
-case "$1" in
-  pr) kind=pr-view ;;
-  api)
-    case "$method" in
-      POST) kind=post ;;
-      PATCH) kind=patch ;;
-      *) if [ "$2" = user ]; then kind=user; else kind=comments; fi ;;
-    esac ;;
-esac
-if [ -f "$D/$kind.sleep" ]; then exec sleep "$(cat "$D/$kind.sleep")"; fi
-if [ -f "$D/$kind.err" ]; then cat "$D/$kind.err" >&2; fi
-out="$D/$kind.out"
-if [ "$kind" = comments ]; then
-  if [ "$paginate" = 0 ] && [ -f "$D/comments.firstpage" ]; then out="$D/comments.firstpage"; fi
-  if [ "$jq" = 0 ] && [ -f "$D/comments.nojq" ]; then out="$D/comments.nojq"; fi
-fi
-if [ -f "$out" ]; then cat "$out"; fi
-code=0
-if [ -f "$D/$kind.code" ]; then code=$(cat "$D/$kind.code"); fi
-exit "$code"
-`;
-
-const PR_URL = "https://github.com/acme/widgets/pull/7";
-const PR_OPEN = JSON.stringify({ number: 7, url: PR_URL, state: "OPEN", isDraft: false });
-
-// A scratch world: project, fake bin, canned answers. `answers` maps kind to { out, err, code, sleep }.
-function world({ id = "demo", project = makeProject({ id }), report = `# Run report: ${id}\n\nGoal: x\n`, answers = {}, withGh = true } = {}) {
-  if (report !== null) {
-    fs.mkdirSync(project.agentDir, { recursive: true });
-    fs.writeFileSync(path.join(project.agentDir, "report.md"), report);
-  }
-  const bin = tmpDir("as-prc-bin-");
-  const fake = tmpDir("as-prc-fake-");
-  if (withGh) fs.writeFileSync(path.join(bin, "gh"), SHIM, { mode: 0o755 });
-  const w = { project, bin, fake, id };
-  setAnswers(w, answers);
-  return w;
-}
-
-function setAnswers(w, answers) {
-  for (const [kind, a] of Object.entries(answers)) {
-    for (const [ext, value] of Object.entries(a)) fs.writeFileSync(path.join(w.fake, `${kind}.${ext}`), String(value));
-  }
-}
-
-function runScript(w, args, { env = {}, cwd = w.project.root, onlyBin = false } = {}) {
-  const res = spawnSync(process.execPath, [w.script ?? SCRIPT, ...args], {
-    cwd,
-    encoding: "utf8",
-    env: {
-      ...cleanEnv(),
-      PATH: onlyBin ? w.bin : `${w.bin}${path.delimiter}${process.env.PATH}`,
-      FAKE_GH_DIR: w.fake,
-      ...env,
-    },
-  });
-  let json = null;
-  try { json = JSON.parse(res.stdout); } catch { /* leave null */ }
-  return { status: res.status, json, stdout: res.stdout, stderr: res.stderr };
-}
-
-function calls(w) {
-  const file = path.join(w.fake, "calls.log");
-  if (!fs.existsSync(file)) return [];
-  return fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => l.split("\u001f").slice(0, -1));
-}
-
-function assertSkip(res, pattern) {
-  assert.equal(res.status, 0, res.stderr);
-  assert.ok(res.json, `no JSON: ${res.stdout}`);
-  assert.equal(res.json.action, "skipped");
-  assert.equal(res.json.posted, false);
-  assert.match(res.json.reason, pattern);
-  assert.equal(res.json.url, null);
-  assert.equal(res.json.match, null);
-}
 
 // ---- Phase 1: skips ----------------------------------------------------------------
 
@@ -321,30 +206,9 @@ test("every skip prints one parseable JSON object with the six keys and exits 0"
   assert.equal(res.stdout.trim().split("\n").length, 1);
   assert.deepEqual(Object.keys(res.json).sort(), ["action", "match", "posted", "pr", "reason", "url"]);
 });
-
-// ---- Phase 2: create or update -----------------------------------------------------
-
-const COMMENT_URL = `${PR_URL}#issuecomment-99`;
-const markerOf = (id) => `<!-- agent-smith:pr-report change=${id} -->`;
 const entry = (id, login, head) => JSON.stringify({ id, login, head });
-const postable = { "pr-view": { out: PR_OPEN }, user: { out: "bot\n" }, post: { out: `${COMMENT_URL}\n` }, patch: { out: `${COMMENT_URL}\n` } };
-
-function postWorld({ id = "demo", project, report, comments = [], answers = {} } = {}) {
-  return world({
-    id,
-    project,
-    report,
-    answers: { ...postable, comments: { out: comments.length ? `${comments.join("\n")}\n` : "" }, ...answers },
-  });
-}
 
 const writeCall = (w) => calls(w).find((a) => a.includes("--method"));
-const methodsOf = (w) => calls(w).filter((a) => a.includes("--method")).map((a) => a[a.indexOf("--method") + 1]);
-function capturedBody(w) {
-  const files = fs.readdirSync(w.fake).filter((f) => /^body-\d+\.txt$/.test(f));
-  assert.equal(files.length, 1, `expected one captured body, got ${files}`);
-  return fs.readFileSync(path.join(w.fake, files[0]), "utf8");
-}
 
 test("create: POST to the repo of the pull request url, marker first, report bytes after one blank line", { skip: win }, () => {
   const report = "# Run report: demo\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n";
@@ -536,30 +400,6 @@ test("body: mentions are neutralized, emails are not", { skip: win }, () => {
   assert.ok(body.startsWith(`${markerOf("demo")}\n\n`));
 });
 
-const TRUNCATED = /\n\nReport truncated: (\d+) characters omitted\.$/;
-
-for (const chain of ["10x", "openspec"]) {
-  test(`${chain}: a generated report's token capture limitation survives comment truncation`, { skip: win }, () => {
-    const project = chain === "openspec" ? makeOpenspecProject() : makeProject();
-    const step = chain === "openspec" ? "os-propose" : "plan";
-    seedRun(project, [runEntry(1, step, { usageEvidence: unavailableEvidence("capture-disabled", { source: "claude-native" }) })],
-      { chain, goal: "a".repeat(70000), outcome: { action: "done" } });
-    const status = run(project, ["status", project.id, "--report", "--chain", chain]);
-    assert.equal(status.status, 0, status.stdout + status.stderr);
-    const report = readReportFile(project);
-    const summary = report.split("\n")[2];
-    assert.match(summary, /^Token capture limitations: Native Claude token capture was off \(1 step\)$/);
-
-    const w = postWorld({ id: project.id, project, report: null });
-    const args = chain === "openspec" ? [project.id, "--report", status.json.report] : [project.id];
-    const result = runScript(w, args);
-    assert.equal(result.json?.action, "created", result.stdout + result.stderr);
-    const body = capturedBody(w);
-    assert.match(body, TRUNCATED);
-    assert.ok(body.startsWith(`${markerOf(project.id)}\n\n# Run report: ${project.id}\n\n${summary}\n\nGoal: `));
-  });
-}
-
 test("body: 70000 ASCII characters are cut to exactly 60000 code units with the omitted count", { skip: win }, () => {
   const report = `# Run report: demo\n${"a".repeat(70000 - 19)}`;
   const w = postWorld({ report });
@@ -729,18 +569,6 @@ const readRepo = (rel) => {
   return fs.readFileSync(override || path.join(REPO, rel), "utf8");
 };
 
-// A SKILL.md loop branch: from the line starting `- **`<name>`**` to the next line that starts with `- **` or `## `.
-function branch(skill, name) {
-  const lines = skill.split("\n");
-  const start = lines.findIndex((l) => l.startsWith(`- **\`${name}\`**`));
-  assert.ok(start >= 0, `no ${name} branch`);
-  let end = start + 1;
-  while (end < lines.length && !lines[end].startsWith("- **") && !lines[end].startsWith("## ")) end++;
-  return lines.slice(start, end).join("\n");
-}
-
-const countOf = (text, needle) => text.split(needle).length - 1;
-
 test("SKILL.md: PR comment flag and script variable", () => {
   const skill = readRepo("skills/10x-pipeline/SKILL.md");
   assert.match(skill, /^argument-hint:.*--pr-comment/m);
@@ -756,45 +584,6 @@ test("SKILL.md: explicit invocation forwards durable opt-in or reset to the rout
   assert.match(start, /--pr-comment true.*--pr-comment false/);
   assert.match(start, /--pr-comment <true\|false>/);
   assert.doesNotMatch(start, /TaskList|TaskCreate|task list unavailable/);
-});
-
-test("SKILL.md: every terminal branch reaches the strict durable PR-comment owner through publication", () => {
-  for (const chain of ["10x", "openspec"]) {
-    const skill = readRepo(`skills/${chain}-pipeline/SKILL.md`);
-    for (const name of ["done", "archive", "halt"]) {
-      const text = branch(skill, name);
-      assert.equal(countOf(text, "do the pull request step"), 1, name);
-      assert.doesNotMatch(text, /TaskList|TaskCreate/, name);
-      assert.equal(countOf(text, "prComment: true"), 0, name);
-    }
-    const owner = skill.split("## PR comment (opt-in)")[1].split("\n## ")[0];
-    assert.equal(countOf(skill, 'node "$PR_COMMENT"'), 1);
-    assert.ok(owner.includes('node "$PR_COMMENT"'));
-    assert.equal(countOf(skill, "`prComment: true`"), 1);
-    assert.match(owner, /terminal router action has `prComment: true`/);
-    assert.match(owner, /missing field or any other value authorizes no comment/);
-    assert.match(owner, /Keep that action's intent across status and archive verification calls/);
-    const publication = skill.split("## Pull request (always)")[1].split("\n## ")[0];
-    const open = publication.indexOf('node "$OPEN_PR"');
-    const comment = publication.indexOf("do the PR comment step");
-    assert.ok(open >= 0 && comment >= 0 && open < comment);
-    assert.match(publication, /saved terminal intent applies even when publication skips or fails/);
-    assert.match(branch(skill, "halt"), /Before you STOP/);
-  }
-});
-
-test("SKILL.md: PR comment section retains strict authorization and script-error fallbacks", () => {
-  for (const chain of ["10x", "openspec"]) {
-    const skill = readRepo(`skills/${chain}-pipeline/SKILL.md`);
-    const section = skill.slice(skill.indexOf("## PR comment (opt-in)"), skill.indexOf("## Rules"));
-    assert.match(section, /terminal router action has `prComment: true`/);
-    assert.match(section, /Legacy or missing intent reads false/);
-    assert.match(section, /If the script exits non-zero or prints no JSON object, print `PR comment: skipped, script error`/);
-    assert.doesNotMatch(section, /100 characters|router does not/);
-    const comment = section.split("\n## ")[0];
-    assert.match(comment, /Quote the script path(?: and the change id for the shell, and the url and the report path too|, the change name, the url and the report path for the shell)/);
-    assert.ok(section.includes("PR comment: skipped, no report"));
-  }
 });
 
 test("public guidance documents both-chain init limits and legacy command access", () => {
@@ -869,10 +658,6 @@ test("AGENTS.md names the script in Hard Rules and Commands and the test index n
   assert.ok(readRepo("skills/10x-pipeline/test/README.md").includes("pr-comment.test.mjs"));
 });
 
-// ---- live, opt-in (run by a human with GH_LIVE=1) -----------------------------------
-
-const live = process.env.GH_LIVE === "1";
-
 function requireLiveGh() {
   const found = spawnSync("sh", ["-c", "command -v gh"], { encoding: "utf8" });
   assert.equal(found.status, 0, "GH_LIVE=1 needs gh on PATH");
@@ -913,31 +698,3 @@ test("live: the real comment projection is one parseable object per line across 
     assert.ok([...c.head].length <= 200);
   }
 });
-
-for (const chain of ["10x", "openspec"]) {
-  test(`${chain}: an archived comment respects the live lock through the final request`, { skip: win }, () => {
-    const w = postWorld();
-    const root = fs.realpathSync(w.project.root);
-    const live = path.join(root, chain === "10x" ? "context/changes" : "openspec/changes", w.id, "agent-smith");
-    const archive = path.join(root, chain === "10x" ? "context/archive" : "openspec/changes/archive", "2026-11-19-demo", "agent-smith");
-    fs.mkdirSync(path.dirname(archive), { recursive: true });
-    fs.renameSync(w.project.agentDir, archive);
-    const lock = path.join(w.fake, path.basename(runLockPath(live)));
-    const args = [w.id, "--report", path.join(archive, "report.md")];
-    const env = { TMPDIR: w.fake, EXPECTED_RUN_LOCK: lock };
-    const owner = JSON.stringify({ pid: process.pid, native: { claudeSessionId: "pending" } });
-    fs.writeFileSync(lock, owner);
-    const refused = runScript(w, args, { env });
-    assertSkip(refused, /^Execution suspended:/);
-    assert.ok(refused.json.reason.includes(lock));
-    assert.deepEqual(calls(w), []);
-    assert.deepEqual(fs.readdirSync(w.fake).filter(f => f.endsWith(".lock")), [path.basename(lock)]);
-    assert.equal(fs.readFileSync(lock, "utf8"), owner);
-
-    fs.unlinkSync(lock); // Fixture owner releases its lock.
-    const result = runScript(w, args, { env }).json;
-    assert.equal(result.action, "created", JSON.stringify(result));
-    assert.deepEqual(methodsOf(w), ["POST"]);
-    assert.deepEqual(fs.readdirSync(w.fake).filter(f => f.endsWith(".lock")), []);
-  });
-}

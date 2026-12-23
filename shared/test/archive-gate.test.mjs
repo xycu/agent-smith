@@ -6,12 +6,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { chains } from "./chains.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const SKILLS = {
-  "10x": "skills/10x-pipeline/SKILL.md",
-  openspec: "skills/openspec-pipeline/SKILL.md",
-};
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const SKILLS = Object.fromEntries(chains.map(({ id, skill }) => [id, `skills/${skill}/SKILL.md`]));
 
 function read(rel) {
   const override = rel === SKILLS["10x"] ? process.env.SKILL_PATH : process.env.OPENSPEC_SKILL_PATH;
@@ -103,7 +101,7 @@ for (const [chain, rel] of Object.entries(SKILLS)) {
 }
 
 test("the router scripts never mention AskUserQuestion", () => {
-  const files = ["shared/scripts", "skills/10x-pipeline/scripts", "skills/openspec-pipeline/scripts"]
+  const files = ["shared/scripts", ...chains.map(({ skill }) => `skills/${skill}/scripts`)]
     .flatMap(dir => fs.readdirSync(path.join(ROOT, dir)).map(file => path.join(dir, file)));
   assert.ok(files.includes(path.join("shared/scripts", "flow.mjs")));
   for (const file of files) {

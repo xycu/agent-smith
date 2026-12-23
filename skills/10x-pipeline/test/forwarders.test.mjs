@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
 
-const root = path.resolve(import.meta.dirname, "../..");
+const root = path.resolve(import.meta.dirname, "../../..");
 for (const [file, args, status, output] of [
   ["route.mjs", ["status", "demo", "--chain", "missing"], 1, /Invalid --chain missing/],
   ["claude-capture.mjs", ["--versions"], 0, /\d+\.\d+\.\d+ or later/],

@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, makeProject, run, init, writeResult, readLogEntries, readMetaFile, ruleTail,
+  cleanupAll, run, init, writeResult, readLogEntries, readMetaFile, ruleTail,
 } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeArtifacts, writeVerify, initOpenspec, moveToArchive } from "./openspec-helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
@@ -94,16 +94,6 @@ test("a 10x init on an OpenSpec run halts and writes nothing", () => {
   }
   assert.equal(exists(project, "context/changes/demo"), false);
   assert.equal(fs.readFileSync(path.join(project.agentDir, "meta.json"), "utf8"), metaBefore);
-});
-
-test("a 10x meta.json has no chain key and its provenance flags no chain", () => {
-  const project = makeProject();
-  const res = init(project, "Add a thing");
-  assert.equal(res.status, 0, res.stdout);
-  const meta = readMetaFile(project);
-  assert.equal(Object.hasOwn(meta, "chain"), false);
-  assert.equal(Object.hasOwn(meta.provenance.flags, "chain"), false);
-  assert.deepEqual(Object.keys(meta.provenance.flags), ["providerMode", "archive", "chrome", "score.minRigor", "agents.restricted", "advisor.enabled"]);
 });
 
 test("next and status detect the chain without the flag", () => {

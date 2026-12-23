@@ -7,16 +7,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, makeProject, planText, init, next, seedRun, writeLog, entry, readLogEntries, readMetaFile, writeResult, run,
-  readReportFile, writeMetaFile, gitAvailable, gitEnv, gitInit, git, commitFiles
+  cleanupAll, init, next, seedRun, writeLog, entry, readLogEntries, readMetaFile, writeResult, run,
+  readReportFile, gitAvailable, gitEnv, gitInit, git,
 } from "../../../shared/test/helpers.mjs";
-import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
-import { makeOpenspecProject, initOpenspec, writeArtifacts, moveToArchive } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { makeProject, planText, freshPlan as writePlan, freshReview as writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 
 const noGit = !gitAvailable() && "git is not available";
-const PASS = "Verdict: PASS\nCritical: 0\nWarnings: 0\n\n## Critical\n\n## Warnings\n";
 const FAULT = { status: "orchestrator-error", note: "prompt truncated\nby the harness" };
 const resultPath = (project) => path.join(project.agentDir, "last-result.json");
 const reportPath = (project) => path.join(project.agentDir, "report.md");
@@ -344,58 +342,6 @@ test("report.md of a run without reruns has no section and no cell suffix", () =
   assert.match(report, /^\| 1 \| plan \| .* \| ok \| - \|$/m);
 });
 
-// ---- OpenSpec chain ---------------------------------------------------------------------------------------------------
-
-test("OpenSpec chain: an os-apply rerun keeps the prompt, the tier and the pre-fault ticks", () => {
-  const project = makeOpenspecProject({ proposal: true, specs: 1, tasks: { done: 0, open: 2 } });
-  const first = initOpenspec(project, "Add a thing");
-  assert.equal(first.status, 0, first.stdout);
-  assert.equal(first.json.step, "os-apply");
-  // The lost run ticked a row before the fault was declared.
-  writeArtifacts(project, { tasks: { done: 1, open: 1 } });
-  writeResult(project, FAULT);
-  const res = run(project, ["next", project.id, "--chain", "openspec"]);
-  assert.equal(res.json.action, "run", res.stdout);
-  for (const key of ["n", "step", "agent", "model", "effort", "reason", "prompt", "resultFile"]) {
-    assert.deepEqual(res.json[key], first.json[key], key);
-  }
-  assert.deepEqual(res.json.neutralRetry, { count: 1, cap: 2 });
-  assert.doesNotMatch(res.json.reason, /failed attempt/);
-  const [e] = readLogEntries(project);
-  assert.equal(e.before.ticks, 0);
-  assert.doesNotMatch(e.tierWhy, /\+1 for 1 failed attempt\(s\)/);
-  // The real result verifies on the ticks the lost run and the rerun made together.
-  writeArtifacts(project, { tasks: { done: 2, open: 0 } });
-  writeResult(project, { status: "done", note: "applied" });
-  const verify = run(project, ["next", project.id, "--chain", "openspec"]);
-  assert.equal(verify.json.step, "os-verify", verify.stdout);
-  const log = readLogEntries(project);
-  assert.equal(log[0].ok, true);
-  assert.equal(log[0].neutralRetries.length, 1);
-  assert.equal(Object.hasOwn(log[0], "pendingPrompt"), false);
-  const st = run(project, ["status", project.id, "--chain", "openspec"]);
-  assert.equal(st.json.steps[0].neutralRetries, 1);
-});
-
-test("OpenSpec chain: an archived-run report keeps the Neutral reruns section", { skip: noGit }, () => {
-  const project = makeOpenspecProject({ proposal: true, specs: 1, tasks: { done: 2, open: 0 }, verify: PASS });
-  writeLog(project, [
-    entry(1, "os-apply", { template: "os-apply", neutralRetries: [{ at: 1, note: "Agent call refused" }] }),
-    entry(2, "os-verify", { review: { verdict: "PASS", critical: 0, warnings: 0 } }),
-  ]);
-  writeMetaFile(project, { id: "demo", goal: "Add a thing", chain: "openspec", archive: true });
-  gitInit(project);
-  commitFiles(project, ["README.md"]);
-  const res = run(project, ["next", project.id], { env: gitEnv(project) });
-  assert.equal(res.json.action, "archive", res.stdout);
-  const moved = moveToArchive(project);
-  const report = fs.readFileSync(path.join(moved, "agent-smith/report.md"), "utf8");
-  assert.match(report, /^## Neutral reruns$/m);
-  assert.match(report, /^- step 1 os-apply: 1 rerun after an orchestrator fault$/m);
-  assert.match(report, /^ {2}- Agent call refused$/m);
-  assert.match(report, /^\| 1 \| os-apply \| .* \| ok, 1 neutral rerun \| - \|$/m);
-});
-
 // ---- isolated run -----------------------------------------------------------------------------------------------------
 
 test("isolated run: a rerun makes no ref, no commit and no reset; a later failure rolls back to the original startSha", { skip: noGit }, () => {
@@ -447,25 +393,3 @@ test("isolated run: a rerun makes no ref, no commit and no reset; a later failur
   assert.equal(gw(["show", `${later[0].rolledBack}:partial.txt`]), "half");
   assert.match(retry.json.reason, /\+1 for 1 failed attempt\(s\)/);
 });
-
-for (const chain of ["10x", "openspec"]) {
-  for (const agent of [undefined, "custom:historical"]) {
-    test(chain + ": neutral replay preserves the exact historical agent field " + String(agent), () => {
-      const project = chain === "10x" ? makeProject() : makeOpenspecProject();
-      assert.equal(init(project, "fix typo", ["--chain", chain]).json.action, "run");
-      const [logged] = readLogEntries(project).filter((e) => !e.skipped);
-      if (agent === undefined) delete logged.agent;
-      else logged.agent = agent;
-      logged.pendingPrompt = "Historical task before safety upgrade.\nRESULT: historical";
-      writeLog(project, [logged]);
-      const prompt = logged.pendingPrompt;
-      writeResult(project, FAULT);
-      const replay = run(project, ["next", project.id, "--chain", chain]).json;
-      assert.equal(replay.action, "run");
-      assert.equal(replay.prompt, prompt);
-      assert.equal(Object.hasOwn(replay, "agent"), agent !== undefined);
-      assert.equal(replay.agent, agent);
-      assert.equal(readLogEntries(project)[0].agent, agent);
-    });
-  }
-}

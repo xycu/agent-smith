@@ -6,9 +6,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, makeProject, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile,
-  readLogEntries, readMetaFile, entry,
+  cleanupAll, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile, readLogEntries,
+  readMetaFile, entry,
 } from "./helpers.mjs";
+import { chainFixture } from "./chains.mjs";
+
+const { makeProject } = chainFixture("10x");
 
 after(cleanupAll);
 

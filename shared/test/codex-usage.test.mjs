@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { collectCodexUsage, CODEX_USAGE_LIMITS } from "../scripts/codex-usage.mjs";
-import { cleanupAll, makeProject } from "./helpers.mjs";
+import { cleanupAll, scratch } from "./helpers.mjs";
 import { codexUsageRecords } from "./codex-helpers.mjs";
 
 after(cleanupAll);
 const small = { input_tokens: 20, output_tokens: 2 };
 function fixture({ children = [], usages } = {}) {
-  const project = makeProject();
+  const project = scratch();
   const rootThreadId = "root-fixture";
   const codexHome = path.join(project.root, "host");
   const files = {};

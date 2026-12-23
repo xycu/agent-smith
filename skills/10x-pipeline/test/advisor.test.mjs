@@ -8,11 +8,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, makeProject, planText, writePlan, writeReview, run, init, next, writeResult, readMetaFile, readLogEntries,
-  seedRun, writeLog, writeMetaFile, entry, gitAvailable, gitEnv, gitInit, commitFiles,
-  ruleTail,
+  cleanupAll, run, init, next, writeResult, readMetaFile, readLogEntries, seedRun, writeLog, writeMetaFile,
+  entry, gitAvailable, gitEnv, gitInit, commitFiles, ruleTail,
 } from "../../../shared/test/helpers.mjs";
 import { buildPlan } from "./phase-helpers.mjs";
+import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 

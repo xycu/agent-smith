@@ -4,7 +4,10 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { cleanupAll, makeProject, init, run } from "./helpers.mjs";
+import { cleanupAll, init, run } from "./helpers.mjs";
+import { chainFixture } from "./chains.mjs";
+
+const { makeProject } = chainFixture("10x");
 
 after(cleanupAll);
 

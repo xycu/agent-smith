@@ -4,9 +4,10 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import {
-  makeProject, writeReview, init, next, run, writeResult, readLogEntries, gitInit, commitFiles, gitAvailable,
+  init, next, run, writeResult, readLogEntries, gitInit, commitFiles, gitAvailable,
 } from "../../../shared/test/helpers.mjs";
 import { buildPlan } from "./phase-helpers.mjs";
+import { makeProject, writeReview } from "./fixture.mjs";
 
 export const noGit = gitAvailable() ? false : "git is not installed";
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

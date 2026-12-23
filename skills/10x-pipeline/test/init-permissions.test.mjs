@@ -3,102 +3,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { CAPTURE_ENV } from "../../../shared/scripts/claude-capture-data.mjs";
-import { CODEX_USAGE_FLOOR } from "../../../shared/scripts/codex-usage.mjs";
 import {
-  cleanupAll, makeProject, git, gitEnv, gitAvailable, run, writeMetaFile, writeOverride, writeResult, seedRun, entry,
+  cleanupAll, gitEnv, gitAvailable, writeMetaFile, writeOverride, writeResult, seedRun, entry,
 } from "../../../shared/test/helpers.mjs";
-import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { makeProject } from "./fixture.mjs";
+import {
+  undefinedProfile, CLAUDE_WARNING, CODEX_WARNING, permissionStderr, write, launch, assertRun, codex,
+  linkedProject, allow,
+} from "../../../shared/test/init-permissions-cases.mjs";
 
 after(cleanupAll);
 
 const MISSING_TABLE = 'Error: default_permissions requires a `[permissions]` table';
-const undefinedProfile = name => `Error: default_permissions refers to undefined profile \`${name}\``;
-const CLAUDE_WARNING = /Warning: .*Claude sandbox write.list/;
-const CODEX_WARNING = /Warning: Codex could not resolve its default_permissions profile/;
-const permissionStderr = stderr => stderr.replace(/^Warning: Usage capture preflight\.[^\n]*\n/gm, "");
-
-function write(file, content) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, content);
-  return file;
-}
-
-function launch(project, env, flags = []) {
-  return run(project, ["init", project.id, "--chain", project.chain ?? "10x", "--goal", "fix typo", ...flags], { env });
-}
-
-function assertRun(result) {
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.equal(JSON.parse(result.stdout).action, "run");
-  return result.json;
-}
-
-function codex(project) {
-  const home = path.join(project.base, "codex-home");
-  const log = path.join(home, "calls.jsonl");
-  const versionLog = path.join(home, "version-calls.jsonl");
-  const mode = write(path.join(home, "mode.json"), "{}");
-  const executable = write(path.join(project.base, "init-bin", "codex"), `#!${process.execPath}
-const fs = require("node:fs");
-const path = require("node:path");
-const home = process.env.CODEX_HOME;
-const args = process.argv.slice(2);
-const config = JSON.parse(fs.readFileSync(path.join(home, "mode.json"), "utf8"));
-const scrubbed = !Object.keys(process.env).some(name => /^(GH|GITHUB)_([A-Z0-9]+_)*TOKEN$/i.test(name));
-const version = args[0] === "--version";
-fs.appendFileSync(path.join(home, version ? "version-calls.jsonl" : "calls.jsonl"), JSON.stringify({
-  args, cwd: process.cwd(), scrubbed, keep: process.env.CODEX_TEST_KEEP,
-}) + "\\n");
-if (version) {
-  console.log("codex-cli ${CODEX_USAGE_FLOOR}");
-} else {
-  const message = args.includes("permissions={}") ? config.retry : config.message;
-  if (config.timeout) {
-    if (message) process.stderr.write(message + "\\n");
-    setInterval(() => {}, 1000);
-  } else {
-    if (message) process.stderr.write(message + "\\n");
-    process.exitCode = config.status ?? (message ? 1 : 0);
-  }
-}
-`);
-  fs.chmodSync(executable, 0o755);
-  const calls = file => fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").map(JSON.parse) : [];
-  return {
-    env: {
-      ...gitEnv(project),
-      PATH: path.dirname(executable) + path.delimiter + process.env.PATH,
-      CODEX_HOME: home,
-      CLAUDE_CONFIG_DIR: path.join(project.base, "claude-user"),
-      [CAPTURE_ENV]: "",
-      GH_TOKEN: "fixture-token",
-      GITHUB_ENTERPRISE_TOKEN: "fixture-token",
-      CODEX_TEST_KEEP: "retained",
-    },
-    setMode(value) { fs.writeFileSync(mode, JSON.stringify(value)); },
-    calls() { return calls(log); },
-    versionCalls() { return calls(versionLog); },
-  };
-}
-
-function linkedProject(chain = "10x", separateGitDir = false) {
-  const make = chain === "openspec" ? makeOpenspecProject : makeProject;
-  const main = make();
-  const common = separateGitDir ? path.join(main.base, 'shared "Git" directory') : path.join(main.base, ".git");
-  git(main, ["init", "-q", ...(separateGitDir ? ["--separate-git-dir", common] : [])]);
-  git(main, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
-  git(main, ["commit", "-m", "chore: seed init fixture"]);
-  const root = path.join(main.base, "work tree");
-  git(main, ["worktree", "add", "-b", "init-fixture", root]);
-  const changeDir = path.join(root, path.relative(main.root, main.changeDir));
-  const worktree = { ...main, chain, root, changeDir, agentDir: path.join(changeDir, "agent-smith") };
-  return { main, worktree, common: fs.realpathSync(common) };
-}
-
-function allow(file, ...entries) {
-  return write(file, JSON.stringify({ sandbox: { filesystem: { allowWrite: entries } } }));
-}
 
 test("passes the selected Codex overlay and scrubbed environment to a model-free run-root probe", () => {
   const profile = 'try "overlay"';
@@ -183,45 +99,6 @@ test("substitutes unsafe text in a recognized profile diagnostic", () => {
   assertRun(result);
   assert.match(result.stderr, /\[permissions\."<default_permissions>"\]/);
   assert.doesNotMatch(result.stderr, /\x1b|bad/);
-});
-
-test("split init on both chains warns about the real shared Git directory without changing refs or config", { skip: !gitAvailable() }, () => {
-  for (const chain of ["10x", "openspec"]) {
-    const { main, worktree, common } = linkedProject(chain, true);
-    const fixture = codex(worktree);
-    fixture.setMode({ message: undefinedProfile("custom") });
-    const codexConfig = write(path.join(worktree.root, ".codex/config.toml"), 'default_permissions = "custom"\n');
-    const claudeConfig = allow(path.join(worktree.root, ".claude/settings.json"), "./unrelated");
-    const paths = [codexConfig, claudeConfig, path.join(common, "config")];
-    const contentsBefore = paths.map(file => fs.readFileSync(file));
-    const refsBefore = git(main, ["show-ref"]);
-    const warned = launch(worktree, fixture.env, ["--provider-mode", "split"]);
-    const action = assertRun(warned);
-    assert.equal(action.chain, chain);
-    assert.equal(action.providerMode, "split");
-    assert.deepEqual(new Set(Object.values(action.providersByStep)), new Set(["claude", "openai"]));
-    assert.match(warned.stderr, CODEX_WARNING);
-    assert.match(warned.stderr, CLAUDE_WARNING);
-    const entries = ["objects", "refs", "logs"].map(name => `${JSON.stringify(path.join(common, name))} = "write"`);
-    assert.ok(warned.stderr.includes(`[permissions."custom".filesystem]\n${entries.join("\n")}\n`), warned.stderr);
-    assert.ok(!warned.stderr.includes(`${JSON.stringify(common)} = "write"`), "never the whole common dir");
-    assert.ok(warned.stderr.includes(JSON.stringify({ sandbox: { filesystem: { allowWrite: [common] } } }, null, 2)));
-    assert.match(warned.stderr, /access automatically.*sandboxed Git writes fail/);
-    assert.deepEqual(paths.map(file => fs.readFileSync(file)), contentsBefore);
-    assert.equal(git(main, ["show-ref"]), refsBefore);
-    assert.equal(fixture.calls().length, 1);
-
-    // Neutral replay returns the same action while repaired provider settings clear both warnings.
-    fixture.setMode({});
-    allow(claudeConfig, common);
-    writeResult(worktree, { status: "orchestrator-error", note: "no child started" });
-    const repaired = launch(worktree, fixture.env);
-    assert.deepEqual(assertRun(repaired), { ...action, neutralRetry: { count: 1, cap: 2 } });
-    assert.equal(permissionStderr(repaired.stderr), "");
-    assert.equal(fixture.calls().length, 2);
-    assert.deepEqual(fs.readFileSync(codexConfig), contentsBefore[0]);
-    assert.equal(git(main, ["show-ref"]), refsBefore);
-  }
 });
 
 const STALE_WARNING = /^Warning: .* grants write on (\d+) agent-smith worktree gitdir\(s\) that no longer exist\. Per-run grants make these lines unnecessary; they can be deleted by hand\.$/m;
@@ -436,13 +313,4 @@ test("neutral init uses the exact OpenAI overlay even if its legacy provider is 
   assert.deepEqual(assertRun(launch(project, fixture.env)), { ...initial, neutralRetry: { count: 1, cap: 2 } });
   assert.deepEqual(fixture.calls().map(call => call.args.slice(0, call.args.indexOf("--"))),
     [["sandbox", "-p", "original"], ["sandbox", "-p", "original"]]);
-});
-
-test("both skill entry points display init stderr before dispatch and parse stdout independently", () => {
-  for (const skill of ["../SKILL.md", "../../openspec-pipeline/SKILL.md"]) {
-    const markdown = fs.readFileSync(new URL(skill, import.meta.url), "utf8");
-    const init = markdown.split("\n").find(line => line.includes('node "$ROUTER" init'));
-    assert.match(init, /Parse one JSON action from stdout/);
-    assert.match(init, /Show init .* before dispatch, alongside any warnings from stderr/);
-  }
 });

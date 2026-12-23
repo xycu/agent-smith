@@ -3,9 +3,12 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
-  cleanupAll, makeProject, writePlan, planText, run, init, writeLog, entry, readLogEntries, readMetaFile, writeMetaFile,
-  gitAvailable, gitEnv, gitInit, commitFiles, git,
+  cleanupAll, run, init, writeLog, entry, readLogEntries, readMetaFile, writeMetaFile, gitAvailable, gitEnv,
+  gitInit, commitFiles, git,
 } from "./helpers.mjs";
+import { chainFixture } from "./chains.mjs";
+
+const { makeProject, writePlan, planText } = chainFixture("10x");
 
 after(cleanupAll);
 

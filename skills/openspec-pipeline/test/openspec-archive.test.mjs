@@ -10,7 +10,7 @@ import {
   cleanupAll, run, git, gitAvailable, gitEnv, gitInit, commitFiles, writeLog, writeMetaFile, readMetaFile, readLogEntries,
   readReportFile, entry, ruleTail, writeOverride,
 } from "../../../shared/test/helpers.mjs";
-import { boundClaudeFixture, collectInput } from "../../10x-pipeline/test/claude-helpers.mjs";
+import { boundClaudeFixture, collectInput } from "../../../shared/test/claude-helpers.mjs";
 import { DATED_CHANGE, makeOpenspecProject, writeArtifacts, writeVerify, moveToArchive } from "./openspec-helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";

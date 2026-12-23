@@ -7,10 +7,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  cleanupAll, makeProject, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile,
-  readLogEntries, readReportFile, entry, planText
+  cleanupAll, run, git, gitAvailable, gitEnv, gitInit, writeResult, writeLog, writeMetaFile, readLogEntries,
+  readReportFile, entry,
 } from "./helpers.mjs";
-import { writePlan, writeReview } from "./ahead.mjs";
+import { chainFixture } from "./chains.mjs";
+
+const { freshPlan: writePlan, freshReview: writeReview, makeProject, planText } = chainFixture("10x");
 
 after(cleanupAll);
 

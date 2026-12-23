@@ -6,8 +6,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, makeProject, planText, writeReview, init, next, run, seedRun, entry, writeResult, readLogEntries, readMetaFile,
+  cleanupAll, init, next, run, seedRun, entry, writeResult, readLogEntries, readMetaFile,
 } from "../../../shared/test/helpers.mjs";
+import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 

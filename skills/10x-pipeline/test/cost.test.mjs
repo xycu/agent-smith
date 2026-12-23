@@ -8,10 +8,11 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  cleanupAll, makeProject, entry, writeLog, writeMetaFile, run, init, next, writePlan, planText, writeResult, readReportFile, preUpgradeDispatch,
+  cleanupAll, entry, writeLog, writeMetaFile, run, init, next, writeResult, readReportFile,
+  preUpgradeDispatch,
 } from "../../../shared/test/helpers.mjs";
-import { makeOpenspecProject, initOpenspec, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 import { priceTable, estimateCost } from "../../../shared/scripts/state.mjs";
+import { makeProject, writePlan, planText } from "./fixture.mjs";
 
 after(cleanupAll);
 
@@ -183,28 +184,6 @@ test("2.4 a real step with a usage figure is priced in status and status --repor
   assert.deepEqual(st.cost, { usd: price / 2, currency: "USD", rate: "blended", priced: 1, withFigures: 1, unpriced: [] });
   assert.equal(st.steps[0].cost, price / 2);
   assert.ok(readReportFile(project).includes(`Cost (estimate): $${(price / 2).toFixed(2)} ${BLENDED} · priced 1 of 1 steps with a token figure\n`));
-});
-
-test("2.5 an OpenSpec run gets the same report line and status object", () => {
-  const project = makeOpenspecProject({ policy: PRICES });
-  const first = initOpenspec(project, "add a thing");
-  assert.equal(first.status, 0, first.stdout);
-  assert.equal(first.json.step, "os-propose");
-  writeArtifacts(project, { proposal: true, specs: 1, tasks: { open: 1 } });
-  for (const f of ["proposal.md", "tasks.md", "specs/cap-1/spec.md"]) later(path.join(project.changeDir, f));
-  preUpgradeDispatch(project);
-  writeResult(project, { status: "done", note: "proposed", usage: { totalTokens: 250_000 } });
-  assert.equal(next(project).status, 0);
-  const price = PRICES.prices.usdPerMillionTokens[first.json.model];
-  const st = statusOf(project, ["--chain", "openspec", "--report"]);
-  assert.deepEqual(st.cost, { usd: price / 4, currency: "USD", rate: "blended", priced: 1, withFigures: 1, unpriced: [] });
-  assert.equal(st.steps[0].cost, price / 4);
-  assert.ok(readReportFile(project).includes(`Cost (estimate): $${(price / 4).toFixed(2)} ${BLENDED} · priced 1 of 1 steps with a token figure\n`));
-
-  const plain = makeOpenspecProject();
-  assert.equal(initOpenspec(plain, "add a thing").status, 0);
-  const plainStatus = statusOf(plain, ["--chain", "openspec"]);
-  assert.equal(Object.hasOwn(plainStatus, "cost"), false);
 });
 
 // ---- 3.x compare ----------------------------------------------------------------------------

@@ -3,154 +3,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { CAPTURE_ENV, CAPTURE_LIMITS, CLAUDE_CAPTURE_MIN_VERSION, captureFile } from "../../../shared/scripts/claude-capture-data.mjs";
-import { CODEX_USAGE_FLOOR } from "../../../shared/scripts/codex-usage.mjs";
-import { cleanupAll, entry, gitEnv, makeProject, readLogEntries, run, seedRun, writeLog, writeMetaFile, writeOverride, writeResult } from "../../../shared/test/helpers.mjs";
-import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { CAPTURE_ENV, CAPTURE_LIMITS, captureFile } from "../../../shared/scripts/claude-capture-data.mjs";
+import {
+  cleanupAll, entry, readLogEntries, run, seedRun, writeMetaFile, writeResult,
+} from "../../../shared/test/helpers.mjs";
+import { makeProject } from "./fixture.mjs";
+import {
+  OFF, UNAVAILABLE, HEADLESS, TRANSCRIPT, TELEMETRY, WRONG_VERSION, PRIVATE, PIN, fakeCodex, init,
+  expectCalls, capture, GATE, haltInit,
+} from "../../../shared/test/init-usage-cases.mjs";
 
 after(cleanupAll);
-
-const WARNING = /^Warning: Usage capture preflight\./;
-const SETUP = /docs\/REFERENCE\.md#accounting-activation-and-rollback/;
-const OFF = /Native Claude token capture is off.*fresh Claude session.*launcher/;
-const UNAVAILABLE = /Native Claude launcher capture is unavailable.*relaunch/;
-const HEADLESS = /Headless Claude on Codex records duration only.*Claude-hosted run.*saved provider mode/;
-const TRANSCRIPT = /Native Claude transcript capture is unavailable.*readable current session transcript/;
-const TELEMETRY = { claudeCapture: { mode: "telemetry", require: false } };
 const UNKNOWN_VERSION = /Could not check Codex token capture readiness/;
-const WRONG_VERSION = /Codex CLI version is unsupported for verified token capture/;
-const PRIVATE = "private-fixture-details";
-const PIN = "codex-cli " + CODEX_USAGE_FLOOR;
-const PERMISSION_MESSAGE = 'Error: default_permissions refers to undefined profile `fixture`\n';
-
-function fakeCodex(project, config = {}) {
-  const bin = path.join(project.base, "fake bin");
-  const home = path.join(project.base, "codex-home");
-  const executable = path.join(bin, "codex");
-  const log = path.join(home, "calls.jsonl");
-  fs.mkdirSync(bin);
-  fs.mkdirSync(home);
-  fs.writeFileSync(executable, `#!${process.execPath}
-const fs = require("node:fs");
-const args = process.argv.slice(2);
-const config = ${JSON.stringify(config)};
-const version = args.length === 1 && args[0] === "--version";
-fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({
-  args,
-  cwd: process.cwd(),
-  scrubbed: !Object.keys(process.env).some(name => /^(GH|GITHUB)_([A-Z0-9]+_)*TOKEN$/i.test(name)),
-  keep: process.env.CODEX_TEST_KEEP,
-  closedStdin: version ? fs.readFileSync(0).length === 0 : undefined,
-}) + "\\n");
-if (version) {
-  if (config.timeout) setInterval(() => {}, 1000);
-  process.stdout.write(config.stdout ?? ${JSON.stringify(PIN + "\n")});
-  process.stderr.write(config.stderr ?? "");
-  process.exitCode = config.status ?? 0;
-} else if (args[0] === "sandbox" && config.permissionWarning) {
-  process.stderr.write(${JSON.stringify(PERMISSION_MESSAGE)});
-  process.exitCode = 1;
-} else if (args[0] !== "sandbox") {
-  process.exitCode = 99;
-}
-`, { mode: 0o700 });
-  const env = {
-    ...gitEnv(project),
-    PATH: bin + path.delimiter + process.env.PATH,
-    CODEX_HOME: home,
-    CLAUDE_CODE_SESSION_ID: "",
-    CLAUDE_CONFIG_DIR: path.join(project.base, "claude-home"),
-    [CAPTURE_ENV]: "",
-    AGENT_SMITH_CLAUDE_SESSION: "",
-    GH_TOKEN: "fixture-only",
-    GITHUB_ENTERPRISE_TOKEN: "fixture-only",
-    CODEX_TEST_KEEP: "retained",
-  };
-  return {
-    env,
-    home,
-    calls() { return fs.existsSync(log) ? fs.readFileSync(log, "utf8").trimEnd().split("\n").map(JSON.parse) : []; },
-  };
-}
-
-function init(project, env, flags = []) {
-  const result = run(project, ["init", project.id, "--chain", project.chain ?? "10x", "--goal", "fix typo", ...flags], { env });
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.equal(JSON.parse(result.stdout).action, "run", result.stdout);
-  const warnings = result.stderr.split("\n").filter(line => WARNING.test(line));
-  assert.ok(warnings.length <= 1, result.stderr);
-  for (const warning of warnings) {
-    assert.match(warning, SETUP);
-    assert.ok(warning.length < 1024, warning);
-    assert.ok(!warning.includes(project.base), warning);
-    assert.ok(!warning.includes(PRIVATE), warning);
-  }
-  return { action: result.json, stderr: result.stderr, warning: warnings[0] ?? "" };
-}
-
-function expectCalls(project, fake, ...commands) {
-  assert.deepEqual(fake.calls(), commands.map(command => ({
-    args: command === "sandbox" ? ["sandbox", "--", process.execPath, "-e", ""] : ["--version"],
-    cwd: project.root,
-    scrubbed: true,
-    keep: "retained",
-    ...(command === "--version" ? { closedStdin: true } : {}),
-  })));
-}
-
-function capture(project, over = {}) {
-  const root = path.join(project.base, PRIVATE);
-  fs.mkdirSync(root, { mode: 0o700 });
-  const binding = captureFile(root, "binding");
-  const native = captureFile(root, "native");
-  const telemetry = captureFile(root, "telemetry");
-  fs.writeFileSync(binding, JSON.stringify({
-    sessionId: "00112233-4455-6677-8899-aabbccddeeff",
-    process: { pid: process.pid, createdAt: new Date().toISOString() },
-    hostVersion: CLAUDE_CAPTURE_MIN_VERSION,
-    endpoint: "http://127.0.0.1:12345/" + "f".repeat(48) + "/v1/logs",
-    transcriptRoot: path.join(project.base, "transcripts"),
-    ...over,
-  }), { mode: 0o600 });
-  for (const file of [native, telemetry]) fs.writeFileSync(file, "", { mode: 0o600 });
-  return { root, binding, native, telemetry };
-}
-
-for (const [chain, make] of [["10x", makeProject], ["openspec", makeOpenspecProject]]) {
-  test(chain + " telemetry init warns without capture and rechecks empty launcher files on resume", () => {
-    const project = { ...make({ policy: TELEMETRY }), chain };
-    const fake = fakeCodex(project);
-    const first = init(project, fake.env);
-    assert.match(first.warning, OFF);
-    assert.doesNotMatch(first.warning, /Codex|duration only/);
-    assert.deepEqual(readLogEntries(project).at(-1).pendingCapture, { checkpoint: null });
-
-    const { root } = capture(project);
-    writeResult(project, { status: "orchestrator-error", note: "no child started" });
-    const resumed = init(project, { ...fake.env, [CAPTURE_ENV]: root });
-    assert.equal(resumed.warning, "");
-    assert.deepEqual(resumed.action, { ...first.action, neutralRetry: { count: 1, cap: 2 } });
-    assert.deepEqual(readLogEntries(project).at(-1).pendingCapture, {
-      checkpoint: { sessionId: "00112233-4455-6677-8899-aabbccddeeff", offset: 0 },
-    });
-    expectCalls(project, fake);
-  });
-
-  test(chain + " split init combines usage guidance without hiding permission diagnostics", () => {
-    for (const host of ["claude", "codex"]) {
-      const project = { ...make(), chain };
-      const fake = fakeCodex(project, { stdout: "codex-cli 12.34.56-beta.1+build\n", permissionWarning: true });
-      const launcher = host === "codex" ? capture(project).root : "";
-      const { stderr, warning } = init(project, { ...fake.env, [CAPTURE_ENV]: launcher }, ["--host", host, "--provider-mode", "split"]);
-      assert.match(stderr, /^Warning: Codex could not resolve its default_permissions profile/m);
-      assert.match(warning, host === "codex" ? HEADLESS : TRANSCRIPT);
-      assert.match(warning, WRONG_VERSION);
-      assert.ok(warning.includes(PIN));
-      assert.doesNotMatch(warning, /12\.34\.56/);
-      expectCalls(project, fake, "sandbox", "--version");
-    }
-  });
-}
 
 test("native launcher probe rejects bad prerequisites without reading the capture records", () => {
   const cases = [
@@ -335,92 +199,6 @@ fs.writeSync = (fd, ...args) => {
   const { warning } = init(project, { ...fake.env, ...hooks });
   assert.equal(warning, "");
 });
-
-// ---- claudeCapture.require: the default-on halt ------------------------------------
-
-const GATE = { claudeCapture: { mode: "telemetry", require: true } };
-
-function haltInit(project, env, flags = []) {
-  const result = run(project, ["init", project.id, "--chain", project.chain ?? "10x", "--goal", "fix typo", ...flags], { env });
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.equal(result.json.action, "halt", result.stdout);
-  return result.json.reason;
-}
-
-function nothingStored(project) {
-  for (const name of ["run.jsonl", "meta.json"]) assert.ok(!fs.existsSync(path.join(project.agentDir, name)), name);
-}
-
-for (const [chain, make, skill] of [["10x", makeProject, "10x-pipeline"], ["openspec", makeOpenspecProject, "openspec-pipeline"]]) {
-  test(chain + " defaults to the readable session transcript and replays its saved source after policy edits", () => {
-    const project = { ...make({ policy: { claudeCapture: { require: true } } }), chain };
-    const fake = fakeCodex(project);
-    const env = { ...fake.env, CLAUDE_CODE_SESSION_ID: "session" };
-    assert.match(haltInit(project, env), TRANSCRIPT);
-    nothingStored(project);
-    const dir = path.join(env.CLAUDE_CONFIG_DIR, "projects", "original-checkout");
-    fs.mkdirSync(dir, { recursive: true });
-    const main = path.join(dir, "session.jsonl");
-    fs.writeFileSync(main, "");
-    const first = init(project, env);
-    assert.equal(first.warning, "");
-    assert.equal(first.action.claudeCaptureMode, "transcript");
-    const log = readLogEntries(project);
-    assert.equal(log.at(-1).claudeCaptureMode, "transcript");
-    assert.deepEqual(log.at(-1).pendingCapture, { sessionId: "session" });
-    writeOverride(project, GATE);
-    writeResult(project, { status: "orchestrator-error", note: "no child started" });
-    assert.equal(init(project, env).action.claudeCaptureMode, "transcript");
-
-    // A native step from before the mode field was introduced keeps its launcher requirement.
-    const old = readLogEntries(project);
-    delete old.at(-1).claudeCaptureMode;
-    delete old.at(-1).pendingCapture;
-    writeLog(project, old);
-    writeOverride(project, { claudeCapture: { require: true } });
-    writeResult(project, { status: "orchestrator-error", note: "no child started" });
-    assert.match(haltInit(project, env), OFF);
-    const replay = init(project, { ...env, [CAPTURE_ENV]: capture(project).root });
-    assert.equal(replay.action.claudeCaptureMode, "telemetry");
-    assert.equal(replay.warning, "");
-    assert.equal(readLogEntries(project).at(-1).pendingCapture.checkpoint.offset, 0);
-
-    const optOut = { ...make(), chain };
-    const advisory = init(optOut, fakeCodex(optOut).env);
-    assert.match(advisory.warning, TRANSCRIPT);
-    assert.equal(advisory.action.claudeCaptureMode, "transcript");
-  });
-
-  test(chain + " init halts on a native Claude host without ready capture and resumes from a launcher session", () => {
-    for (const [label, damage, wording] of [
-      ["off", null, OFF], ["unusable", ({ binding }) => fs.writeFileSync(binding, PRIVATE), UNAVAILABLE],
-    ]) {
-      const project = { ...make({ policy: GATE }), chain };
-      const fake = fakeCodex(project);
-      const sources = capture(project);
-      damage?.(sources);
-      const reason = haltInit(project, { ...fake.env, [CAPTURE_ENV]: damage ? sources.root : "" });
-      assert.match(reason, wording, label);
-      assert.match(reason, /node "\/[^"]+\/scripts\/claude-capture\.mjs"/, label);
-      assert.match(reason, /outside Claude Code/, label);
-      assert.ok(reason.includes(`/agent-smith:${skill} ${project.id} again in that session with the same flags`), label);
-      assert.ok(reason.includes('{ "claudeCapture": { "require": false } } in context/foundation/agent-smith-policy.json'), label);
-      assert.match(reason, /Nothing was written\.$/, label);
-      nothingStored(project);
-    }
-  });
-
-  test(chain + " init runs without a warning once capture is ready, and keeps the advisory with the opt-out", () => {
-    const project = { ...make({ policy: GATE }), chain };
-    const fake = fakeCodex(project);
-    assert.match(haltInit(project, fake.env), OFF);
-    const { root } = capture(project);
-    const resumed = init(project, { ...fake.env, [CAPTURE_ENV]: root });
-    assert.equal(resumed.warning, "");
-    const optOut = { ...make({ policy: TELEMETRY }), chain };
-    assert.match(init(optOut, fakeCodex(optOut).env).warning, OFF);
-  });
-}
 
 test("the capture gate never halts for a Codex host, a headless Claude child or a Codex-only provider mode", () => {
   const project = makeProject({ policy: GATE });

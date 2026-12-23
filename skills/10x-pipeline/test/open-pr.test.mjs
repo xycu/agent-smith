@@ -10,224 +10,28 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { buildBody, markerFor, parseRepo, pathsToStage, prTitleFor, titleFor } from "../../../shared/scripts/open-pr.mjs";
 import { TYPES, lintSubject } from "../../../tools/commit-lint.mjs";
-import { cleanEnv } from "../../../shared/test/helpers.mjs";
-import { runLockPath } from "../../../shared/scripts/run-lock.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import {
+  SCRIPT, REAL_GIT, skip, dirs, tmpDir, GIT_SHIM, PR_URL, REPORT, CHANGE_MD, envFor, g, commitFile, world,
+  writePolicy, setAnswers, runScript, readLog, gitCalls, ghCalls, WRITES, remoteRef, head, capturedBody,
+  refuseWithoutWrites,
+} from "../../../shared/test/open-pr-cases.mjs";
 
-const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../shared/scripts/open-pr.mjs");
 const SCRIPTS = path.dirname(SCRIPT);
-const win = process.platform === "win32";
-const REAL_GIT = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
-const skip = (win || !REAL_GIT) && "needs /bin/sh and git";
-const dirs = [];
 
 after(() => {
   for (const d of dirs.splice(0)) removeTree(d);
 });
-
-function tmpDir(prefix) {
-  const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), prefix));
-  dirs.push(dir);
-  return dir;
-}
-
-const GIT_SHIM = (real) => `#!/bin/sh
-if [ -n "$EXPECTED_RUN_LOCK" ] && [ ! -s "$EXPECTED_RUN_LOCK" ]; then exit 91; fi
-printf '%s\\037' "$@" >> "$GIT_LOG"
-printf '\\n' >> "$GIT_LOG"
-if [ "$*" = "$GIT_FAIL_PROBE" ]; then exit 1; fi
-if [ "$OPEN_PR_FAIL_ADD_AFTER_STAGING" = "1" ] && [ "$*" = "add -A" ]; then
-  "${real}" "$@" || exit $?
-  echo 'injected add failure' >&2
-  exit 1
-fi
-if [ -n "$GIT_PROBE_ROOT" ] && [ "$*" = "rev-parse --path-format=absolute --git-path MERGE_HEAD" ]; then
-  printf '%s/metadata-\\377/MERGE_HEAD\\n' "$GIT_PROBE_ROOT"
-  exit 0
-fi
-exec "${real}" "$@"
-`;
 const OLDER_GIT_SHIM = GIT_SHIM(REAL_GIT).replace("exec ", "case \"$*\" in *ahead-behind*) echo 'fatal: unknown field name: ahead-behind:HEAD' >&2; exit 128;; esac\nexec ");
-
-// Kinds: pr-list, pr-create, repo-view. Files <FAKE_GH_DIR>/<kind>.{out,err,code}. The --body-file is copied to body-<n>.txt.
-const GH_SHIM = `#!/bin/sh
-if [ -n "$EXPECTED_RUN_LOCK" ] && [ ! -s "$EXPECTED_RUN_LOCK" ]; then exit 91; fi
-D="$FAKE_GH_DIR"
-n=$(( $(cat "$D/count" 2>/dev/null || echo 0) + 1 ))
-echo "$n" > "$D/count"
-printf '%s\\037' "$@" >> "$D/calls.log"
-printf '\\n' >> "$D/calls.log"
-prev=
-for a in "$@"; do
-  if [ "$prev" = --body-file ]; then cp "$a" "$D/body-$n.txt"; fi
-  prev="$a"
-done
-kind="$1-$2"
-if [ -f "$D/$kind.err" ]; then cat "$D/$kind.err" >&2; fi
-if [ -f "$D/$kind.out" ]; then cat "$D/$kind.out"; fi
-code=0
-if [ -f "$D/$kind.code" ]; then code=$(cat "$D/$kind.code"); fi
-exit "$code"
-`;
-
-const GH_URL = "https://github.com/acme/demo.git";
-const PR_URL = "https://github.com/acme/demo/pull/7";
-const REPORT = "# Run report: demo\n\nGoal: ship it for @alice\nOutcome: done\n\n| # | Step |\n| --- | --- |\n| 1 | plan |\n\nSteps: 1\n";
-const CHANGE_MD = "---\nchange_id: demo\ntitle: Demo title\nstatus: implementing\n---\n\n## Notes\n";
-
-function envFor(w) {
-  return {
-    ...cleanEnv(),
-    HOME: w.base,
-    GIT_CONFIG_GLOBAL: os.devNull,
-    GIT_CONFIG_SYSTEM: os.devNull,
-    GIT_CONFIG_NOSYSTEM: "1",
-    GIT_CEILING_DIRECTORIES: path.dirname(w.base),
-    GIT_AUTHOR_NAME: "Test",
-    GIT_AUTHOR_EMAIL: "test@example.com",
-    GIT_COMMITTER_NAME: "Test",
-    GIT_COMMITTER_EMAIL: "test@example.com",
-    GIT_CONFIG_COUNT: "2",
-    GIT_CONFIG_KEY_0: "commit.gpgsign",
-    GIT_CONFIG_VALUE_0: "false",
-    GIT_CONFIG_KEY_1: "init.defaultBranch",
-    GIT_CONFIG_VALUE_1: "main",
-  };
-}
-
-// Setup git: the real binary, not the shim, so the logs hold only the script's calls.
-function g(w, cwd, args) {
-  const res = spawnSync(REAL_GIT, args, { cwd, encoding: "utf8", env: envFor(w) });
-  if (res.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr}`);
-  return res.stdout.trim();
-}
-
-function commitFile(w, cwd, file, text, message) {
-  fs.mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
-  fs.writeFileSync(path.join(cwd, file), text);
-  g(w, cwd, ["add", "--", file]);
-  g(w, cwd, ["commit", "-q", "-m", message]);
-}
-
-// A repository with main pushed to the bare remote, origin/HEAD -> main, and a linked worktree on agent-smith/demo
-// branched from `from`. With start: true the worktree has the start commit of a run.
-function world({ id = "demo", url = GH_URL, from = "main", feature = false, start = true, chain = "10x", withGh = true,
-  prefix = "agent-smith/", branch = `${prefix}${id}`, nest = null, identity = false, worktreeName = "wt", advanceBeforeFork = false } = {}) {
-  const base = tmpDir("as-opr-");
-  const w = { base, id, chain, branch, repo: path.join(base, "repo"), bare: path.join(base, "remote.git"), wt: path.join(base, worktreeName) };
-  w.root = nest ? path.join(w.wt, nest) : w.wt;
-  fs.mkdirSync(w.repo);
-  g(w, base, ["init", "-q", "--bare", w.bare]);
-  g(w, w.repo, ["init", "-q"]);
-  commitFile(w, w.repo, "README.md", "hello\n", "chore: init");
-  if (advanceBeforeFork) commitFile(w, w.repo, "before-fork.txt", "before fork\n", "feat: advance main before fork");
-  g(w, w.repo, ["remote", "add", "origin", url]);
-  g(w, w.repo, ["config", "remote.origin.pushurl", w.bare]);
-  g(w, w.repo, ["push", "-q", "origin", "main"]);
-  g(w, w.repo, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"]);
-  if (feature) {
-    g(w, w.repo, ["checkout", "-q", "-b", "feature/x"]);
-    commitFile(w, w.repo, "feature.txt", "f1\n", "feat: one");
-    commitFile(w, w.repo, "feature.txt", "f2\n", "feat: two");
-    g(w, w.repo, ["push", "-q", "origin", "feature/x"]);
-    g(w, w.repo, ["checkout", "-q", "main"]);
-    from = "feature/x";
-  }
-  g(w, w.repo, ["worktree", "add", "-q", "-b", branch, w.wt, from]);
-  const changeDir = path.join(w.root, chain === "openspec" ? "openspec/changes" : "context/changes", id);
-  w.changeDir = changeDir;
-  fs.mkdirSync(path.join(changeDir, "agent-smith"), { recursive: true });
-  if (chain === "10x") fs.writeFileSync(path.join(changeDir, "change.md"), CHANGE_MD);
-  fs.writeFileSync(path.join(changeDir, "agent-smith", "report.md"), REPORT.replace("# Run report: demo", `# Run report: ${id}`));
-  if (prefix !== "agent-smith/") writePolicy(w, { isolation: { require: true, branchPrefix: prefix } });
-  if (identity) fs.writeFileSync(path.join(changeDir, "agent-smith/meta.json"), JSON.stringify({ id, isolated: true, branch, ...(chain === "openspec" ? { chain } : {}) }));
-  if (start) {
-    g(w, w.wt, ["add", "-A"]);
-    g(w, w.wt, ["commit", "-q", "-m", `chore(${id}): start run`]);
-  }
-  w.bin = tmpDir("as-opr-bin-");
-  w.fake = tmpDir("as-opr-fake-");
-  w.gitLog = path.join(w.fake, "git.log");
-  fs.writeFileSync(path.join(w.bin, "git"), GIT_SHIM(REAL_GIT), { mode: 0o755 });
-  if (withGh) fs.writeFileSync(path.join(w.bin, "gh"), GH_SHIM, { mode: 0o755 });
-  setAnswers(w, { "pr-list": { out: "[]" }, "pr-create": { out: `${PR_URL}\n` } });
-  return w;
-}
-
-function writePolicy(w, policy) {
-  const file = path.join(w.root, "context/foundation/agent-smith-policy.json");
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(policy));
-}
-
-function setAnswers(w, answers) {
-  for (const [kind, a] of Object.entries(answers)) {
-    for (const ext of ["out", "err", "code"]) fs.rmSync(path.join(w.fake, `${kind}.${ext}`), { force: true });
-    for (const [ext, value] of Object.entries(a)) fs.writeFileSync(path.join(w.fake, `${kind}.${ext}`), String(value));
-  }
-}
 
 function suppressAncestorEnumeration(w) {
   fs.writeFileSync(path.join(w.bin, "git"), GIT_SHIM(REAL_GIT).replace("exec ", 'if [ "$1" = for-each-ref ]; then exit 0; fi\nexec '));
 }
-
-function runScript(w, args = [w.id], { cwd = w.root, onlyBin = false, env = {} } = {}) {
-  const res = spawnSync(process.execPath, [SCRIPT, ...args], {
-    cwd,
-    encoding: "utf8",
-    env: {
-      ...envFor(w),
-      PATH: onlyBin ? w.bin : `${w.bin}${path.delimiter}${process.env.PATH}`,
-      GIT_LOG: w.gitLog,
-      FAKE_GH_DIR: w.fake,
-      ...env,
-    },
-  });
-  let json = null;
-  try { json = JSON.parse(res.stdout); } catch { /* leave null */ }
-  if (res.status === 0) assert.equal(res.stdout.trim().split("\n").length, 1, `one JSON line: ${res.stdout}`);
-  assertNoForbidden(w);
-  return { status: res.status, json, stdout: res.stdout, stderr: res.stderr };
-}
-
-const readLog = (file) => fs.existsSync(file)
-  ? fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => l.split("\u001f").slice(0, -1))
-  : [];
-const gitCalls = (w) => readLog(w.gitLog);
-const ghCalls = (w) => readLog(path.join(w.fake, "calls.log"));
-
-const FORBIDDEN = ["--force", "-f", "--force-with-lease", "-u", "--set-upstream", "--no-verify", "--amend", "rebase", "merge", "review", "--delete", "-d", "-D"];
-
-function assertNoForbidden(w) {
-  for (const args of [...gitCalls(w), ...ghCalls(w)]) {
-    for (const a of args) {
-      assert.ok(!FORBIDDEN.includes(a) && !a.startsWith("--force"), `forbidden argument ${a} in ${args.join(" ")}`);
-    }
-    assert.ok(!(args[0] === "worktree" && args[1] === "remove"), args.join(" "));
-    assert.ok(!(args[0] === "config"), `git config call: ${args.join(" ")}`);
-  }
-}
-
-const WRITES = new Set(["add", "commit", "push", "reset", "update-ref", "branch", "tag", "checkout", "switch", "stash", "config"]);
 const writeCalls = (w) => gitCalls(w).filter((a) => WRITES.has(a[0]));
-
-const remoteRef = (w, branch = w.branch) => {
-  const res = spawnSync(REAL_GIT, ["--git-dir", w.bare, "rev-parse", "-q", "--verify", `refs/heads/${branch}`], { encoding: "utf8", env: envFor(w) });
-  return res.status === 0 ? res.stdout.trim() : null;
-};
-const head = (w) => g(w, w.wt, ["rev-parse", "HEAD"]);
-
-function capturedBody(w) {
-  const files = fs.readdirSync(w.fake).filter((f) => /^body-\d+\.txt$/.test(f));
-  assert.equal(files.length, 1, `expected one captured body, got ${files}`);
-  return fs.readFileSync(path.join(w.fake, files[0]), "utf8");
-}
 
 // ---- push and create ----------------------------------------------------------------
 
@@ -770,17 +574,6 @@ test("pathsToStage: the worktree column decides, untracked and renamed entries i
   assert.deepEqual(pathsToStage(""), []);
 });
 
-// ---- chains and body ------------------------------------------------------------------
-
-test("openspec chain: default report under openspec/changes and the id as title", { skip }, () => {
-  const w = world({ chain: "openspec" });
-  const res = runScript(w, ["demo", "--chain", "openspec"]);
-  assert.equal(res.json.pr.action, "created", res.stdout);
-  const create = ghCalls(w).find((a) => a[1] === "create");
-  assert.equal(create[9], "chore(demo): demo");
-  assert.ok(capturedBody(w).includes("Outcome: done"));
-});
-
 test("--report names the archived report and its change folder holds the title", { skip }, () => {
   const w = world();
   const archived = path.join(w.wt, "context/archive/2026-11-09-demo");
@@ -927,107 +720,6 @@ test("guard: the script source names no merge, review, delete or force operation
     assert.equal(source.includes(word), false, word);
   }
 });
-
-// ---- configured and recorded branch identity ---------------------------------------------
-
-function publicationSnapshot(w) {
-  const index = g(w, w.wt, ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
-  const read = (file) => fs.existsSync(file) ? fs.readFileSync(file) : null;
-  return { head: head(w), index: read(index), kept: read(path.join(w.root, "kept.txt")),
-    meta: read(path.join(w.changeDir, "agent-smith/meta.json")),
-    policy: read(path.join(w.root, "context/foundation/agent-smith-policy.json")) };
-}
-
-function refuseWithoutWrites(w, args = [w.id, "--chain", w.chain]) {
-  const before = publicationSnapshot(w);
-  const gitStart = gitCalls(w).length;
-  const ghStart = ghCalls(w).length;
-  const result = runScript(w, args);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.json.pushed, false, result.stdout);
-  assert.ok(result.json.reason, result.stdout);
-  assert.deepEqual(publicationSnapshot(w), before);
-  assert.deepEqual(gitCalls(w).slice(gitStart).filter((a) => WRITES.has(a[0])), []);
-  assert.deepEqual(ghCalls(w).slice(ghStart), []);
-  return result.json;
-}
-
-for (const chain of ["10x", "openspec"]) {
-  for (const nest of [null, "apps/widget"]) {
-    test(`${chain}: configured publication carries the branch through push and repeated PR creation (${nest})`, { skip }, () => {
-      const w = world({ chain, prefix: "codex/", nest, identity: true });
-      const args = ["demo", "--chain", chain];
-      const result = runScript(w, args).json;
-      assert.equal(result.pushed, true, JSON.stringify(result));
-      assert.equal(result.branch, "codex/demo");
-      assert.equal(result.base, "main");
-      assert.equal(result.pr.action, "created");
-      assert.equal(remoteRef(w), head(w));
-      assert.deepEqual(gitCalls(w).find((a) => a[0] === "push"), ["push", "origin", "refs/heads/codex/demo:refs/heads/codex/demo"]);
-      assert.equal(ghCalls(w).find((a) => a[1] === "create")[5], "codex/demo");
-      setAnswers(w, { "pr-list": { out: JSON.stringify([{ number: 7, url: PR_URL, state: "OPEN" }]) } });
-      assert.equal(runScript(w, args).json.pr.action, "existing");
-      assert.equal(ghCalls(w).filter((a) => a[1] === "create").length, 1);
-    });
-  }
-
-  test(`${chain}: saved suffix and archived report retain the original configured identity`, { skip }, () => {
-    const defaults = world({ chain, identity: true });
-    assert.equal(runScript(defaults, ["demo", "--chain", chain]).json.pushed, true);
-    assert.equal(remoteRef(defaults), head(defaults));
-    const w = world({ chain, prefix: "runs-", branch: "runs-demo-baseline", identity: true });
-    const archive = path.join(w.root, chain === "10x" ? "context/archive/2026-11-16-demo" : "openspec/changes/archive/2026-11-16-demo");
-    fs.mkdirSync(path.dirname(archive), { recursive: true });
-    fs.renameSync(w.changeDir, archive);
-    const report = path.join(archive, "agent-smith/report.md");
-    const args = ["demo", "--chain", chain, "--report", report];
-    assert.equal(runScript(w, args).json.pushed, true);
-    assert.equal(remoteRef(w), head(w));
-    w.changeDir = archive;
-    writePolicy(w, { isolation: { require: true, branchPrefix: "changed/" } });
-    const refused = refuseWithoutWrites(w, args);
-    assert.match(refused.reason, /isolation.branchPrefix.*recorded branch runs-demo-baseline/);
-    assert.match(refused.manual, /runs-demo-baseline/);
-  });
-
-  test(`${chain}: saved invalid-prefix drift names the retained branch and restoration prerequisite`, { skip }, () => {
-    const w = world({ chain, prefix: "codex/", identity: true });
-    fs.writeFileSync(path.join(w.root, "kept.txt"), "staged contents");
-    g(w, w.wt, ["add", "--", path.relative(w.wt, path.join(w.root, "kept.txt"))]);
-    fs.writeFileSync(path.join(w.root, "kept.txt"), "working contents");
-    const refs = g(w, w.wt, ["show-ref"]);
-    for (const prefix of [null, "", " ", "bad..ref/"]) {
-      writePolicy(w, { isolation: { require: true, branchPrefix: prefix } });
-      const refused = refuseWithoutWrites(w);
-      for (const text of [refused.reason, refused.manual]) {
-        assert.ok(text.includes(w.branch), text);
-        assert.match(text, /isolation.branchPrefix/);
-        assert.match(text, /restore|resume/i);
-      }
-      assert.equal(g(w, w.wt, ["show-ref"]), refs);
-      assert.equal(remoteRef(w), null);
-    }
-  });
-
-  test(`${chain}: malformed and contradictory recorded identities preserve working and staged contents`, { skip }, () => {
-    const cases = ["{", "null", "[]", { id: "other", isolated: true, branch: "codex/demo", chain },
-      { id: "demo", isolated: true, branch: "codex/demo", chain: chain === "10x" ? "openspec" : "10x" },
-      { id: "demo" }, { id: "demo", isolated: false, branch: "codex/demo", chain },
-      { id: "demo", isolated: true, branch: null, chain },
-      { id: "demo", isolated: true, branch: "codex/demo-other", chain },
-      { id: "demo", isolated: true, branch: "codex/@{-1}", chain }];
-    const w = world({ chain, prefix: "codex/", identity: true });
-    fs.writeFileSync(path.join(w.root, "kept.txt"), "staged contents");
-    g(w, w.wt, ["add", "--", path.relative(w.wt, path.join(w.root, "kept.txt"))]);
-    fs.writeFileSync(path.join(w.root, "kept.txt"), "working contents");
-    for (const meta of cases) {
-      fs.writeFileSync(path.join(w.changeDir, "agent-smith/meta.json"), typeof meta === "string" ? meta : JSON.stringify(meta));
-      const result = refuseWithoutWrites(w);
-      assert.match(result.reason, /saved run identity|Saved run identity|started on branch|Invalid run branch/);
-    }
-    assert.equal(remoteRef(w), null);
-  });
-}
 
 test("configured publication preserves missing and empty legacy identity while requiring the exact generated branch", { skip }, () => {
   for (const empty of [false, true]) {
@@ -1178,31 +870,3 @@ test("configured recovery commands preserve literal argv for Git-valid shell met
     }
   }
 });
-
-for (const chain of ["10x", "openspec"]) {
-  test(`${chain}: publication holds the original run lock through push and PR creation after archive`, { skip }, () => {
-    const w = world({ chain, identity: true });
-    const archive = path.join(w.root, chain === "10x" ? "context/archive" : "openspec/changes/archive", "2026-11-19-demo");
-    fs.mkdirSync(path.dirname(archive), { recursive: true });
-    fs.renameSync(w.changeDir, archive);
-    const lock = path.join(w.fake, path.basename(runLockPath(path.join(w.changeDir, "agent-smith"))));
-    const env = { TMPDIR: w.fake, EXPECTED_RUN_LOCK: lock };
-    const args = [w.id, "--chain", chain, "--report", path.join(archive, "agent-smith/report.md")];
-    const owner = JSON.stringify({ pid: process.pid, native: { threadId: "pending" } });
-    fs.writeFileSync(lock, owner);
-    const refused = runScript(w, args, { env }).json;
-    assert.match(refused.reason, /^Execution suspended:/);
-    assert.ok(refused.reason.includes(lock));
-    assert.equal(refused.manual, null);
-    assert.deepEqual(gitCalls(w), []);
-    assert.deepEqual(ghCalls(w), []);
-    assert.deepEqual(fs.readdirSync(w.fake).filter(f => f.endsWith(".lock")), [path.basename(lock)]);
-    assert.equal(fs.readFileSync(lock, "utf8"), owner);
-
-    fs.unlinkSync(lock); // Fixture owner releases its lock.
-    const published = runScript(w, args, { env }).json;
-    assert.equal(published.pr.action, "created", JSON.stringify(published));
-    assert.equal(published.pushed, true);
-    assert.deepEqual(fs.readdirSync(w.fake).filter(f => f.endsWith(".lock")), []);
-  });
-}

@@ -6,10 +6,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, makeProject, planText, writeReview, run, init, seedRun, writeLog, entry, writeMetaFile, readMetaFile, readReportFile,
-  gitEnv, gitInit, commitFiles, gitAvailable,
+  cleanupAll, run, init, seedRun, writeLog, entry, writeMetaFile, readMetaFile, readReportFile, gitEnv,
+  gitInit, commitFiles, gitAvailable,
 } from "../../../shared/test/helpers.mjs";
-import { makeOpenspecProject, writeVerify } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 
@@ -79,15 +79,6 @@ test("an archive run returns the archive action with no changeStatus", { skip: !
   assert.equal("changeStatus" in res.json.summary, false);
 });
 
-test("an OpenSpec done has no changeStatus", () => {
-  const project = makeOpenspecProject({ proposal: true, specs: 1, tasks: { done: 2, open: 0 }, verify: "Verdict: PASS\nCritical: 0\nWarnings: 0\n" });
-  writeLog(project, [entry(1, "os-apply", { template: "os-apply" }), entry(2, "os-verify", { review: { verdict: "PASS", critical: 0, warnings: 0 } })]);
-  writeMetaFile(project, { id: "demo", goal: "Add a thing", chain: "openspec" });
-  const res = run(project, ["next", project.id]);
-  assert.equal(res.json.action, "done", res.stdout);
-  assert.equal("changeStatus" in res.json, false);
-});
-
 // ---- skill text ---------------------------------------------------------------
 
 // From the line starting `- **`done`**` to the next line that starts with `- **` or `## `.
@@ -111,8 +102,4 @@ test("the 10x done branch reports a stale change status and names both ways to c
   assert.ok(at < done.indexOf("Then do the pull request step"), "before the pull request step");
   assert.equal(done.includes("AskUserQuestion"), false);
   assert.equal(done.includes("**GIVEN**"), false);
-});
-
-test("the OpenSpec done branch does not name changeStatus", () => {
-  assert.equal(doneBranch("skills/openspec-pipeline/SKILL.md").includes("changeStatus"), false);
 });

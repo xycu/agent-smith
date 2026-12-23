@@ -1,10 +1,9 @@
-// Scratch OpenSpec projects for the OpenSpec chain tests. Builds on helpers.mjs, which stays as it is.
+// Scratch OpenSpec projects for the OpenSpec chain tests. Builds on helpers.mjs.
 // Plain node: built-ins only.
 import fs from "node:fs";
 import path from "node:path";
-import { makeProject, run } from "../../../shared/test/helpers.mjs";
+import { scratch, writeOverride, run } from "../../../shared/test/helpers.mjs";
 import { stampAhead } from "../../../shared/test/ahead.mjs";
-import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 
 // The archive path of an undated id carries today's date, so it changes when a test crosses midnight. A dated id keeps
 // its name (openspecArchivePath).
@@ -45,12 +44,12 @@ export function writeVerify(project, text, { fresh = true } = {}) {
 }
 
 // A scratch project with openspec/config.yaml and, unless `change` is false, the change folder as
-// `openspec new change <id>` leaves it (only .openspec.yaml). makeProject always creates context/changes/<id>/;
-// it is removed here, because an OpenSpec init halts on it (D8). The returned project's changeDir and agentDir point
+// `openspec new change <id>` leaves it (only .openspec.yaml). The returned project's changeDir and agentDir point
 // at openspec/changes/<id>/, so writeResult, writeLog, readLogEntries and readMetaFile of helpers.mjs work on it.
-export function makeOpenspecProject({ id = "demo", policy = null, change = true, ...artifacts } = {}) {
-  const base = makeProject({ id, policy, change: false });
-  removeTree(base.changeDir);
+export function makeOpenspecProject({ id = "demo", policy = null, change = true, nest = null, ...artifacts } = {}) {
+  const base = scratch({ id, nest });
+  writeOverride(base, policy ?? {});
+  fs.mkdirSync(path.join(base.root, "context/changes"), { recursive: true });
   fs.mkdirSync(path.join(base.root, "openspec/specs"), { recursive: true });
   fs.mkdirSync(path.join(base.root, "openspec/changes/archive"), { recursive: true });
   fs.writeFileSync(path.join(base.root, "openspec/config.yaml"), "schema: spec-driven\n");

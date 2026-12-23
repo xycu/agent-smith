@@ -58,75 +58,22 @@ export function ruleTail(suffix, { chain = "10x", step = "", id = "demo" } = {})
   ].filter(Boolean).join("\n\n");
 }
 
-// Builds a scratch project under the real path of the temp dir.
-// `nest` puts the project root in a subdirectory of `base` (the future git root).
-export function makeProject({ id = "demo", plan = null, policy = null, change = true, nest = null } = {}) {
+export function scratch({ id = "demo", nest = null } = {}) {
   const base = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "as-"));
   created.push(base);
   const root = nest ? path.join(base, nest) : base;
-  const changeDir = path.join(root, "context/changes", id);
-  fs.mkdirSync(changeDir, { recursive: true });
-  if (change) fs.writeFileSync(path.join(changeDir, "change.md"), `---\nchange_id: ${id}\nstatus: planned\n---\n`);
-  const project = {
-    id,
-    base,
-    root,
-    changeDir,
-    agentDir: path.join(changeDir, "agent-smith"),
-    planFile: path.join(changeDir, "plan.md"),
-  };
-  if (plan !== null) writePlan(project, plan);
-  writeOverride(project, policy ?? {});
-  return project;
+  fs.mkdirSync(root, { recursive: true });
+  return { base, root, id };
 }
 
-// Writes the project override file, context/foundation/agent-smith-policy.json. It merges in `score.minRigor: null`
-// unless the policy has its own `score` key, so the score step stays off and existing tests keep `plan` as the first
-// step whatever the shipped default is. Shallow merge only: a test-provided `score` block wins whole. A test that
-// wants the scorer opts in with `policy: { score: { minRigor: "standard" } }`.
-// It also merges in `isolation.require: false` unless the policy has its own `isolation` key, so scratch projects
-// outside a linked worktree run as before; a test that wants the gate gives its own `isolation` block.
-// It also merges in `claudeCapture.require: false` unless the policy has its own `claudeCapture` key, so `init` on a
-// Claude host without a usable capture source still runs; a test that wants the gate gives its own `claudeCapture` block.
-// It also merges in `manualVerify.minRigor: null` unless the policy has its own `manualVerify` key, so the
-// manual-verify step stays off and existing tests keep their paths; a test that wants the step opts in with
-// `policy: { manualVerify: { minRigor: "lean" } }`.
+// A test can opt into the real isolation and capture gates by supplying its own settings.
 export function writeOverride(project, policy = {}) {
   const file = path.join(project.root, "context/foundation/agent-smith-policy.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  let value = Object.hasOwn(policy, "score") ? policy : { ...policy, score: { minRigor: null } };
-  if (!Object.hasOwn(value, "isolation")) value = { ...value, isolation: { require: false } };
-  if (!Object.hasOwn(value, "claudeCapture")) value = { ...value, claudeCapture: { require: false } };
-  if (!Object.hasOwn(value, "manualVerify")) value = { ...value, manualVerify: { minRigor: null } };
-  fs.writeFileSync(file, JSON.stringify(value));
-}
-
-export function writePlan(project, text) {
-  fs.writeFileSync(project.planFile, text);
-}
-
-// A plan with `phases` phases. `files` is a list of lines placed after each phase header,
-// for example "**File**: `a.js`". `pending` rows per phase stay open, the rest are checked.
-export function planText({ phases = 1, rowsPerPhase = 1, done = 0, files = [] } = {}) {
-  const blocks = [];
-  const progress = [];
-  let row = 0;
-  for (let n = 1; n <= phases; n++) {
-    blocks.push(`## Phase ${n}: Part ${n}\n\n${files.join("\n\n")}\n`);
-    progress.push(`### Phase ${n}: Part ${n}\n\n#### Automated\n`);
-    for (let r = 1; r <= rowsPerPhase; r++) {
-      row++;
-      progress.push(`- [${row <= done ? "x" : " "}] ${n}.${r} Check ${row}`);
-    }
-    progress.push("\n#### Manual\n\n- [ ] " + n + ".9 Look at it\n");
-  }
-  return `# Plan\n\n${blocks.join("\n")}\n## Progress\n\n${progress.join("\n")}\n`;
-}
-
-export function writeReview(project, name, { verdict = "SOUND", findings = "0 critical, 0 warnings" } = {}) {
-  const dir = path.join(project.changeDir, "reviews");
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, `${name}.md`), `# Review\n\n- **Verdict**: ${verdict}\n- **Findings**: ${findings}\n`);
+  fs.writeFileSync(file, JSON.stringify({
+    isolation: { require: false }, claudeCapture: { require: false },
+    ...project.defaults, ...policy,
+  }));
 }
 
 // Strip inherited Git controls before callers add their fixture-owned overrides.

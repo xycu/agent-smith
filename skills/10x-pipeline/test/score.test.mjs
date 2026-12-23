@@ -9,10 +9,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, makeProject, init, next, run, writeOverride, writeResult, writeReview, planText, readMetaFile,
-  readLogEntries, readReportFile, gitAvailable, gitEnv, gitInit, commitFiles,
-  ruleTail,
+  cleanupAll, init, next, run, writeOverride, writeResult, readMetaFile, readLogEntries, readReportFile,
+  gitAvailable, gitEnv, gitInit, commitFiles, ruleTail,
 } from "../../../shared/test/helpers.mjs";
+import { makeProject, writeReview, planText } from "./fixture.mjs";
 
 after(cleanupAll);
 

@@ -3,12 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ID_RE } from "../../../shared/scripts/state.mjs";
-import { ID_RE as PR_ID_RE } from "../../../shared/scripts/pr-common.mjs";
-import {
-  ROUTE, cleanupAll, makeProject, run, entry, writeLog, writeMetaFile, writeResult, readLogEntries,
-} from "../../../shared/test/helpers.mjs";
-import { makeOpenspecProject } from "../../openspec-pipeline/test/openspec-helpers.mjs";
+import { ID_RE } from "../scripts/state.mjs";
+import { ID_RE as PR_ID_RE } from "../scripts/pr-common.mjs";
+import { ROUTE, cleanupAll, run, entry, writeLog, writeMetaFile, writeResult, readLogEntries, scratch } from "./helpers.mjs";
+import { chains, chainFixture } from "./chains.mjs";
 
 after(cleanupAll);
 
@@ -21,9 +19,9 @@ function snapshot(root) {
 }
 
 function legacyProject(chain) {
-  const project = (chain === "10x" ? makeProject : makeOpenspecProject)({ id: "a".repeat(101) });
+  const project = chainFixture(chain).makeProject({ id: "a".repeat(101) });
   writeMetaFile(project, { id: project.id, goal: "fix typo", ...(chain === "openspec" ? { chain } : {}) });
-  writeLog(project, [entry(1, chain === "10x" ? "plan" : "os-propose")]);
+  writeLog(project, [entry(1, chainFixture(chain).firstStep)]);
   return project;
 }
 
@@ -38,9 +36,9 @@ test("router and PR id patterns agree on grammar and length", () => {
   }
 });
 
-for (const chain of ["10x", "openspec"]) {
-  const make = chain === "10x" ? makeProject : makeOpenspecProject;
-  const firstStep = chain === "10x" ? "plan" : "os-propose";
+for (const { id: chain } of chains) {
+  const make = chainFixture(chain).makeProject;
+  const firstStep = chainFixture(chain).firstStep;
   const chainFlags = [["--chain", chain], [`--chain=${chain}`], ...(chain === "10x" ? [[]] : [])];
 
   test(`${chain}: init accepts valid ids through 100 characters`, () => {
@@ -157,7 +155,7 @@ await import(${JSON.stringify(pathToFileURL(ROUTE).href)});
     assert.equal(compare.json.dropPercent, 0);
     assert.deepEqual([snapshot(project.root), snapshot(baseline.root)], before);
 
-    const archiveRoot = chain === "10x" ? "context/archive" : "openspec/changes/archive";
+    const archiveRoot = chainFixture(chain).archiveRoot;
     const archived = path.join(project.root, archiveRoot, `2026-01-01-${project.id}`);
     fs.mkdirSync(path.dirname(archived), { recursive: true });
     if (chain === "10x") fs.writeFileSync(path.join(project.changeDir, "change.md"), `---\nchange_id: ${project.id}\nstatus: archived\narchived_at: 2026-01-01\n---\n`);
@@ -174,7 +172,7 @@ await import(${JSON.stringify(pathToFileURL(ROUTE).href)});
 }
 
 test("syntax and invalid-chain validation still precede init length validation", () => {
-  const project = makeProject();
+  const project = scratch();
   const before = snapshot(project.root);
   for (const id of ["Uppercase", "-leading", "under_score", "../escape"]) {
     const res = run(project, ["init", id]);

@@ -329,10 +329,10 @@ The loader adds one import per command. The suite gets longer where shared tests
 
 #### Automated
 
-- [ ] 1.1 The full suite passes after the division
-- [ ] 1.2 Every earlier test title still runs, with the comparison saved in `test-titles.md`
-- [ ] 1.3 No script changed in this phase
-- [ ] 1.4 Neither chain's tests import from the other chain
+- [x] 1.1 The full suite passes after the division
+- [x] 1.2 Every earlier test title still runs, with the comparison saved in `test-titles.md`
+- [x] 1.3 No script changed in this phase
+- [x] 1.4 Neither chain's tests import from the other chain
 
 ### Phase 2: Split Policy, Prompts and Rules by Layer
 

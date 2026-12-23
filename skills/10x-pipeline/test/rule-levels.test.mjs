@@ -11,14 +11,14 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  cleanEnv, cleanupAll, makeProject, planText, writeReview, writeLog, writeMetaFile, readMetaFile, entry, init, run,
-  gitAvailable, gitEnv, gitInit, commitFiles, ruleTail as expectedTail,
+  cleanEnv, cleanupAll, writeLog, writeMetaFile, readMetaFile, entry, init, run, gitAvailable, gitEnv,
+  gitInit, commitFiles, ruleTail as expectedTail,
 } from "../../../shared/test/helpers.mjs";
-import { makeOpenspecProject, initOpenspec } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 import { ruleTail, checkPrompts } from "../../../shared/scripts/flow.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { PROMPT_PLACEHOLDERS } from "../../../shared/scripts/steps.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OS_DIR = path.resolve(SKILL_DIR, "../openspec-pipeline");
@@ -103,16 +103,6 @@ test("(a) a 10x run prompt: template, chain defaults, suffix, step file, chain f
   assert.equal(prompt.split("\n").at(-1), RESULT_LINE);
 });
 
-test("(a) an OpenSpec run prompt: template, chain defaults, suffix, chain file, top.md, RESULT line last", () => {
-  const project = makeOpenspecProject({ policy: { prompts: { "chain-openspec": "Chain default of OpenSpec for {id}." } } });
-  const res = initOpenspec(project, "Add a greeting script");
-  assert.equal(res.json.step, "os-propose", res.stdout);
-  const prompt = res.json.prompt;
-  inOrder(prompt, ["Run /openspec-propose", "Chain default of OpenSpec for demo.", SUFFIX, OS_CHAIN.replaceAll("{id}", "demo"), TOP], "os-propose");
-  assert.equal(prompt.includes("Chain default of 10x"), false);
-  assert.equal(prompt.split("\n").at(-1), RESULT_LINE);
-});
-
 // ---- (b) a suffix override replaces only the defaults --------------------------
 
 test("(b) a prompts.suffix override replaces the defaults and keeps every line of top.md", () => {
@@ -188,18 +178,6 @@ test("(e) the archive prompt of the 10x chain ends with top.md", { skip: noGit }
   assert.equal(res.json.action, "archive", res.stdout);
   assert.equal(res.json.agent, "agent-smith:step");
   assert.ok(res.json.prompt.endsWith("\n\n" + SUFFIX + "\n\n" + TOP), res.json.prompt.slice(-300));
-});
-
-test("(e) the os-archive prompt of the OpenSpec chain ends with the chain file and top.md", { skip: noGit }, () => {
-  const project = makeOpenspecProject({ proposal: true, specs: 1, tasks: { done: 2, open: 0 }, verify: "Verdict: PASS\nCritical: 0\nWarnings: 0\n" });
-  writeLog(project, [entry(1, "os-apply", { template: "os-apply" }), entry(2, "os-verify", { review: { verdict: "PASS", critical: 0, warnings: 0 } })]);
-  writeMetaFile(project, { id: "demo", goal: "Add a thing", chain: "openspec", archive: true });
-  gitInit(project);
-  commitFiles(project, ["README.md"]);
-  const res = run(project, ["next", project.id], { env: gitEnv(project) });
-  assert.equal(res.json.action, "archive", res.stdout);
-  assert.equal(res.json.agent, "agent-smith:step");
-  assert.ok(res.json.prompt.endsWith("\n\n" + SUFFIX + "\n\n" + OS_CHAIN.replaceAll("{id}", "demo") + "\n\n" + TOP), res.json.prompt.slice(-600));
 });
 
 // ---- (f) placeholder limits -----------------------------------------------------

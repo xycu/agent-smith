@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  cleanupAll, makeProject, planText, writePlan, writeReview, init, next, run, writeResult, readLogEntries,
-  writeLog, writeMetaFile, readReportFile, entry, skipEntry, gitInit, commitFiles, gitEnv, gitAvailable,
+  cleanupAll, init, next, run, writeResult, readLogEntries, writeLog, writeMetaFile, readReportFile, entry,
+  skipEntry, gitInit, commitFiles, gitEnv, gitAvailable,
 } from "../../../shared/test/helpers.mjs";
 import { pendingEntry } from "./phase-helpers.mjs";
+import { makeProject, planText, writePlan, writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 

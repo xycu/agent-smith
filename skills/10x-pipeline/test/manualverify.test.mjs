@@ -6,12 +6,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
-  cleanupAll, makeProject, init, next, run, writeResult, readLogEntries, readMetaFile, writeMetaFile,
-  readReportFile, entry, seedRun, writeLog, gitInit, git, gitEnv, commitFiles, gitAvailable,
+  cleanupAll, init, next, run, writeResult, readLogEntries, readMetaFile, writeMetaFile, readReportFile,
+  entry, seedRun, writeLog, gitInit, git, gitEnv, commitFiles, gitAvailable,
 } from "../../../shared/test/helpers.mjs";
-import { writePlan, writeReview, stampAhead } from "../../../shared/test/ahead.mjs";
+import { stampAhead } from "../../../shared/test/ahead.mjs";
 import { buildPlan, pendingEntry } from "./phase-helpers.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
+import { freshPlan as writePlan, freshReview as writeReview, makeProject } from "./fixture.mjs";
 
 after(cleanupAll);
 

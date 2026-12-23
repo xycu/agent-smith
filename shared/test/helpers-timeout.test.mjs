@@ -3,7 +3,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeProject, cleanupAll, run, git, gitAvailable } from "./helpers.mjs";
+import { scratch, cleanupAll, run, git, gitAvailable } from "./helpers.mjs";
 
 afterEach(cleanupAll);
 
@@ -14,7 +14,7 @@ const writeScript = (project, body) => {
 };
 
 test("run throws a clear error when the script outlives the timeout", () => {
-  const project = makeProject();
+  const project = scratch();
   const script = writeScript(project, "await new Promise((r) => setTimeout(r, 60000));\n");
   const start = Date.now();
   assert.throws(() => run(project, ["status", "x"], { script, timeout: 300 }), /route\.mjs status x timed out after 300 ms/);
@@ -22,13 +22,13 @@ test("run throws a clear error when the script outlives the timeout", () => {
 });
 
 test("run throws a clear error when the script is killed by a signal", { skip: process.platform === "win32" }, () => {
-  const project = makeProject();
+  const project = scratch();
   const script = writeScript(project, 'process.kill(process.pid, "SIGKILL");\n');
   assert.throws(() => run(project, ["status", "x"], { script, timeout: 5000 }), /route\.mjs status x was killed by SIGKILL/);
 });
 
 test("git throws a timeout error", { skip: !gitAvailable() }, () => {
-  const project = makeProject();
+  const project = scratch();
   const start = Date.now();
   assert.throws(
     () => git(project, ["-c", "alias.slow=!exec sleep 5", "slow"], { timeout: 300 }),

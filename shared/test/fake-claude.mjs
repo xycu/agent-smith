@@ -1,3 +1,4 @@
+import { chainFixture, chains } from "./chains.mjs";
 // Model-free stream-json peer. Exercise the installed candidate hook commands through real processes.
 import fs from "node:fs";
 import path from "node:path";
@@ -13,7 +14,7 @@ const root = arg("--plugin-dir");
 const fixture = process.env.CLAUDE_FIXTURE_DIR;
 const mode = JSON.parse(fs.readFileSync(path.join(fixture, "mode.json")));
 const agentPath = path.join(root, "agents", agent.split(":")[1] + ".md");
-const skill = mode.skill ?? (mode.chain === "openspec" ? "openspec-propose" : "10x-plan");
+const skill = mode.skill ?? chainFixture(mode.chain ?? chains[0].id).firstSkill;
 const environment = { ...process.env, CLAUDE_PLUGIN_ROOT: root };
 const send = value => process.stdout.write(JSON.stringify(value) + "\n");
 const event = value => send({ session_id: session, ...value });

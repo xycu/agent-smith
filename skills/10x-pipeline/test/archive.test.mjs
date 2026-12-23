@@ -6,12 +6,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
-import { collectInput, transcriptEnv, transcriptFixture } from "./claude-helpers.mjs";
+import { collectInput, transcriptEnv, transcriptFixture } from "../../../shared/test/claude-helpers.mjs";
 import {
-  cleanupAll, makeProject, run, init, next, writeLog, entry, ROUTE, gitEnv, gitInit, writeResult, readMetaFile, writeMetaFile,
-  planText, writeReview, readReportFile, readLogEntries, commitFiles, git, gitAvailable,
-  ruleTail,
+  cleanupAll, run, init, next, writeLog, entry, ROUTE, gitEnv, gitInit, writeResult, readMetaFile,
+  writeMetaFile, readReportFile, readLogEntries, commitFiles, git, gitAvailable, ruleTail,
 } from "../../../shared/test/helpers.mjs";
+import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 

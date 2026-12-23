@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, makeProject, gitInit, git, gitEnv } from "./helpers.mjs";
+import { cleanupAll, scratch, gitInit, git, gitEnv } from "./helpers.mjs";
 
 after(cleanupAll);
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -497,7 +497,7 @@ const hostInvocations = {
 };
 
 test("every shipped hook starts on Claude Code and Codex from a plugin path with spaces", () => {
-  const p = makeProject();
+  const p = scratch();
   const plugin = path.join(p.root, "plugin with spaces ' $ literal");
   const scripts = path.join(plugin, "shared/scripts");
   fs.mkdirSync(scripts, { recursive: true });
@@ -547,7 +547,7 @@ test("the Codex manifest loads the same skills and no hooks, so an outdated hook
 });
 
 test("distinct HEAD, index and working-copy versions survive denied staged restore before a recording executable", () => {
-  const p = makeProject();
+  const p = scratch();
   gitInit(p);
   const file = path.join(p.root, "unique.txt");
   fs.writeFileSync(file, "HEAD version\n");

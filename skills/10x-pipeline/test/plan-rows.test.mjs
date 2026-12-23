@@ -5,9 +5,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, makeProject, init, next, writeResult, readLogEntries, seedRun, entry } from "../../../shared/test/helpers.mjs";
-import { writePlan as writeAheadPlan, writeReview as writeAheadReview } from "../../../shared/test/ahead.mjs";
+import { cleanupAll, init, next, writeResult, readLogEntries, seedRun, entry } from "../../../shared/test/helpers.mjs";
+
 import { readPlan, readReview, openCounts } from "../../../shared/scripts/state.mjs";
+import { freshPlan as writeAheadPlan, freshReview as writeAheadReview, makeProject } from "./fixture.mjs";
 
 after(cleanupAll);
 

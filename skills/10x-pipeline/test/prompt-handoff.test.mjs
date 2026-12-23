@@ -6,15 +6,15 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, makeProject, init, next, run, writeOverride, writeResult, readLogEntries,
-  readMetaFile, planText, gitInit, git, gitEnv, seedRun, writeLog, entry, preUpgradeDispatch,
+  cleanupAll, init, next, run, writeOverride, writeResult, readLogEntries, readMetaFile, gitInit, git,
+  gitEnv, seedRun, writeLog, entry,
 } from "../../../shared/test/helpers.mjs";
-import { writePlan, writeReview } from "../../../shared/test/ahead.mjs";
-import { makeOpenspecProject, initOpenspec, writeArtifacts } from "../../openspec-pipeline/test/openspec-helpers.mjs";
 import { codexFixture, execute, calls } from "../../../shared/test/codex-helpers.mjs";
 import { buildPlan } from "./phase-helpers.mjs";
 import { pluginPolicy, policyProblems } from "../../../shared/scripts/state.mjs";
 import { checkPrompts } from "../../../shared/scripts/flow.mjs";
+import { makeProject, planText, freshPlan as writePlan, freshReview as writeReview } from "./fixture.mjs";
+import { chainFixture } from "../../../shared/test/chains.mjs";
 
 after(cleanupAll);
 const ON = { prompts: { byFile: true } };
@@ -69,39 +69,6 @@ test("strict opt-in defaults off and malformed values halt before writes", () =>
     assert.throws(() => checkPrompts(policy), /policy.prompts.plan/);
   }
 });
-
-for (const chain of ["10x", "openspec"]) {
-  test(chain + ": exact task, replay across policy changes, replacement and provenance", () => {
-    const p = chain === "10x" ? makeProject({ policy: ON, nest: "sp ace 'ż" }) : makeOpenspecProject({ policy: ON });
-    const start = chain === "10x" ? init : initOpenspec;
-    const action = start(p, 'fix "żółć" \n RESULT: not a contract').json;
-    const before = canonical(p, action);
-    assert.equal(action.agent, "agent-smith:step");
-    assert.equal(before.agent, action.agent);
-    const provenance = readMetaFile(p).provenance;
-    assert.equal(next(p).json.action, "halt");
-    assert.equal(fs.readFileSync(taskPath(p), "utf8"), before.pendingPrompt);
-    fs.writeFileSync(taskPath(p), "edited");
-    writeOverride(p, { prompts: { byFile: false } });
-    writeResult(p, FAULT);
-    const retry = next(p).json;
-    canonical(p, retry);
-    assert.deepEqual({ ...retry, neutralRetry: undefined }, { ...action, neutralRetry: undefined });
-    const after = pending(p);
-    assert.deepEqual({ ...after, neutralRetries: undefined }, { ...before, neutralRetries: undefined });
-    if (chain === "10x") writePlan(p, planText());
-    else writeArtifacts(p, { proposal: true, specs: 1, tasks: { open: 1 } });
-    preUpgradeDispatch(p);
-    writeResult(p, { status: "done", usage: { totalTokens: 77 } });
-    const second = next(p).json;
-    assert.equal(second.action, "run");
-    assert.equal(second.promptFile, undefined);
-    assert.equal(fs.existsSync(taskPath(p)), false);
-    assert.equal(readLogEntries(p).find(e => e.n === 1).usage.totalTokens, 77);
-    assert.equal(readLogEntries(p).find(e => e.n === 1).pendingHandoff, undefined);
-    assert.deepEqual(readMetaFile(p).provenance, provenance);
-  });
-}
 
 test("legacy pending dispatch stays inline when enabling byFile", () => {
   const p = makeProject();
@@ -223,37 +190,6 @@ fs.renameSync = (from, to) => {
   }
 });
 
-for (const chain of ["10x", "openspec"]) {
-  test(chain + ": Codex accepts exact compact prompt and rejects forged dispatch/files", () => {
-    const w = codexFixture(chain, { policy: { ...preset, ...ON } });
-    canonical(w.project, w.action);
-    for (const change of [
-      { prompt: w.action.prompt + "extra" }, { promptFile: "../other.md" }, { n: 99 },
-      { chain: chain === "10x" ? "openspec" : "10x" }, { root: w.tmp },
-    ]) {
-      assert.equal(execute(w, { ...w.action, ...change }).json.launched, false);
-    }
-    const file = taskPath(w.project);
-    const text = fs.readFileSync(file);
-    fs.writeFileSync(file, "modified");
-    assert.equal(execute(w).json.launched, false);
-    fs.unlinkSync(file);
-    assert.equal(execute(w).json.launched, false);
-    const other = path.join(w.project.root, "other.md");
-    fs.writeFileSync(other, text);
-    fs.symlinkSync(other, file);
-    assert.equal(execute(w).json.launched, false);
-    fs.unlinkSync(file);
-    fs.writeFileSync(file, text);
-    assert.equal(calls(w.fixture).length, 0);
-    const result = execute(w).json;
-    assert.equal(result.completed, true, result.reason);
-    assert.equal(result.result.usage.totalTokens, 110);
-    assert.equal(calls(w.fixture).at(-1).input, w.action.prompt);
-    assert.equal(pending(w.project).result, undefined);
-  });
-}
-
 test("isolated success and rollback commits exclude consumed prompt and exact owned temps", () => {
   for (const failed of [false, true]) {
     const main = makeProject({ policy: { ...ON, isolation: { require: true } } });
@@ -278,26 +214,6 @@ test("isolated success and rollback commits exclude consumed prompt and exact ow
     const files = git(main, ["-C", root, "ls-tree", "-r", "--name-only", ref]);
     assert.doesNotMatch(files, /agent-smith\/prompt\.md(?:\n|$|\.12345\.tmp)/);
     assert.match(files, /prompt\.md\.user\.tmp/);
-  }
-});
-
-test("terminal completion and pre-archive commit clean task; archive remains inline", () => {
-  for (const archive of [false, true]) {
-    const p = makeOpenspecProject({ policy: ON, proposal: true, specs: 1, tasks: { done: 1 } });
-    gitInit(p);
-    git(p, ["add", "--", "context", "openspec"]);
-    git(p, ["commit", "-qm", "test: project"]);
-    const first = run(p, ["init", p.id, "--chain", "openspec", "--goal", "fix typo", ...(archive ? ["--archive"] : [])], { env: gitEnv(p) });
-    assert.equal(first.json.step, "os-verify", first.stdout);
-    canonical(p, first.json);
-    writeArtifacts(p, { verify: "Verdict: PASS\nCritical: 0\nWarnings: 0\n" });
-    writeResult(p, { status: "done" });
-    const result = run(p, ["next", p.id, "--chain", "openspec"], { env: gitEnv(p) }).json;
-    assert.equal(result.action, archive ? "archive" : "done", result.reason);
-    assert.equal(fs.existsSync(taskPath(p)), false);
-    assert.equal(result.promptFile, undefined);
-    assert.equal(pending(p).pendingHandoff, undefined);
-    if (archive) assert.doesNotMatch(git(p, ["ls-tree", "-r", "--name-only", "HEAD"]), /agent-smith\/prompt\.md/);
   }
 });
 
@@ -363,26 +279,6 @@ fs.unlinkSync = file => {
   assert.equal(fs.existsSync(path.join(p.agentDir, "last-result.json")), true);
 });
 
-test("ended OpenAI archive rejects file fields without a model launch", () => {
-  const p = makeOpenspecProject({ policy: { ...preset, ...ON }, proposal: true, specs: 1, tasks: { done: 1 } });
-  gitInit(p);
-  git(p, ["add", "--", "context", "openspec"]);
-  git(p, ["commit", "-qm", "test: project"]);
-  const w = codexFixture("openspec", { project: p });
-  // Resume with archive enabled, then supply the existing verification step's result.
-  run(p, ["init", p.id, "--chain", "openspec", "--archive"], { env: w.env });
-  writeArtifacts(p, { verify: "Verdict: PASS\nCritical: 0\nWarnings: 0\n" });
-  writeResult(p, { status: "done" });
-  const action = run(p, ["next", p.id, "--chain", "openspec"], { env: w.env }).json;
-  assert.equal(action.action, "archive", action.reason);
-  for (const fields of [{ promptFile: "forged.md" }, { pendingHandoff: {} }]) {
-    const refused = execute(w, { ...action, ...fields }).json;
-    assert.equal(refused.launched, false);
-    assert.match(refused.reason, /Archive action/);
-  }
-  assert.equal(calls(w.fixture).length, 0);
-});
-
 test("failed neutral-result deletion does not spend a retry", () => {
   const p = makeProject({ policy: ON });
   const first = init(p, "fix typo").json;
@@ -435,7 +331,7 @@ test("actual emitted sizes fit normal roots and quantify long path/reason overhe
       ...(c.advisor ? { advisor: c.advisor } : {}),
       ...(c.manual ? { manualVerify: { minRigor: "lean" } } : {}),
     };
-    const p = c.chain === "openspec" ? makeOpenspecProject({ policy }) : makeProject({ policy });
+    const p = c.chain === "openspec" ? chainFixture("openspec").makeProject({ policy }) : makeProject({ policy });
     const provider = c.openai ? "openai" : "claude";
     const mode = c.openai ? "codex" : "claude";
     if (c.manual) {
@@ -449,7 +345,7 @@ test("actual emitted sizes fit normal roots and quantify long path/reason overhe
     record(p, next(p), c.label + "-retry", policy, provider);
     if (!c.manual) {
       if (c.chain === "10x") writePlan(p, planText());
-      else writeArtifacts(p, { proposal: true, specs: 1, tasks: { open: 1 } });
+      else chainFixture("openspec").writeArtifacts(p, { proposal: true, specs: 1, tasks: { open: 1 } });
       writeResult(p, { status: "done" });
       record(p, next(p), c.label + "-next", policy, provider);
     }
@@ -479,46 +375,3 @@ test("actual emitted sizes fit normal roots and quantify long path/reason overhe
     fs.writeFileSync(output, JSON.stringify(evidence, null, 2) + "\n");
   }
 });
-
-for (const chain of ["10x", "openspec"]) {
-  for (const byFile of [false, true]) {
-    for (const flat of [false, true]) {
-      test(`${chain}: saved ${flat ? "flat" : "delegated"} ${byFile ? "file" : "inline"} dispatch survives settings drift exactly`, () => {
-        const w = codexFixture(chain, { policy: { ...preset, prompts: { byFile } } });
-        const p = w.project;
-        if (flat) {
-          const entries = readLogEntries(p);
-          const saved = entries.filter(e => !e.skipped).at(-1);
-          saved.pendingPrompt = "Historical flat dispatch: do all work yourself; never start a subagent.\n"
-            + saved.pendingPrompt.slice(saved.pendingPrompt.lastIndexOf("\nRESULT:"));
-          writeLog(p, entries);
-          if (byFile) fs.writeFileSync(taskPath(p), saved.pendingPrompt);
-          else w.action.prompt = saved.pendingPrompt;
-        }
-        const saved = pending(p);
-        assert.equal(saved.pendingPrompt.includes("one native child layer"), !flat);
-        const prompt = saved.pendingPrompt;
-        const first = w.action;
-        fs.mkdirSync(path.join(p.root, ".claude"), { recursive: true });
-        fs.writeFileSync(path.join(p.root, ".claude/settings.json"), JSON.stringify({ env: { CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "2" } }));
-        writeOverride(p, { ...preset, codex: { profile: "changed-profile" }, prompts: { byFile: !byFile } });
-        writeResult(p, FAULT);
-        const retry = run(p, ["next", p.id, "--chain", chain], { env: w.env }).json;
-        assert.ok(retry.neutralRetry);
-        for (const key of ["n", "step", "agent", "provider", "model", "effort", "profile", "prompt", "promptFile"]) {
-          assert.equal(retry[key], first[key], key);
-          assert.equal(Object.hasOwn(retry, key), Object.hasOwn(first, key), key);
-        }
-        assert.equal(pending(p).pendingPrompt, prompt);
-        assert.deepEqual(pending(p).pendingHandoff, saved.pendingHandoff);
-        if (byFile) assert.equal(fs.readFileSync(taskPath(p), "utf8"), prompt);
-        const result = execute(w, retry);
-        assert.equal(result.json.completed, true, result.stdout);
-        const model = calls(w.fixture).find(call => call.args[0] === "exec");
-        assert.equal(model.input, first.prompt);
-        assert.ok(model.args.includes("agents.enabled=true"), "effective launch, not old prompt text, owns native capability");
-        assert.equal(model.args.includes("--ephemeral"), false);
-      });
-    }
-  }
-}

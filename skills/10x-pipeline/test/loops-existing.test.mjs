@@ -3,9 +3,8 @@
 // Keep the characterization stable. The test index records the tier and verdict exceptions.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import {
-  cleanupAll, makeProject, planText, writeReview, init, seedRun, entry, readLogEntries,
-} from "../../../shared/test/helpers.mjs";
+import { cleanupAll, init, seedRun, entry, readLogEntries } from "../../../shared/test/helpers.mjs";
+import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 after(cleanupAll);
 

@@ -1,14 +1,15 @@
+import { chainFixture, chains } from "./chains.mjs";
 // Shared pre-init Git fixtures. Each importing test file owns cleanupAll through its after hook.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { makeProject, run, git, gitEnv, gitInit } from "../../../shared/test/helpers.mjs";
+import { run, git, gitEnv, gitInit } from "./helpers.mjs";
 
-export const PREPARE_RUN = fileURLToPath(new URL("../../../shared/scripts/prepare-run.mjs", import.meta.url));
+export const PREPARE_RUN = fileURLToPath(new URL("../scripts/prepare-run.mjs", import.meta.url));
 export const REAL_GIT = spawnSync("which", ["git"], { encoding: "utf8" }).stdout.trim();
-export const relChange = (chain) => `${chain === "openspec" ? "openspec" : "context"}/changes/demo`;
+export const relChange = (chain) => `${chainFixture(chain).liveRoot}/demo`;
 export const PROJECT_POLICY = "context/foundation/agent-smith-policy.json";
 
 export function commitProjectFiles(p, files) {
@@ -63,15 +64,13 @@ export function launchSetup(p, env) {
   return { child, done };
 }
 
-export function fixture(chain = "10x", nest = null, committed = false) {
-  const p = makeProject({ policy: { isolation: { require: true }, claudeCapture: { require: false } }, nest, change: false });
+export function fixture(chain = chains[0].id, nest = null, committed = false) {
+  const p = chainFixture(chain).makeProject({ policy: { isolation: { require: true }, claudeCapture: { require: false } }, nest, change: false });
   p.chain = chain;
-  if (chain === "openspec") fs.rmdirSync(p.changeDir);
   p.changeDir = path.join(p.root, relChange(chain));
   fs.mkdirSync(p.changeDir, { recursive: true });
   fs.writeFileSync(path.join(p.changeDir, "change.md"), "---\nchange_id: demo\nstatus: planned\n---\n");
   fs.writeFileSync(path.join(p.root, "tracked.txt"), "original\n");
-  if (chain === "openspec") fs.writeFileSync(path.join(p.root, "openspec/config.yaml"), "schema: spec-driven\n");
   gitInit(p);
   git(p, ["add", "--", path.relative(p.base, path.join(p.root, "context/foundation")),
     path.relative(p.base, path.join(p.root, "tracked.txt"))]);

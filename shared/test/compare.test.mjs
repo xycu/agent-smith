@@ -7,9 +7,12 @@ import path from "node:path";
 import { removeTree } from "../scripts/remove-tree.mjs";
 import { collectClaudeUsage } from "../scripts/claude-usage.mjs";
 import {
-  cleanupAll, makeProject, planText, writePlan, run, init, next, writeResult, readLogEntries, readMetaFile,
-  gitAvailable, gitEnv, gitInit, commitFiles, git, entry, skipEntry, writeLog, writeMetaFile, preUpgradeDispatch,
+  cleanupAll, run, init, next, writeResult, readLogEntries, readMetaFile, gitAvailable, gitEnv, gitInit,
+  commitFiles, git, entry, skipEntry, writeLog, writeMetaFile, preUpgradeDispatch,
 } from "./helpers.mjs";
+import { chainFixture } from "./chains.mjs";
+
+const { makeProject, planText, writePlan } = chainFixture("10x");
 
 after(cleanupAll);
 
@@ -882,7 +885,6 @@ test("4.3 a pair whose only file difference is complexity.json has no input-file
   const broken = side({ totals: [600], files: { "complexity.json": score }, policy: { score: { file: "../x" } } });
   assert.deepEqual(compare(broken, off).json.warnings, ["input-files-differ:research.md", "legacy-usage-scope"]);
 });
-
 
 test("damaged skipped records retain integrity reasons beside pin, outcome and usage failures", () => {
   const baseline = side({ totals: [1000], over: { model: "haiku" }, skips: ["plan-review"] });

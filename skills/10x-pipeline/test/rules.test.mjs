@@ -1,3 +1,4 @@
+import { ruleProblems } from "../../../shared/test/rule-form.mjs";
 // Rule-form check (ADR-004): every behavior rule is one line,
 // **GIVEN** ... **WHEN** ... **THEN** ... with exactly one bold RFC 2119 keyword.
 import test, { after } from "node:test";
@@ -6,8 +7,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TYPES } from "../../../tools/commit-lint.mjs";
-import { cleanupAll, init, makeProject, next, planText, writeResult, writeReview } from "../../../shared/test/helpers.mjs";
+import { cleanupAll, init, next, writeResult } from "../../../shared/test/helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
+import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 after(() => cleanupAll());
 
@@ -16,28 +18,6 @@ const REPO = path.resolve(SKILL_DIR, "../..");
 
 const BOLD_KEYWORD = /\*\*(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\*/g;
 const BARE_BANNED = /\b(SHALL|REQUIRED|RECOMMENDED|OPTIONAL)\b/;
-const BARE_KEYWORD = /\b(MUST|SHOULD|MAY|SHALL|REQUIRED|RECOMMENDED|OPTIONAL)\b/;
-
-// Returns a list of problems for one rule line. Empty when the line is valid.
-export function ruleProblems(line) {
-  const problems = [];
-  const given = line.indexOf("**GIVEN**");
-  const when = line.indexOf("**WHEN**");
-  const then = line.indexOf("**THEN**");
-  if (given < 0) problems.push("missing **GIVEN**");
-  if (when < 0) problems.push("missing **WHEN**");
-  if (then < 0) problems.push("missing **THEN**");
-  if (given >= 0 && when >= 0 && then >= 0 && !(given < when && when < then)) {
-    problems.push("GIVEN, WHEN, THEN out of order");
-  }
-  const keywords = [...line.matchAll(BOLD_KEYWORD)];
-  if (keywords.length === 0) problems.push("no bold keyword");
-  if (keywords.length > 1) problems.push(`${keywords.length} bold keywords, expected 1`);
-  if (keywords.length === 1 && then >= 0 && keywords[0].index < then) problems.push("keyword before THEN");
-  const bare = line.replace(/\*\*[^*]+\*\*/g, " ").match(BARE_KEYWORD);
-  if (bare) problems.push(`unbolded keyword ${bare[1]}`);
-  return problems;
-}
 
 // Prose lines (no **GIVEN**) carry no bold keyword and no banned upper-case keyword.
 function proseProblems(line) {
@@ -213,18 +193,6 @@ test("the types of the commit rule are Conventional Commits types without chore"
   assert.ok(listed.slice(0, 6).every((t) => TYPES.includes(t) && t !== "chore"));
 });
 
-test("os-apply.md commits the code by type, never chore, and no longer bans commits", () => {
-  const text = fs.readFileSync(path.join(SKILL_DIR, "../openspec-pipeline/prompts/os-apply.md"), "utf8");
-  const rule = text.split("\n").filter((l) => l.includes("**GIVEN**") && l.includes("Conventional Commits subject"));
-  assert.equal(rule.length, 1);
-  assert.match(rule[0], /`feat`, `fix`, `refactor`, `perf`, `test` or `docs`, never `chore`/);
-  assert.match(rule[0], /stage those files one by one by name/);
-  assert.match(rule[0], /leave every file under `openspec\/changes\/\{id\}\/` unstaged/);
-  assert.deepEqual(ruleProblems(rule[0]), []);
-  assert.doesNotMatch(text, /\*\*MUST NOT\*\* commit/);
-  assert.ok(text.split("\n").some((l) => l.includes("**GIVEN**") && l.includes("**MUST NOT** stash")));
-});
-
 test("the suffix no longer reads as a ban on commits", () => {
   const policy = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "policy.json"), "utf8"));
   assert.doesNotMatch(policy.prompts.suffix, /Do not commit unless/);
@@ -243,3 +211,5 @@ test("the router's implement prompt holds the commit rule once, before the RESUL
   assert.equal(lines.filter((l) => l === rule).length, 1);
   assert.ok(lines.indexOf(rule) < lines.findIndex((l) => l.startsWith("RESULT:")));
 });
+
+export { ruleProblems };
