@@ -226,9 +226,9 @@ A step that names a skill reuses the session it already starts. A step without o
 
 #### Automated
 
-- [ ] 1.1 Runner tests pass
-- [ ] 1.2 Status, report and chain tests pass
-- [ ] 1.3 No reference to `proveCodexSkill` remains
+- [x] 1.1 Runner tests pass
+- [x] 1.2 Status, report and chain tests pass
+- [x] 1.3 No reference to `proveCodexSkill` remains
 
 ### Phase 2: Switch the ladder and the docs
 

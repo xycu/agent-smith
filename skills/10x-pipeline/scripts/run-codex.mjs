@@ -10,7 +10,7 @@ import {
 } from "./state.mjs";
 import { validateAction, readResult } from "./runner-dispatch.mjs";
 import { PERMISSION_PROBE } from "./permission-probe.mjs";
-import { proveCodexSkill } from "./runner-toolkit.mjs";
+import { CODEX_FAMILIES, discoverCodex } from "./runner-toolkit.mjs";
 import { removeTree } from "./remove-tree.mjs";
 import { collectCodexUsage, CODEX_USAGE_LIMITS } from "./codex-usage.mjs";
 import { codexChildEnv, codexProfileArgs } from "./codex-startup.mjs";
@@ -286,17 +286,27 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
     const required = validateAction(action, id, chain, "openai");
     const { grant, why } = gitdirGrant(action.permissions ?? null);
     const args = configArgs(action, grant);
-    // Skill discovery runs on the host with exec's profile, cwd and env: a nested app-server cannot start inside the
-    // Linux sandbox. It never depended on the filesystem grant, which the sandboxed Git proof below still proves.
-    if (required.skill) {
-      try { await proveCodexSkill({ skill: required.skill, profile: action.profile, cwd: ROOT, env: codexChildEnv() }); }
-      catch (error) {
-        // A group signal (terminal Ctrl-C) also kills the discovery child; report the cancellation, not a missing skill.
-        if (cancelled) refuse(`Execution cancelled by ${cancelled} during skill discovery.`);
-        const output = sanitizedTail(Buffer.from(failureReason(error)).subarray(-STDERR_TAIL));
-        refuse(`Codex cannot verify ${required.skill} for ${required.template}. No model launched.` + (output ? ` Codex output: ${output}` : ""));
+    // Discovery uses the host's base Codex configuration and no filesystem grant.
+    const family = CODEX_FAMILIES.includes(action.model) ? action.model : null;
+    let resolvedModel = null;
+    if (required.skill || family) {
+      try {
+        resolvedModel = await discoverCodex({ skill: required.skill, family, effort: action.effort, cwd: ROOT, env: codexChildEnv() });
       }
-      if (cancelled) refuse(`Execution cancelled by ${cancelled} during skill discovery.`);
+      catch (error) {
+        const skillFailure = error.stage === "skill";
+        const stage = skillFailure ? "skill" : "model";
+        if (cancelled) refuse(`Execution cancelled by ${cancelled} during ${stage} discovery.`);
+        const output = sanitizedTail(Buffer.from(failureReason(error)).subarray(-STDERR_TAIL));
+        const message = skillFailure
+          ? `Codex cannot verify ${required.skill} for ${required.template}. No model launched.`
+          : `Codex cannot list models for ${family}. No model launched.`;
+        refuse(message + (output ? ` Codex output: ${output}` : ""));
+      }
+      if (cancelled) refuse(`Execution cancelled by ${cancelled} during ${family ? "model" : "skill"} discovery.`);
+      if (family && resolvedModel === null) {
+        refuse(`Codex lists no ${family} model that supports effort ${action.effort}. Set an exact model in the ladder. No model launched.`);
+      }
     }
     const tempRoot = fs.realpathSync(os.tmpdir());
     temp = fs.mkdtempSync(path.join(tempRoot, "agent-smith-codex-"));
@@ -387,7 +397,7 @@ process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ??
     const start = process.hrtime.bigint();
     let completion;
     try {
-      completion = await launch(["exec", ...args, "-m", action.model, "--json", "-o", finalFile, "-"], action.prompt, (chunk) => {
+      completion = await launch(["exec", ...args, "-m", resolvedModel ?? action.model, "--json", "-o", finalFile, "-"], action.prompt, (chunk) => {
         fs.writeSync(transcript, chunk);
         for (let start = 0; start < chunk.length && !protocolError;) {
           const newline = chunk.indexOf(0x0a, start);
@@ -447,7 +457,10 @@ process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ??
     const accounting = collectCodexUsage({ rootThreadId: rootThread, ...settled, delegated, execUsage: latestUsage });
     Object.assign(envelope.usage, accounting.usage);
     envelope.usageEvidence = accounting.usageEvidence;
-    envelope.result = { ...result, usage: envelope.usage, usageEvidence: envelope.usageEvidence };
+    delete result.resolvedModel;
+    if (resolvedModel !== null) envelope.resolvedModel = resolvedModel;
+    envelope.result = { ...result, ...(resolvedModel !== null ? { resolvedModel } : {}),
+      usage: envelope.usage, usageEvidence: envelope.usageEvidence };
     if (accounting.usageEvidence.status === "unavailable") {
       const assumptions = Array.isArray(result.assumptions) ? result.assumptions : [];
       envelope.result.assumptions = [...assumptions,
