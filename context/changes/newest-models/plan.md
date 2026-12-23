@@ -226,18 +226,18 @@ A step that names a skill reuses the session it already starts. A step without o
 
 #### Automated
 
-- [x] 1.1 Runner tests pass
-- [x] 1.2 Status, report and chain tests pass
-- [x] 1.3 No reference to `proveCodexSkill` remains
+- [x] 1.1 Runner tests pass — 1d9ed099
+- [x] 1.2 Status, report and chain tests pass — 1d9ed099
+- [x] 1.3 No reference to `proveCodexSkill` remains — 1d9ed099
 
 ### Phase 2: Switch the ladder and the docs
 
 #### Automated
 
-- [ ] 2.1 Ladder, provenance and handoff tests pass
-- [ ] 2.2 Runner, lock and state tests pass on the new ladder
-- [ ] 2.3 Live KPI tests pass
-- [ ] 2.4 No versioned slug remains in a shipped or project ladder
+- [x] 2.1 Ladder, provenance and handoff tests pass
+- [x] 2.2 Runner, lock and state tests pass on the new ladder
+- [x] 2.3 Live KPI tests pass
+- [x] 2.4 No versioned slug remains in a shipped or project ladder
 
 #### Manual
 
