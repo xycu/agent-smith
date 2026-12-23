@@ -156,6 +156,11 @@ test("1.1 an unreadable plugin.json gives plugin null, and agentFiles hashes age
   const codex = ["--host", "codex", "--provider-mode", "codex"];
   fs.writeFileSync(manifest, "{ not json");
   assert.equal(copyRecord(copy, codex).plugin, null);
+  const project = makeProject();
+  const halted = runCopy(copy, project, ["init", project.id, "--goal", "fix typo"]);
+  assert.equal(halted.status, 1, halted.stdout);
+  assert.match(halted.json.reason, /^Router error: Cannot read \.claude-plugin\/plugin\.json: /);
+  assert.equal(fs.existsSync(project.agentDir), false, "init wrote nothing");
   fs.rmSync(manifest);
   assert.equal(copyRecord(copy, codex).plugin, null);
 

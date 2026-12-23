@@ -28,5 +28,8 @@ async function capture(root) {
   }
 }
 
-const root = nativeCaptureRoot(process.env);
+let root;
+try {
+  root = nativeCaptureRoot(process.env);
+} catch { /* Capture is passive. The step guard and the lifecycle hook report a bad manifest. */ }
 if (root) await capture(root);

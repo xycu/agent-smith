@@ -2,6 +2,8 @@
 
 Each row represents one original test call. Loop variants appear together. The shared tests add the chain name to the original title. No existing OpenSpec cases are removed.
 
+Defect found and fixed with row 93: `next --chain openspec` without `meta.json` stored a `meta.json` with no `chain`, so later commands without `--chain` read the run as 10x. The fix is one line in `shared/scripts/route.mjs`, and the shared case now checks the stored chain.
+
 | No. | File | Original test titles | Target and reason |
 | --- | --- | --- | --- |
 | 1 | churn | a repo with 10 or more recent commits reports source window | Both chains |

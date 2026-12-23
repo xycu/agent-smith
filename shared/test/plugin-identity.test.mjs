@@ -41,20 +41,23 @@ test("plugin identity reads its own manifest on demand and validates the whole n
   }
 });
 
-test("the guard and lifecycle hook exit 2 on a missing or invalid manifest", () => {
+test("the guard and lifecycle hook exit 2 on a missing or invalid manifest, and the passive capture hook stays silent", () => {
   const { root } = pluginCopy();
   const file = path.join(root, ".claude-plugin/plugin.json");
   fs.unlinkSync(file);
   for (const contents of [null, "{", '{"name":"bad--plugin"}']) {
     if (contents !== null) fs.writeFileSync(file, contents);
+    const start = script => spawnSync(process.execPath, [path.join(root, "shared/scripts", script)], {
+      cwd: root, input: "{}", encoding: "utf8", timeout: 5000,
+    });
     for (const script of ["step-guard.mjs", "claude-hook.mjs"]) {
-      const result = spawnSync(process.execPath, [path.join(root, "shared/scripts", script)], {
-        cwd: root, input: "{}", encoding: "utf8", timeout: 5000,
-      });
+      const result = start(script);
       assert.equal(result.status, 2, script + ": " + result.stderr);
       assert.match(result.stderr, /\.claude-plugin\/plugin\.json/);
       assert.equal(result.stdout, "");
     }
+    const passive = start("claude-capture-hook.mjs");
+    assert.deepEqual([passive.status, passive.stdout, passive.stderr], [0, "", ""]);
   }
 });
 
