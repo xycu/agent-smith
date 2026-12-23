@@ -61,7 +61,7 @@ The verdicts and counts describe the code before the fixes below were applied.
 - **Location**: context/changes/plugin-identity/evidence/judgment-3.6-coverage.md
 - **Detail**: Row 3.6 says that the owner reads coverage.md and agrees. It is ticked on the judgment of the unattended step, which its evidence file states openly. This review also found the 24 cases marked 10x only consistent with the plan's rule, but that is not the owner's agreement.
 - **Fix**: The owner reads the 24 rows marked "10x only" in coverage.md before the merge.
-- **Decision**: PENDING — only the owner can give this agreement; the owner has to decide whether the 24 cases marked 10x only are right.
+- **Decision**: APPLIED — the owner agreed with the 24 cases marked 10x only on 2026-12-24; recorded in evidence/judgment-3.6-coverage.md
 
 ## Success criteria checked
 

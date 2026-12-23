@@ -19,3 +19,5 @@ Reasoning, from the test bodies in skills/10x-pipeline/test/{churn,compare,isola
 Verdict: agree with all 24.
 
 Run of the 10x-only cases: `node --test --test-concurrency=2 skills/10x-pipeline/test/{churn,compare,isolation,rollback}.test.mjs` gave tests 24, pass 24, fail 0.
+
+Owner's confirmation, 2026-12-24: the owner agreed with the 24 cases marked "10x only", after they were listed with their reasons.
