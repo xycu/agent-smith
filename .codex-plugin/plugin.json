@@ -1,6 +1,6 @@
 {
   "name": "agent-smith",
-  "version": "1.19.3",
+  "version": "1.20.0",
   "description": "Run 10xDevs and OpenSpec workflows through explicit slash commands, with each step in its own subagent and model and effort routing based on earlier results.",
   "keywords": [
     "orchestration",

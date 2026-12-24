@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.20.0](https://github.com/xycu/agent-smith/compare/v1.19.3...v1.20.0) (2026-12-24)
+
+
+### Features
+
+* **newest-models:** Update agent-smith to the newest Claude Code and Codex models ([#337](https://github.com/xycu/agent-smith/issues/337)) ([de0441f](https://github.com/xycu/agent-smith/commit/de0441fa1c15d3032315435a647cc4a55021a9c2))
+
+
+### Bug Fixes
+
+* **claude-runner:** let the commit proof pass inside the Claude Code sandbox ([#346](https://github.com/xycu/agent-smith/issues/346)) ([f428b20](https://github.com/xycu/agent-smith/commit/f428b2007120b9583cf3a2384a44686dfa454911))
+* **claude-runner:** say why the headless permission preflight refused a step ([#347](https://github.com/xycu/agent-smith/issues/347)) ([7a5fa71](https://github.com/xycu/agent-smith/commit/7a5fa71c95c9cdc02d0ff7b053f311d96cc14f43))
+
 ## [1.19.3](https://github.com/xycu/agent-smith/compare/v1.19.2...v1.19.3) (2026-12-22)
 
 
