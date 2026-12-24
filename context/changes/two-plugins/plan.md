@@ -357,7 +357,7 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Manual
 
-- [ ] 2.5 The new CI job is green on the pull request and each entry stays below 15 minutes
+- [x] 2.5 The new CI job is green on the pull request and each entry stays below 15 minutes — evidence: evidence/command-live-runs.md
 
 ### Phase 3: Publish on Release
 
@@ -395,8 +395,8 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Manual
 
-- [ ] 5.3 Before the merge, a full 10x run on Claude Code ends as done with only 10x-orchestrate enabled
-- [ ] 5.4 Before the merge, a full OpenSpec run on Claude Code ends as done with only openspec-orchestrate enabled
-- [ ] 5.5 Before the merge, a run hosted by Codex starts and completes its first step with each plugin alone
-- [ ] 5.6 Before the merge, a headless Claude step of each plugin completes while the other is installed and enabled
+- [x] 5.3 Before the merge, a full 10x run on Claude Code ends as done with only 10x-orchestrate enabled — evidence: evidence/command-live-runs.md
+- [x] 5.4 Before the merge, a full OpenSpec run on Claude Code ends as done with only openspec-orchestrate enabled — evidence: evidence/command-live-runs.md
+- [x] 5.5 Before the merge, a run hosted by Codex starts and completes its first step with each plugin alone — evidence: evidence/command-live-runs.md
+- [x] 5.6 Before the merge, a headless Claude step of each plugin completes while the other is installed and enabled — evidence: evidence/command-live-runs.md
 - [ ] 5.7 After the merge, both plugins install from the branch plugins on Claude Code and on Codex
