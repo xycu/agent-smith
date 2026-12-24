@@ -9,8 +9,7 @@ import { copyFixture, fixtureId, fixtureRunRoot, seedFixture } from "./live-kpi-
 import { HOST_EFFORTS, HOST_MODELS, buildRecord, recordBytes, recordDetails, routerEvidenceReady, sessionNotes, summaryMarkdown } from "./live-kpi.mjs";
 import { collectFiles, encryptBundle, publicKeyProblem, redact } from "./live-kpi-diagnostics.mjs";
 
-const plugin = path.resolve(import.meta.dirname, "..");
-const scripts = path.join(plugin, "shared/scripts");
+const repository = path.resolve(import.meta.dirname, "..");
 const skills = ["10x-plan", "10x-plan-review", "10x-goal-implement", "10x-impl-review"];
 const versions = { claude: "2.1.311", codex: "0.172.0", openspec: "2.0.0" };
 const configs = ["10x", "openspec"].flatMap(chain => ["claude", "codex", "split"].map(providerMode => ({ chain, providerMode })));
@@ -110,7 +109,7 @@ function configureCodex(source, env) {
     "[permissions.kpi]", 'extends = ":workspace"',
     ...[source, expected].map(cwd => `[projects.${JSON.stringify(cwd)}]\ntrust_level = "trusted"`), "",
   ].join("\n"));
-  fs.copyFileSync(path.join(plugin, ".codex/rules/project.rules"), path.join(env.CODEX_HOME, "rules/project.rules"));
+  fs.copyFileSync(path.join(repository, ".codex/rules/project.rules"), path.join(env.CODEX_HOME, "rules/project.rules"));
 }
 
 function signalGroup(pid, signal) {
@@ -213,6 +212,10 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
     const home = path.join(directory, "home");
     fs.mkdirSync(home, { mode: 0o700 });
     const env = localEnv(home);
+    const build = path.join(directory, "marketplace");
+    command(process.execPath, [path.join(repository, "tools/build-plugins.mjs"), build], repository, env);
+    const pluginName = chain + "-orchestrate";
+    const plugin = path.join(build, "plugins", pluginName);
     const routedCodex = providerMode !== "claude";
     for (const name of ["claude", ...(routedCodex ? ["codex"] : []), ...(chain === "openspec" ? ["openspec"] : [])]) {
       const version = /^(?:codex-cli )?(\d+\.\d+\.\d+)(?: \(Claude Code\))?$/.exec(command(name, ["--version"], source, env).trim())?.[1];
@@ -233,7 +236,7 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
     command(process.execPath, ["--test"], source, env);
     result.failureStage = "launch";
     if (!process.env.ANTHROPIC_API_KEY || (routedCodex && !process.env.CODEX_API_KEY)) throw new Error("missing model credentials");
-    const prompt = `/agent-smith:${chain}-pipeline ${fixtureId} "Collapse repeated dashes in slugify and keep baseline tests green" --rigor lean --provider-mode ${providerMode} --archive false --pr-comment false` +
+    const prompt = `/${pluginName}:${chain}-pipeline ${fixtureId} "Collapse repeated dashes in slugify and keep baseline tests green" --rigor lean --provider-mode ${providerMode} --archive false --pr-comment false` +
       (chain === "10x" ? " --chrome false" : "");
     // A dry run proves setup and credentials, then stops before the billed model launch.
     if (dryRun) result.failureStage = "dry-run";
@@ -252,7 +255,7 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
           if (!routerEvidenceReady(root, chain)) throw new Error("invalid router input");
           const report = fs.lstatSync(path.join(dir, "report.md"), { throwIfNoEntry: false });
           if (report && !report.isFile()) throw new Error("invalid report");
-          const raw = command(process.execPath, [path.join(scripts, "route.mjs"), "status", fixtureId, "--chain", chain, "--report"], root, env);
+          const raw = command(process.execPath, [path.join(plugin, "shared/scripts/route.mjs"), "status", fixtureId, "--chain", chain, "--report"], root, env);
           // A non-object sentinel makes unparsable output read as malformed status, not as missing status.
           if (raw) result.status = false;
           result.status = JSON.parse(raw);
@@ -260,7 +263,7 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
         } catch (error) { note("status", error); result.failureStage ??= "status"; }
         try {
           command(process.execPath, ["--test"], root, env, 120000);
-          command(process.execPath, [path.join(plugin, "fixtures/live-kpi/acceptance.mjs"), root], root, env);
+          command(process.execPath, [path.join(repository, "fixtures/live-kpi/acceptance.mjs"), root], root, env);
           result.acceptance = "pass";
         } catch (error) { note("acceptance", error); result.acceptance = "fail"; result.failureStage ??= "acceptance"; }
       }
@@ -309,7 +312,7 @@ if (isEntryPoint(import.meta.url)) {
       const success = await measure({ chain: process.env.KPI_CHAIN, providerMode: process.env.KPI_MODE,
         runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT, sourceCommit: process.env.GITHUB_SHA,
         directory: fs.mkdtempSync(path.join(dir, "kpi-fixture-")),
-        toolkit: path.join(path.dirname(plugin), "toolkit"), toolkitRef: process.env.KPI_TOOLKIT_REF,
+        toolkit: path.join(path.dirname(repository), "toolkit"), toolkitRef: process.env.KPI_TOOLKIT_REF,
         setupOK: process.env.KPI_SETUP_OK === "true", dryRun: process.env.KPI_DRY_RUN === "true",
         // "default" and an empty value keep the CLI default.
         hostModel: [undefined, "", "default"].includes(process.env.KPI_HOST_MODEL) ? null : process.env.KPI_HOST_MODEL,

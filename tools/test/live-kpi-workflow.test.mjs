@@ -108,7 +108,11 @@ function fakeClaude() {
   const args = process.argv.slice(2);
   assert.equal(args[0], "-p");
   const plugin = args[args.indexOf("--plugin-dir") + 1];
-  assert.ok(fs.existsSync(path.join(plugin, ".claude-plugin/plugin.json")));
+  const chain = fs.existsSync("openspec/config.yaml") ? "openspec" : "10x";
+  const name = chain + "-orchestrate";
+  assert.equal(path.basename(plugin), name);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(plugin, ".claude-plugin/plugin.json"))).name, name);
+  assert.deepEqual(fs.readdirSync(path.join(plugin, "skills")), [chain + "-pipeline"]);
   assert.equal(args[args.indexOf("--permission-mode") + 1], "auto");
   assert.equal(args[args.indexOf("--output-format") + 1], "stream-json");
   assert.ok(args.includes("--verbose"));
@@ -117,8 +121,9 @@ function fakeClaude() {
   // Evidence the encrypted diagnostics bundle collects; the key value must be redacted before encryption.
   fs.mkdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "debug"), { recursive: true });
   fs.writeFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, "debug/session.txt"), "debug line " + process.env.ANTHROPIC_API_KEY);
-  assert.match(prompt, /^\/agent-smith:10x-pipeline collapse-dashes /);
-  assert.match(prompt, /--rigor lean --provider-mode (?:claude|split) --archive false --pr-comment false --chrome false$/);
+  assert.ok(prompt.startsWith("/" + name + ":" + chain + "-pipeline collapse-dashes "));
+  if (chain === "openspec") assert.match(prompt, /--rigor lean --provider-mode claude --archive false --pr-comment false$/);
+  else assert.match(prompt, /--rigor lean --provider-mode (?:claude|split) --archive false --pr-comment false --chrome false$/);
   const mode = prompt.includes("--provider-mode split") ? "split" : "claude";
   // The split run asks for a Sonnet orchestrator at medium effort; the claude run keeps the CLI default.
   assert.equal(args.includes("--model") && args[args.indexOf("--model") + 1], mode === "split" && "sonnet");
@@ -132,8 +137,10 @@ function fakeClaude() {
   const source = process.cwd(), id = "collapse-dashes";
   const root = path.join(source, ".claude/worktrees/agent-smith-" + id);
   const expected = ["10x-goal-implement", "10x-impl-review", "10x-plan", "10x-plan-review"];
-  assert.deepEqual(fs.readdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills")).sort(), expected);
-  for (const name of expected) assert.equal(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills", name, "SKILL.md"), "utf8"), "private-marker claude");
+  if (chain === "10x") {
+    assert.deepEqual(fs.readdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills")).sort(), expected);
+    for (const name of expected) assert.equal(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills", name, "SKILL.md"), "utf8"), "private-marker claude");
+  }
   if (mode === "split") {
     assert.deepEqual(fs.readdirSync(path.join(process.env.HOME, ".agents/skills")).sort(), expected);
     for (const name of expected) assert.equal(fs.readFileSync(path.join(process.env.HOME, ".agents/skills", name, "SKILL.md"), "utf8"), "private-marker ai");
@@ -143,12 +150,12 @@ function fakeClaude() {
     assert.ok(fs.existsSync(path.join(process.env.CODEX_HOME, "rules/project.rules")));
   }
   execFileSync("git", ["worktree", "add", "-b", "agent-smith/" + id, root, "main"], { stdio: "ignore" });
-  const runDir = path.join(root, "context/changes", id, "agent-smith");
+  const runDir = path.join(root, chain === "10x" ? "context/changes" : "openspec/changes", id, "agent-smith");
   fs.mkdirSync(runDir);
-  const meta = { id, chain: "10x", host: "claude", providerMode: mode, rigor: { requested: "lean", level: "lean" },
+  const meta = { id, chain, host: "claude", providerMode: mode, rigor: { requested: "lean", level: "lean" },
     outcome: { action: "done" }, goal: "synthetic run" };
   fs.writeFileSync(path.join(runDir, "meta.json"), JSON.stringify(meta));
-  fs.writeFileSync(path.join(runDir, "run.jsonl"), JSON.stringify({ n: 1, step: "impl-review", model: "sonnet", tier: 2,
+  fs.writeFileSync(path.join(runDir, "run.jsonl"), JSON.stringify({ n: 1, step: chain === "10x" ? "impl-review" : "os-verify", model: "sonnet", tier: 2,
     provider: "claude", effort: "medium", rigor: "lean", startedAt: 100, finishedAt: 110, ok: true, verified: true,
     result: { status: "done" }, usage: { totalTokens: 14 } }) + "\n");
   if (!fs.existsSync(path.join(__dirname, "omit-change"))) {
@@ -179,6 +186,21 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
   cleanGit(["-c", "user.name=fixture", "-c", "user.email=test@example.invalid", "commit", "-m", "test: seed skills"]);
   const toolkitRef = cleanGit(["rev-parse", "HEAD"]).trim();
   fs.writeFileSync(path.join(bin, "claude"), `#!${process.execPath}\n(${fakeClaude.toString()})();\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, "openspec"), `#!/bin/sh
+set -eu
+case "$1" in
+  --version) echo 2.0.0 ;;
+  config) exit 0 ;;
+  init)
+    mkdir -p .claude/skills
+    for skill in openspec-propose openspec-apply-change openspec-verify-change; do
+      mkdir -p ".agents/skills/$skill"
+      touch ".agents/skills/$skill/SKILL.md"
+      ln -s "../../.agents/skills/$skill" ".claude/skills/$skill"
+    done ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o755 });
   // The setup sandbox probe runs its command unless a broken-sandbox marker exists, which makes it exit 0 with no output,
   // as Linux did when it dropped the command's output; neither call sees the key.
   fs.writeFileSync(path.join(bin, "codex"), '#!/bin/sh\ntest -z "$CODEX_API_KEY" || exit 9\nif test "$1" = sandbox; then test -e "$(dirname "$0")/broken-sandbox" && exit 0; shift 2; exec "$@"; fi\n'
@@ -190,13 +212,14 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
   const old = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
   Object.assign(process.env, env);
   try {
-    for (const [index, [providerMode, expectPass]] of [["split", true], ["claude", false]].entries()) {
+    const runs = [["10x", "split", true], ["openspec", "claude", true], ["10x", "claude", false]];
+    for (const [index, [chain, providerMode, expectPass]] of runs.entries()) {
       if (!expectPass) fs.writeFileSync(path.join(bin, "omit-change"), "");
       const directory = fs.mkdtempSync(path.join(base, "scratch-"));
       const dest = fs.mkdtempSync(path.join(base, "artifact-"));
       const output = path.join(dest, "record.json");
-      const diagnostics = expectPass ? { diagnosticsKey: publicKey, diagnosticsOutput: path.join(base, "diagnostics.json") } : {};
-      const config = { chain: "10x", providerMode, runId: "1", runAttempt: String(index + 1), sourceCommit: "b".repeat(40),
+      const diagnostics = expectPass ? { diagnosticsKey: publicKey, diagnosticsOutput: path.join(base, chain + "-diagnostics.json") } : {};
+      const config = { chain, providerMode, runId: "1", runAttempt: String(index + 1), sourceCommit: "b".repeat(40),
         directory, output, toolkit, toolkitRef, setupOK: true, ...diagnostics,
         ...(providerMode === "split" ? { hostModel: "sonnet", hostEffort: "medium" } : {}) };
       const success = await measure(config);
@@ -205,9 +228,11 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
         const text = fs.readFileSync(diagnostics.diagnosticsOutput, "utf8");
         assert.doesNotMatch(text, /private-marker|fake-codex|fake-claude|debug line/);
         const { identity, files } = decryptBundle(text, privateKey);
-        assert.deepEqual(identity, { chain: "10x", providerMode, runId: "1", runAttempt: "1", sourceCommit: "b".repeat(40) });
+        assert.deepEqual(identity, { chain, providerMode, runId: "1", runAttempt: config.runAttempt, sourceCommit: "b".repeat(40) });
         assert.equal(files.get("claude-home/debug/session.txt").toString(), "debug line [redacted]");
         const trace = JSON.parse(files.get("trace.json"));
+        const router = path.join(directory, "marketplace/plugins", chain + "-orchestrate", "shared/scripts/route.mjs");
+        assert.ok(trace.some(entry => entry.args?.[0] === router && entry.args[1] === "status"));
         assert.ok(trace.some(entry => entry.executable === "claude" || entry.executable?.endsWith("/claude") || entry.args?.includes("--version")));
         for (const name of ["result.json", "claude.jsonl", "manifest.json", "git/log.txt", "change/agent-smith/run.jsonl"]) assert.ok(files.has(name), name);
         for (const data of files.values()) assert.doesNotMatch(data.toString("latin1"), /fake-codex|fake-claude/);
@@ -226,6 +251,17 @@ test("fake host proves launch flags, scoped keys, worktree status, single artifa
       assert.equal(bytes.includes(toolkitRef), false);
       assert.doesNotMatch(bytes, /private-marker|fake-codex|fake-claude|sentinel/);
     }
+    // Stop the build at tracked file discovery, with working credentials and a valid toolkit.
+    const failed = { chain: "10x", providerMode: "claude", runId: "5", runAttempt: "1", sourceCommit: "b".repeat(40),
+      directory: fs.mkdtempSync(path.join(base, "scratch-")), output: path.join(base, "failed.json"), toolkit, toolkitRef, setupOK: true };
+    fs.writeFileSync(path.join(bin, "git"), '#!/bin/sh\necho "$1" > "$(dirname "$0")/failed-command"\nexit 1\n', { mode: 0o755 });
+    assert.equal(await measure(failed), false);
+    fs.unlinkSync(path.join(bin, "git"));
+    assert.equal(fs.readFileSync(path.join(bin, "failed-command"), "utf8").trim(), "ls-files");
+    const failure = validateRecord(JSON.parse(fs.readFileSync(failed.output)), failed);
+    assert.equal(failure.failureStage, "setup");
+    assert.equal(failure.hostElapsedMs, null);
+    assert.ok(!fs.existsSync(path.join(failed.directory, "claude.jsonl")));
     // An unknown orchestrator model fails setup before anything is copied or launched.
     const badOutput = path.join(fs.mkdtempSync(path.join(base, "artifact-")), "record.json");
     const bad = { chain: "10x", providerMode: "claude", runId: "3", runAttempt: "1", sourceCommit: "b".repeat(40),

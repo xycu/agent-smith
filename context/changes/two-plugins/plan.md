@@ -363,10 +363,10 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [x] 3.1 Full test suite passes
-- [x] 3.2 The publishing test and the release gate test pass
-- [x] 3.3 Tests prove the first publication, an update, an unchanged build, a refused version and a moved tip
-- [x] 3.4 The pin check finds no unpinned action
+- [x] 3.1 Full test suite passes — da0f2ff5
+- [x] 3.2 The publishing test and the release gate test pass — da0f2ff5
+- [x] 3.3 Tests prove the first publication, an update, an unchanged build, a refused version and a moved tip — da0f2ff5
+- [x] 3.4 The pin check finds no unpinned action — da0f2ff5
 
 #### Manual
 
@@ -377,9 +377,9 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [ ] 4.1 Full test suite passes
-- [ ] 4.2 The Live KPI tests pass with the plugin and the command of each chain
-- [ ] 4.3 A failed build stops the measurement before the model starts, proven by a test
+- [x] 4.1 Full test suite passes
+- [x] 4.2 The Live KPI tests pass with the plugin and the command of each chain
+- [x] 4.3 A failed build stops the measurement before the model starts, proven by a test
 
 #### Manual
 
