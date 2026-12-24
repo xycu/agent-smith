@@ -523,7 +523,4 @@ test("guard: the rule stays where agents read it", () => {
     assert.match(text, /`rmdir`/, skill);
     assert.match(text, /ADR-016/, skill);
   }
-  assert.match(fs.readFileSync(path.join(REPO, "AGENTS.md"), "utf8"), /removeTree/);
-  assert.ok(fs.existsSync(ADR), "ADR-016 exists");
-  assert.match(fs.readFileSync(ADR, "utf8"), /removeTree/);
 });

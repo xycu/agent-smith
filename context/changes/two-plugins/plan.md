@@ -339,21 +339,21 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [x] 1.1 Full test suite passes
-- [x] 1.2 The build test and the one-chain test pass
-- [x] 1.3 A leftover agent-smith:step in a shipped file fails the build, proven by a test
-- [x] 1.4 Two builds of one commit are identical
-- [x] 1.5 claude plugin validate passes for the marketplace and for both plugins
+- [x] 1.1 Full test suite passes — 8d4c2a69
+- [x] 1.2 The build test and the one-chain test pass — 8d4c2a69
+- [x] 1.3 A leftover agent-smith:step in a shipped file fails the build, proven by a test — 8d4c2a69
+- [x] 1.4 Two builds of one commit are identical — 8d4c2a69
+- [x] 1.5 claude plugin validate passes for the marketplace and for both plugins — 8d4c2a69
 
 ### Phase 2: CI From the Built Copies
 
 #### Automated
 
-- [ ] 2.1 Full test suite passes
-- [ ] 2.2 All tests of the 10x copy pass without a checkout around it
-- [ ] 2.3 All tests of the OpenSpec copy pass without a checkout around it
-- [ ] 2.4 Every test title from before the phase still runs somewhere
-- [ ] 2.6 The pin check finds no unpinned action
+- [x] 2.1 Full test suite passes
+- [x] 2.2 All tests of the 10x copy pass without a checkout around it
+- [x] 2.3 All tests of the OpenSpec copy pass without a checkout around it
+- [x] 2.4 Every test title from before the phase still runs somewhere
+- [x] 2.6 The pin check finds no unpinned action
 
 #### Manual
 

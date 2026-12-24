@@ -13,7 +13,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { buildBody, markerFor, parseRepo, pathsToStage, prTitleFor, titleFor } from "../../../shared/scripts/open-pr.mjs";
-import { TYPES, lintSubject } from "../../../tools/commit-lint.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import {
   SCRIPT, REAL_GIT, skip, dirs, tmpDir, GIT_SHIM, PR_URL, REPORT, CHANGE_MD, envFor, g, commitFile, world,
@@ -648,17 +647,9 @@ test("prTitleFor: rank, bang, ignored subjects, chore fallback, lint-valid resul
   assert.equal(t(["Merge branch 'main' into x", 'Revert "feat: x"', "wip", "feat:x", "feature: y", ""]), "chore(demo): Demo title");
   assert.equal(t([]), "chore(demo): Demo title");
   assert.equal(prTitleFor("demo", null, ["fix: x"]), "fix(demo): demo");
-  for (const subjects of [[], ["feat(demo)!: b"], ["revert: x", "docs: y"], ["build: z"]]) assert.equal(lintSubject(t(subjects)), null);
   const long = prTitleFor("demo", `---\ntitle: ${"x".repeat(300)}\n---\n`, ["feat(demo)!: b"]);
   assert.equal(long.length, 256);
   assert.ok(long.startsWith("feat(demo)!: xxx"), long);
-});
-
-test("prTitleFor: the type list is the one of tools/commit-lint.mjs", () => {
-  for (const type of TYPES) assert.equal(prTitleFor("demo", null, [`${type}: x`]), `${type}(demo): demo`);
-  const src = fs.readFileSync(SCRIPT, "utf8");
-  const list = /const TYPE_RANK = \[(.*)\];/.exec(src)[1].split(",").map((x) => x.trim().replaceAll('"', ""));
-  assert.deepEqual([...list].sort(), [...TYPES].sort());
 });
 
 test("repo: https, ssh and scp forms of github.com parse; other hosts and garbage do not", () => {

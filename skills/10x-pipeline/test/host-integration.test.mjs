@@ -148,12 +148,7 @@ test("shared wired prompts explain named skills and bound delegation to collecte
   assert.doesNotMatch(suffix, /AskUserQuestion is unavailable/);
 });
 
-test("the compatibility manifest declares the same shared skills and preserves version ownership", () => {
+test("the compatibility manifest declares the shared skills path", () => {
   const plugin = JSON.parse(fs.readFileSync(new URL("../../../.claude-plugin/plugin.json", import.meta.url), "utf8"));
-  const marketplace = JSON.parse(fs.readFileSync(new URL("../../../.claude-plugin/marketplace.json", import.meta.url), "utf8"));
-  const manifest = JSON.parse(fs.readFileSync(new URL("../../../.release-please-manifest.json", import.meta.url), "utf8"));
   assert.equal(plugin.skills, "./skills/");
-  assert.equal(plugin.version, marketplace.metadata.version);
-  assert.equal(Object.hasOwn(marketplace.plugins[0], "version"), false);
-  assert.equal(plugin.version, manifest["."]);
 });

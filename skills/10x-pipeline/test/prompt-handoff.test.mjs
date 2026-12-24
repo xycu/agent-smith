@@ -7,7 +7,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, init, next, run, writeOverride, writeResult, readLogEntries, readMetaFile, gitInit, git,
+  pluginName, cleanEnv, cleanupAll, init, next, run, writeOverride, writeResult, readLogEntries, readMetaFile, gitInit, git,
   gitEnv, seedRun, writeLog, entry,
 } from "../../../shared/test/helpers.mjs";
 import { codexFixture, execute, calls } from "../../../shared/test/codex-helpers.mjs";
@@ -92,7 +92,7 @@ test("restricted score and advisor tasks retain full rendered instructions", () 
     const action = init(p, "fix typo", ["--rigor", "standard"]).json;
     const e = canonical(p, action);
     if (e.step === "score") {
-      assert.equal(action.agent, "agent-smith:score");
+      assert.equal(action.agent, `${pluginName}:score`);
       assert.match(fs.readFileSync(new URL("../../../agents/score.md", import.meta.url), "utf8"), /Read/);
     } else assert.equal(e.advisor, true);
   }
@@ -359,7 +359,9 @@ test("actual emitted sizes fit normal roots and quantify long path/reason overhe
   assert.ok(rows.at(-1).actionBytes > rows.at(-2).actionBytes + 600);
   const evidence = {
     kind: "synthetic real CLI fixtures; bytes are UTF-8, not tokens",
-    revision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo, encoding: "utf8" }).trim(),
+    revision: fs.existsSync(path.join(repo, ".git"))
+      ? execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo, env: cleanEnv(), encoding: "utf8" }).trim()
+      : undefined,
     sourceState: "working tree; final phase commit records the test source",
     node: process.version,
     command: 'TMPDIR="$PWD/.agent-smith-test-tmp" HANDOFF_MEASUREMENTS=context/changes/step-prompt-by-file/evidence/size-measurements.json node --test --test-name-pattern="actual emitted sizes" skills/10x-pipeline/test/prompt-handoff.test.mjs',

@@ -15,7 +15,7 @@ test("every job of ci.yml uses the self-hosted labels with the fork fallback", (
   const ci = read("ci.yml");
   const runsOn = ci.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("runs-on:"));
   const jobs = ci.slice(ci.indexOf("\njobs:")).split("\n").filter((l) => /^ {2}[\w-]+:\s*$/.test(l)).length;
-  assert.equal(jobs, 2);
+  assert.equal(jobs, 3);
   assert.equal(runsOn.length, jobs);
   for (const line of runsOn) assert.equal(line, EXPECTED);
 });
@@ -24,7 +24,7 @@ test("every job of ci.yml stops after 15 minutes", () => {
   const ci = read("ci.yml");
   const body = ci.slice(ci.indexOf("\njobs:"));
   const blocks = body.split(/\n(?= {2}[\w-]+:\s*\n)/).slice(1);
-  assert.equal(blocks.length, 2);
+  assert.equal(blocks.length, 3);
   for (const block of blocks) assert.equal(block.match(/^ {4}timeout-minutes: 15$/gm)?.length, 1);
 });
 
@@ -38,7 +38,7 @@ test("release.yml stays off self-hosted runners", () => {
 
 const testJob = () => {
   const ci = read("ci.yml");
-  return ci.slice(ci.indexOf("\n  test:"), ci.indexOf("\n  commits:"));
+  return ci.slice(ci.indexOf("\n  test:"), ci.indexOf("\n  plugins:"));
 };
 
 const installStep = () => testJob().split(/\n(?= {6}- )/)
@@ -71,7 +71,7 @@ test("the CI install step propagates failures and exports its own verified execu
     fs.writeFileSync(cli, `#!/bin/sh\nprintf "%s\\n" "$STUB_VERSION"\nexit "$STUB_VERSION_EXIT"\n`, { mode: 0o755 });
     const ambient = `${scratch}/openspec`;
     fs.writeFileSync(ambient, `#!/bin/sh\necho ambient > "$AMBIENT_LOG"\necho 99.0.0\n`, { mode: 0o755 });
-    const command = installStep().split("        run: |\n")[1].split("\n")
+    const command = installStep().split("        run: &install-openspec |\n")[1].split("\n")
       .filter((line) => line.startsWith("          ")).map((line) => line.slice(10)).join("\n");
     const stubs = `
 git() { test "$*" = "--version"; return "$STUB_GIT_EXIT"; }
@@ -280,3 +280,22 @@ for (const tool of ["git", "openspec"]) {
     }
   });
 }
+
+test("built plugin shards use the suite guard, pinned setup and isolated runner copies", () => {
+  const ci = read("ci.yml");
+  const job = ci.slice(ci.indexOf("\n  plugins:"), ci.indexOf("\n  commits:"));
+  assert.deepEqual(job.split("    steps:\n")[1].split("      - name: Install")[0].trim(),
+    testJob().split("    steps:\n")[1].split("      # Required contract")[0].trim());
+  assert.deepEqual([...job.matchAll(/- \{ plugin: ([\w-]+), shard: "([0-9/]+)" \}/g)].map(m => [m[1], m[2]]), [
+    ...[1, 2, 3, 4].map(i => ["10x-orchestrate", i + "/4"]),
+    ...[1, 2].map(i => ["openspec-orchestrate", i + "/2"]),
+  ]);
+  assert.match(installStep(), /run: &install-openspec \|/);
+  assert.match(job, /if: matrix\.plugin == 'openspec-orchestrate'[^]*run: \*install-openspec/);
+  for (const line of [
+    'TMPDIR: ${{ runner.temp }}', 'PLUGIN: ${{ matrix.plugin }}', 'TEST_SHARD: ${{ matrix.shard }}',
+    'build="$(mktemp -d "$RUNNER_TEMP/plugins.XXXXXX")"',
+    'node tools/build-plugins.mjs "$build" --with-tests',
+    'node --experimental-test-coverage tools/test-shards.mjs "$TEST_SHARD" --root "$build/plugins/$PLUGIN"',
+  ]) assert.ok(job.includes(line), line);
+});

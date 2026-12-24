@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { cleanupAll, readLogEntries, writeLog, entry, readMetaFile, writeMetaFile } from "../../../shared/test/helpers.mjs";
+import { pluginName, cleanupAll, readLogEntries, writeLog, entry, readMetaFile, writeMetaFile } from "../../../shared/test/helpers.mjs";
 import { waitForFile } from "../../../shared/test/codex-helpers.mjs";
 import { writePlan, planText, writeReview } from "./fixture.mjs";
 import { runner, fixture, archiveFixture } from "../../../shared/test/claude-runner-cases.mjs";
@@ -78,7 +78,7 @@ test("headless preflight requires a recognized permission mode", () => {
 test("scorer gets its four effective tools and rejects a broader pool, custom mappings or a native advisor", () => {
   const restricted = { score: { minRigor: "standard" }, agents: { restricted: true } };
   const w = fixture("10x", restricted, { scorerCall: true });
-  assert.equal(w.action.agent, "agent-smith:score");
+  assert.equal(w.action.agent, `${pluginName}:score`);
   assert.equal(w.execute().completed, true);
   w.setMode({ extraTool: true });
   assert.equal(w.execute().launched, false);

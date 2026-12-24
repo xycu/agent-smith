@@ -23,9 +23,8 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const readRepo = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
 const DEFAULT = pluginPolicy();
 const PLUGIN = readJson(path.join(REPO, ".claude-plugin/plugin.json"));
-const MARKETPLACE = readJson(path.join(REPO, ".claude-plugin/marketplace.json"));
 const HEX16 = /^[0-9a-f]{16}$/;
-const SCORE_AGENT = "agent-smith:score";
+const SCORE_AGENT = `${pluginName}:score`;
 const STEP_AGENT = `${pluginName}:step`;
 const GOAL = "Add a retry counter to the status output so the report shows how often each step ran again";
 const SCORER = { score: { minRigor: "standard" } };
@@ -282,9 +281,6 @@ test("2.4 agents/score.md has name, description and tools exactly Read, Grep, Gl
 });
 
 test("2.4 every value of agents.steps is <plugin name>:<file> for an existing agents/<file>.md whose name is <file>", () => {
-  // The marketplace serves the repository root as the plugin, so agents/ at the root is the plugin's agent folder.
-  assert.equal(MARKETPLACE.plugins[0].name, PLUGIN.name);
-  assert.equal(MARKETPLACE.plugins[0].source, "./");
   const entries = Object.entries(DEFAULT.agents.steps);
   assert.ok(entries.length > 0);
   for (const [step, value] of entries) {
