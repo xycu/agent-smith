@@ -115,6 +115,6 @@ The wrapper test covers the denied paths without a sandbox, so it runs in CI on 
 
 #### Automated
 
-- [x] 2.1 A real headless `implement` or `os-apply` step returns `launched: true` and `completed: true` with the sandbox on
-- [x] 2.2 The probe passes under `codex sandbox`
-- [x] 2.3 `docs/REFERENCE.md` describes the behavior
+- [x] 2.1 A real headless `implement` or `os-apply` step returns `launched: true` and `completed: true` with the sandbox on — c2f2f32e
+- [x] 2.2 The probe passes under `codex sandbox` — c2f2f32e
+- [x] 2.3 `docs/REFERENCE.md` describes the behavior — c2f2f32e
