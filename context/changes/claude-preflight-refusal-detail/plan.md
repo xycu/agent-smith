@@ -96,7 +96,7 @@ A signing program that always fails stands in for a key the sandbox denies. The 
 
 #### Automated
 
-- [ ] 1.1 The new tests fail on the old runner and pass on the new one
-- [ ] 1.2 The covering test files of both runners pass
-- [ ] 1.3 A real headless committing step with signing on is refused with the signing error in the reason
-- [ ] 1.4 `docs/REFERENCE.md` describes the reason text
+- [x] 1.1 The new tests fail on the old runner and pass on the new one — 2ccfafea
+- [x] 1.2 The covering test files of both runners pass — 2ccfafea
+- [x] 1.3 A real headless committing step with signing on is refused with the signing error in the reason — 2ccfafea
+- [x] 1.4 `docs/REFERENCE.md` describes the reason text — 2ccfafea

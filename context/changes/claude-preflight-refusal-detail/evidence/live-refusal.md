@@ -9,7 +9,10 @@ Claude could not demonstrate the required tool permissions and effective guard d
 
 The same case was refused before the change, with only the first and the third sentence.
 
+## Accepted preflight
+
+The same project and action with `commit.gpgsign=false` returned `launched: true` and `completed: true`, status `done`. The step made two commits in the scratch repository.
+
 ## Limits
 
 - Linux was not checked live.
-- A real accepted preflight was not repeated. The fake CLI covers it with the real hook scripts.
