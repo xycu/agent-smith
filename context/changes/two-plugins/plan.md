@@ -349,11 +349,11 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [x] 2.1 Full test suite passes
-- [x] 2.2 All tests of the 10x copy pass without a checkout around it
-- [x] 2.3 All tests of the OpenSpec copy pass without a checkout around it
-- [x] 2.4 Every test title from before the phase still runs somewhere
-- [x] 2.6 The pin check finds no unpinned action
+- [x] 2.1 Full test suite passes — 66e799a9
+- [x] 2.2 All tests of the 10x copy pass without a checkout around it — 66e799a9
+- [x] 2.3 All tests of the OpenSpec copy pass without a checkout around it — 66e799a9
+- [x] 2.4 Every test title from before the phase still runs somewhere — 66e799a9
+- [x] 2.6 The pin check finds no unpinned action — 66e799a9
 
 #### Manual
 
@@ -363,10 +363,10 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [ ] 3.1 Full test suite passes
-- [ ] 3.2 The publishing test and the release gate test pass
-- [ ] 3.3 Tests prove the first publication, an update, an unchanged build, a refused version and a moved tip
-- [ ] 3.4 The pin check finds no unpinned action
+- [x] 3.1 Full test suite passes
+- [x] 3.2 The publishing test and the release gate test pass
+- [x] 3.3 Tests prove the first publication, an update, an unchanged build, a refused version and a moved tip
+- [x] 3.4 The pin check finds no unpinned action
 
 #### Manual
 
