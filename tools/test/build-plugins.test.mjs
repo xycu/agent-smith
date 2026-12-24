@@ -64,7 +64,7 @@ test("two release builds have identical files, each with its own skill and guard
     }
     for (const folder of [dest, root]) {
       const readme = text(folder, "README.md");
-      assert.ok(readme.includes("/" + name + ":" + skill));
+      assert.ok(readme.includes("/" + name + ":" + skill + (name === "10x-orchestrate" ? " <change-id>" : " <change-name>")));
       assert.ok(readme.includes(name + "@" + market.name));
       assert.match(readme, /Preview until stage 3/);
     }

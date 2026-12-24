@@ -179,6 +179,6 @@ The [release workflow](../../.github/workflows/release.yml) calls [publish-plugi
 
 Both [preview plugins](ADR-026-shared-core-and-chain-interface.md) and their marketplace metadata inherit the repository version. Marketplace entries omit the version. Installers use version changes to detect updates, so each version must identify a single build.
 
-1. For the first publication, dispatch the workflow from `main` without a tag. Older releases lack the builder. [The publisher](../../tools/publish-plugins.mjs) creates an independent root commit on `plugins` containing exactly the build.
+1. For the first publication, dispatch the workflow from `main` without a tag. Older releases lack the builder. [The publisher](../../tools/publish-plugins.mjs) creates an independent root commit on `plugins` containing exactly the build. Every publication refuses uncommitted changes to tracked files and a folder that differs from a fresh build of the source commit, for example one built with tests.
 2. Subsequent commits require a source commit tagged `v<version>` and a higher SemVer version. Each records its source commit and follows the current branch tip. A concurrent advance triggers a fresh comparison and retry without force. An identical tree succeeds without adding a commit.
 3. If publication fails after a release, rerun the failed job or dispatch from `main` with the release tag. If a published build is faulty, fix the source and cut a new release. The publisher rejects changed content at the same version and refuses downgrades.

@@ -9,12 +9,12 @@ const source = path.resolve(import.meta.dirname, "..");
 const marketplace = "agent-smith-plugins";
 const plugins = [
   {
-    name: "10x-orchestrate", displayName: "10x Orchestrate", skill: "10x-pipeline",
+    name: "10x-orchestrate", displayName: "10x Orchestrate", skill: "10x-pipeline", argument: "<change-id>",
     agents: ["step", "score"], keywords: ["10xdevs", "orchestration", "subagents", "model-routing"],
     description: "Run the 10xDevs pipeline with a dedicated subagent and model routing for each step.",
   },
   {
-    name: "openspec-orchestrate", displayName: "OpenSpec Orchestrate", skill: "openspec-pipeline",
+    name: "openspec-orchestrate", displayName: "OpenSpec Orchestrate", skill: "openspec-pipeline", argument: "<change-name>",
     agents: ["step"], keywords: ["openspec", "orchestration", "subagents", "model-routing"],
     description: "Run the OpenSpec pipeline with a dedicated subagent and model routing for each step.",
   },
@@ -50,7 +50,7 @@ function readme(title, entries) {
 
 Preview until stage 3. [Source repository](https://github.com/xycu/agent-smith).
 
-` + entries.map(({ name, skill, description }) => `## ${name}
+` + entries.map(({ name, skill, argument, description }) => `## ${name}
 
 ${description}
 
@@ -64,7 +64,7 @@ Codex
     codex plugin marketplace add xycu/agent-smith --ref plugins
     codex plugin add ${name}@${marketplace}
 
-Run \`/${name}:${skill} <change-id>\` in Claude Code.
+Run \`/${name}:${skill} ${argument}\` in Claude Code.
 `).join("\n");
 }
 

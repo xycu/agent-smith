@@ -25,8 +25,8 @@ function fixture(previous) {
   commitFiles(project, [file, "old.txt"], { message: JSON.stringify({ metadata: { version: previous } }) });
   if (previous) local("push", "origin", "HEAD:" + ref);
   commitFiles(project, ["source"]);
-  function publish(expected = 0) {
-    const result = spawnSync(process.execPath, [script, build], {
+  function publish(expected = 0, folder = build) {
+    const result = spawnSync(process.execPath, [script, folder], {
       env: { ...gitEnv(project), GIT_ALLOW_PROTOCOL: "file" }, cwd: project.root, encoding: "utf8", timeout: 30000,
     });
     assert.equal(result.status, expected, result.error?.message ?? result.stderr);
@@ -71,6 +71,20 @@ test("refuse a changed build at the same version and a downgrade even with a tag
     assert.match(publish(1), /newer than/);
     assert.equal(tip(), first);
   }
+});
+
+test("refuse a build with tests, an edited build and uncommitted source changes", () => {
+  const { bare, publish, project } = fixture();
+  const withTests = scratch().root;
+  buildPlugins(withTests, { withTests: true });
+  assert.match(publish(1, withTests), /unchanged build/);
+  const edited = scratch().root;
+  buildPlugins(edited);
+  fs.appendFileSync(path.join(edited, "plugins/10x-orchestrate/shared/scripts/route.mjs"), "// edited\n");
+  assert.match(publish(1, edited), /unchanged build/);
+  fs.appendFileSync(path.join(project.root, "source"), "edited");
+  assert.match(publish(1), /uncommitted changes/);
+  assert.equal(bare("for-each-ref", ref), "");
 });
 
 test("a competing update during push becomes the parent on retry", () => {

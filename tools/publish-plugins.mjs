@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { removeTree } from "../shared/scripts/remove-tree.mjs";
-import { checkBuild } from "./build-plugins.mjs";
+import { buildPlugins, checkBuild } from "./build-plugins.mjs";
 
 const ref = "refs/heads/plugins";
 
@@ -57,11 +57,22 @@ function tip() {
   return git(["rev-parse", "FETCH_HEAD^{commit}"]);
 }
 
+// The tag proves only the source commit, so the folder must equal a fresh build of that commit.
+function requireSourceBuild(tree) {
+  if (git(["status", "--porcelain", "--untracked-files=no"])) throw new Error("Expected no uncommitted changes to tracked files");
+  const fresh = fs.mkdtempSync(path.join(os.tmpdir(), "publish-plugins-build-"));
+  try {
+    buildPlugins(fresh);
+    if (snapshot(fresh) !== tree) throw new Error("Expected the unchanged build of the source commit, without tests");
+  } finally { removeTree(fresh); }
+}
+
 function publish(folder) {
   const version = checkBuild(folder);
   parts(version);
   const source = git(["rev-parse", "HEAD"]);
   const tree = snapshot(folder);
+  requireSourceBuild(tree);
   for (let attempt = 0; attempt < 4; attempt++) {
     const parent = tip();
     if (parent) {
