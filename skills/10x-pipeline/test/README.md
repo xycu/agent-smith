@@ -88,10 +88,10 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | File | Scope |
 | --- | --- |
 | `skill-loop.test.mjs` | cross-chain Claude Write preflight and result-write recovery, including owned scratch cleanup, startup and intake ordering, and STOP precedence. `SKILL_PATH` and `OPENSPEC_SKILL_PATH` select deliberate-break copies. Checks script-path quoting across both skills and runs documented commands against harmless scripts under paths containing spaces. Also checks required sections, Anti-stall scope, STOP and external runner rules, routing literals, late usage, Bash timeout, publication and archive ordering, and split dispatch/setup contracts. `openspec-skill.test.mjs` checks Anti-stall equality |
-| `nested-subagents.test.mjs` | bounded native children (ADR-018 Amendment 3): depth two, the shared child contract before `RESULT:`, enclosing executor ownership, the sixth anti-stall rule of both skills, the `docs/REFERENCE.md` and ADR-018 checks |
+| `nested-subagents.test.mjs` | bounded native children (ADR-018 Amendment 3): depth two, the shared child contract before `RESULT:`, enclosing executor ownership, the sixth anti-stall rule of both skills, the `docs/REFERENCE.md` checks |
 | `no-recursive-delete.test.mjs` | `removeTree` (ADR-016), including nested and root symlinks, and the guard that keeps recursive or forced deletes out of `shared/`, `skills/`, `agents/`, `docs/`, `tools/`, `.github/`, `hooks/`, `README.md` and `AGENTS.md`; checks the rule stays in `shared/rules/top.md` and out of `prompts.suffix`, in `manual-verify.md` and both `SKILL.md` files, and the test of `cleanupAll`. The scan reads every `.md` there, this file's folder included: name the ban in words, never write a banned command form |
 | `open-pr.test.mjs` | `open-pr.mjs` (ADR-017) with a local bare remote, a linked worktree, a logging Git shim and a fake GitHub client. Covers partial staging recovery, rename paths, case-insensitive host matching, title control characters and the router's publication boundary |
-| `pr-comment.test.mjs` | `pr-comment.mjs`; `GH_LIVE=1` enables the read-only live tests, which a human runs. Also pins that `AGENTS.md` names the script in Hard Rules and Commands |
+| `pr-comment.test.mjs` | `pr-comment.mjs`; `GH_LIVE=1` enables the read-only live tests, which a human runs. |
 | `pr-comment-flag.test.mjs` | `init --pr-comment` stores, keeps and clears `prComment` in `meta.json` on both chains; the `done`, `archive` and `halt` outputs and `status` carry `prComment: true` only when it is set |
 
 ## OpenSpec chain (ADR-013)
@@ -105,7 +105,7 @@ The OpenSpec tests and `openspec-helpers.mjs` live in `skills/openspec-pipeline/
 
 ## tools/test
 
-CI calls `tools/test-shards.mjs <index>/<total>` to discover the same four test globs as the full-suite command. Each shard starts its longest files first, runs two files concurrently and reports coverage. The runner schedules a new file with a five-second estimate, but `test-durations.test.mjs` fails until the file has a measured key. The runner and the Live KPI tools import `isEntryPoint` from the shipped `pr-common.mjs` so their CLI bodies run only on direct invocation.
+CI calls `tools/test-shards.mjs <index>/<total>` to discover the same four test globs as the full-suite command. The `plugins` job adds `--root <folder>` to run a built copy’s shared and skill tests across four 10x shards or two OpenSpec shards. Each shard starts its longest files first, runs two files concurrently and reports coverage. The runner schedules a new file with a five-second estimate, but `test-durations.test.mjs` fails until the file has a measured key. The runner and the Live KPI tools import `isEntryPoint` from the shipped `pr-common.mjs` so their CLI bodies run only on direct invocation.
 
 `tools/test-durations.json` stores elapsed seconds from each file's Node 24 `test:summary` in the post-trim timing pass, with process isolation, coverage and two concurrent files. Refresh a weight when its workload changes. To measure a file from the repository root, replace the example path below. The OpenSpec contract test requires OpenSpec 2.0.0 on `PATH` or selected by `OPENSPEC_BIN`.
 
@@ -130,21 +130,25 @@ Add the quoted repository-relative path as a key in `tools/test-durations.json` 
 | --- | --- |
 | `agents-md-no-imports.test.mjs` | `AGENTS.md`, and `CLAUDE.md` when present, has no `@path` import outside a code span |
 | `both-skills.test.mjs` | Every case that needs both skills: equal anti-stall and `Bash timeout:` text, disjoint policy fragments, prompt references across skills, equal tiers of mirrored steps, OpenSpec policy and rule files in a 10x run, and names shared by the two chains |
+| `build-plugins.test.mjs` | Reproducible marketplace builds, plugin identities, test inclusion and rejection of invalid output |
+| `codex-rules.test.mjs` | `.codex/rules/project.rules` refuses `git push` and every `gh` form by a table checked with an in-test prefix evaluator and, when Codex is installed, with `codex execpolicy check`; no `gh` or `git push` allow remains |
+| `publish-plugins.test.mjs` | First publication, retries, release tags, version checks and competing updates against a local bare remote |
+| `repository-files.test.mjs` | Repository checks moved from skill tests, covering ADRs, project settings, contributor and user guides, marketplace metadata and commit lint |
 | `chain-boundary.test.mjs` | Checks runtime import boundaries, chain folder references, loader errors, matching skill exports, and that the tests of one skill do not use the other |
 | `plugin-separation.test.mjs` | Runs both renamed plugins’ hooks side by side for native and headless steps, including passive capture and a fake CLI |
 | `child-suites-env.test.mjs` | Shared, tool and skill suites run under hostile Git variables and leave the victim repository byte-identical |
-| `one-chain.test.mjs` | Each skill installed alone, including worktree setup, dispatch, status, missing-chain refusal, name collisions and loading the shared tests |
+| `one-chain.test.mjs` | Each built plugin alone, including worktree setup, dispatch, status, missing-chain refusal, name collisions and loading the shared tests |
 | `agents-md-size.test.mjs` | `AGENTS.md` stays at or under 12288 bytes; new detail goes into the index files |
-| `ci-runner.test.mjs` | `runs-on` lines of `ci.yml` and `pr-title.yml` (self-hosted with the fork fallback; ADR-020), the uid guard as the first step of the `test` job and of `pr-title.yml`, that each job of `ci.yml` and the job of `pr-title.yml` has `timeout-minutes: 15`, that the suite step sets `TMPDIR` to `${{ runner.temp }}`, six duration-balanced test shards with two concurrent files each and fail-fast disabled, and that `release.yml` stays hosted |
+| `ci-runner.test.mjs` | `runs-on` lines of `ci.yml` and `pr-title.yml` (self-hosted with the fork fallback; ADR-020), the uid guard as the first step of the `test` job and of `pr-title.yml`, that each job of `ci.yml` and the job of `pr-title.yml` has `timeout-minutes: 15`, that the suite step sets `TMPDIR` to `${{ runner.temp }}`, six repository shards and six built plugin shards with two concurrent files each and fail-fast disabled, and that `release.yml` stays hosted |
 | `test-durations.test.mjs` | Checks every discovered file has a positive, finite weight and reports the exact keys to add, remove or remeasure |
 | `test-shards.test.mjs` | Duration balancing, deterministic assignments including a new file without a timing, invalid shard arguments, runner order, coverage reporting and failure exit status |
 | `commit-lint.test.mjs` | `tools/commit-lint.mjs`: accepted and rejected subjects (no `Merge ` exemption), range mode with a real merge commit, title mode, CLI exit codes |
 | `pr-title-workflow.test.mjs` | `.github/workflows/pr-title.yml` as text: the four `types`, no `pull_request_target`, concurrency group by PR number, title passed through `env:`, name not `CI`; `ci.yml` has no `edited` (ADR-008, Amendment 2) |
-| `release-gate.test.mjs` | a release needs a green CI run of `main`; the CI concurrency rule (ADR-008, Amendment 1) |
+| `release-gate.test.mjs` | a release needs a green CI run of `main`; CI concurrency, release outputs and the hosted publication workflow (ADR-008, Amendments 1 and 5) |
 | `version-check.test.mjs` | `tools/version-check.mjs`: four version fields equal and valid SemVer, no `version` in a marketplace plugin entry, exact description equality and invalid/missing description diagnostics |
 | `workflow-pins.test.mjs` | `tools/workflow-pins.mjs` and its run on this repository: every remote action is pinned to a 40-hex SHA with a version comment, so a tag reference fails the suite. To bump an action, replace the SHA and the version comment together |
 | `live-kpi-fixture.test.mjs` | Chain-specific slug fixtures, baseline and independent acceptance, real worktree setup and filesystem-only terminal publication |
 | `live-kpi.test.mjs` | KPI extraction and validation, evidence coverage, retry and interaction counts, bounded public output, denied-tool and ask-header summary notes, per-step and per-run details with rounded USD |
-| `live-kpi-workflow.test.mjs` | Schedules, dispatch filters, dry run, matrix and job permissions, fake host launch with `--debug`, credential scope, fixture acceptance, failure artifacts, the job summary row and the encrypted diagnostics bundle of a fake run |
+| `live-kpi-workflow.test.mjs` | Schedules, dispatch filters, dry run, matrix and job permissions, per-chain builds, setup failures and fake host launch with `--debug`, credential scope, fixture acceptance, failure artifacts, the job summary row and the encrypted diagnostics bundle of a fake run |
 | `live-kpi-diagnostics.test.mjs` | Diagnostics key checks, regular-file collection, secret redaction, encryption bound to the run identity, wrong-key and tamper rejection, and decryption paths that cannot leave the output folder |
 | `live-kpi-history.test.mjs` | Independent Git history, exact artifact bytes, dispatch-filtered expectations, collisions, missing or rejected artifacts, a lone artifact extracted without its folder, the run summary table and concurrent append retry |

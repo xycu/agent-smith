@@ -10,7 +10,6 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | `claude-capture.test.mjs` | fake Claude launcher and passive hook: consent, fresh session and process binding, private loopback destination, minimized bounded logs, settings conflicts, preserved guards and exit/signal cleanup |
 | `coauthor.test.mjs` | the `coAuthor` trailer (ADR-021): start commit, step commit, rollback snapshot, pre-archive and late-usage commits carry it; `coAuthor: null` gives none; a malformed value halts; parity of `coAuthorProblem`/`coAuthorTrailer` in `state.mjs` with `coAuthorLine` in `open-pr.mjs` |
 | `codex-helpers.mjs` | external-command fixture shared by Codex runner and process-contention tests, with a configurable model catalog, fragmented JSONL, recorded argv/stdin/cwd, recorded token-like environment of each fake process, a controllable child lifetime and a model-free descendant with readiness, termination, release and collection barriers |
-| `codex-rules.test.mjs` | `.codex/rules/project.rules` refuses `git push` and every `gh` form by a table checked with an in-test prefix evaluator and, when Codex is installed, with `codex execpolicy check`; no `gh` or `git push` allow remains |
 | `codex-usage.test.mjs` | hand-authored accounting fixtures for strict releases 0.169.0 or later across root and child metadata and rollout headers, evidence version bounds, schema and reconciliation failures, copied-child boundaries, cache subsets, duplicates and safe bounded sources |
 | `compare.test.mjs` | `compare`: totals, coverage, tokens by model and tier, verdict, `--unpinned`, failure classification in JSON and Markdown |
 | `file-guard.test.mjs` | Guarded regular-file reads and symlink rejection |
@@ -46,13 +45,13 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | `init-usage.test.mjs` | Both-chain transcript and telemetry readiness, replay after policy edits and pre-mode entries, private launcher source probes, bounded model-free Codex version checks, split and legacy provider selection, neutral replay scoping, and the `claudeCapture.require` halting gate (off, unavailable, ready, opt-out and the never-halt cases) |
 | `late-usage-cases.mjs` | Common fixtures for late-usage.test.mjs across test folders |
 | `late-usage.test.mjs` | the `usage` command (ADR-019): arguments and refusals that leave the change folder byte-identical, attaching on both chains, an unchanged and a refused second figure, the rewritten report and cost of an ended run, `compare`, survival of an isolated rollback, and the archive state (folder commit of `archive.usageMessage`, restore after a hook failure, `next` resume with `commit: null`) |
-| `nested-subagents.test.mjs` | bounded native children (ADR-018 Amendment 3): depth two, the shared child contract before `RESULT:`, enclosing executor ownership, the sixth anti-stall rule of both skills, the `docs/REFERENCE.md` and ADR-018 checks |
+| `nested-subagents.test.mjs` | Installed skills’ sixth anti-stall rule and limits on child token evidence |
 | `neutral.test.mjs` | the `orchestrator-error` rerun (ADR-015): same prompt and tier on both chains and in an isolated run, with no failed attempt, rigor rise, budget use or rollback; the `limits.maxNeutralRetries` cap; the `neutralRetries` field of `status`; the `## Neutral reruns` report section |
 | `open-pr-cases.mjs` | Common fixtures for open-pr.test.mjs across test folders |
 | `open-pr.test.mjs` | `open-pr.mjs` (ADR-017) with a local bare remote, a linked worktree, a logging Git shim and a fake GitHub client. Covers partial staging recovery, rename paths, case-insensitive host matching, title control characters and the router's publication boundary |
 | `pr-comment-cases.mjs` | Common fixtures for pr-comment.test.mjs across test folders |
 | `pr-comment-intent.test.mjs` | Router-owned boolean opt-in/reset/resume intent and terminal done/halt/archive propagation on both chains |
-| `pr-comment.test.mjs` | `pr-comment.mjs`; `GH_LIVE=1` enables the read-only live tests, which a human runs. Also pins that `AGENTS.md` names the script in Hard Rules and Commands |
+| `pr-comment.test.mjs` | Comment authorization, capture limitations, terminal publication and archive locking |
 | `prepare-run-cases.mjs` | Common fixtures for prepare-run.test.mjs across test folders |
 | `prepare-run-helpers.mjs` | Shared setup fixtures, JSON assertions and Git wrapper for both pre-init test files |
 | `prepare-run-timeout.test.mjs` | Git deadline failure JSON and subprocess termination with `GIT_TIMEOUT_MS=1000` set for the setup subprocess. The per-call limit defaults to 120000 ms. Also covers setup lock retention through deadline and signal cleanup |

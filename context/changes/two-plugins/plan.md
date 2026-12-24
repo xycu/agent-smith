@@ -377,9 +377,9 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [x] 4.1 Full test suite passes
-- [x] 4.2 The Live KPI tests pass with the plugin and the command of each chain
-- [x] 4.3 A failed build stops the measurement before the model starts, proven by a test
+- [x] 4.1 Full test suite passes — 51b7ccfd
+- [x] 4.2 The Live KPI tests pass with the plugin and the command of each chain — 51b7ccfd
+- [x] 4.3 A failed build stops the measurement before the model starts, proven by a test — 51b7ccfd
 
 #### Manual
 
@@ -390,8 +390,8 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [ ] 5.1 Full test suite passes, including the size limit of AGENTS.md
-- [ ] 5.2 The version check passes and no version field was edited by hand
+- [x] 5.1 Full test suite passes, including the size limit of AGENTS.md
+- [x] 5.2 The version check passes and no version field was edited by hand
 
 #### Manual
 

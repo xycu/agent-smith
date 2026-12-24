@@ -46,7 +46,7 @@ The next paid `codex` and `split` runs (46474910235 and 46474916266, source 380e
 
 ## Amendment 7 — Measure each plugin separately
 
-Starting with `refactor(two-plugins): Live KPI per Plugin (p4)` (on `main`, the squash merge of `two-plugins`), each job builds the marketplace from the revision recorded in `sourceCommit`. Earlier records measure the combined plugin. The weekly schedule no longer runs that plugin.
+Starting with `51b7ccfd` (on `main`, the squash merge of `two-plugins`), each job builds the marketplace from the revision recorded in `sourceCommit`. Earlier records measure the combined plugin. The weekly schedule no longer runs that plugin.
 
 Claude loads only `10x-orchestrate` for 10x or `openspec-orchestrate` for OpenSpec. The prompt names that plugin's pipeline and the same copy supplies the router for `status`. The repository supplies the fixture, independent acceptance check and Codex rules. A failed build records a setup failure before any model call. Workflow inputs and the record schema stay unchanged.
 
