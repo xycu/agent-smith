@@ -5,22 +5,16 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { chainFixture } from "../../shared/test/chains.mjs";
 import {
-  cleanEnv, cleanupAll, copyShared, git, gitEnv, gitInit, readMetaFile, run, scratch, writeResult,
+  cleanEnv, cleanupAll, git, gitEnv, gitInit, readMetaFile, run, scratch, writeResult,
 } from "../../shared/test/helpers.mjs";
 
-after(cleanupAll);
-const source = path.resolve(import.meta.dirname, "../..");
+import { buildPlugins } from "../build-plugins.mjs";
 
-function install(skill) {
-  const { root } = scratch();
-  copyShared(root);
-  for (const dir of [".claude-plugin", ".codex-plugin", "agents", "hooks", "skills/" + skill]) {
-    fs.cpSync(path.join(source, dir), path.join(root, dir), {
-      recursive: true, filter: file => path.basename(file) !== "test",
-    });
-  }
-  return path.join(root, "shared/scripts");
-}
+after(cleanupAll);
+const { root: build } = scratch();
+const { root: withTests } = scratch();
+buildPlugins(build);
+buildPlugins(withTests, { withTests: true });
 
 function snapshot(root) {
   return fs.readdirSync(root, { recursive: true }).sort().map(name => {
@@ -31,14 +25,12 @@ function snapshot(root) {
 
 for (const [chain, absent] of [["10x", "openspec"], ["openspec", "10x"]]) {
   const fixture = chainFixture(chain);
+  const scripts = path.join(build, "plugins", chain + "-orchestrate", "shared/scripts");
   const init = ["init", "demo", "--goal", "fix typo", "--chain", chain];
   const missing = ["init", "demo", "--goal", "fix typo", "--chain", absent];
 
   test(chain + " alone loads shared tests without requesting a missing fixture", () => {
-    const root = path.resolve(install(fixture.skill), "../..");
-    for (const dir of ["shared/test", `skills/${fixture.skill}/test`]) {
-      fs.cpSync(path.join(source, dir), path.join(root, dir), { recursive: true });
-    }
+    const root = path.join(withTests, "plugins", chain + "-orchestrate");
     // Register the suites with just this chain installed. The impossible pattern keeps test bodies
     // out of this check, so calls gated on the installed chain are fine. fake-claude is a CLI.
     const cwd = path.join(root, "shared/test");
@@ -52,7 +44,7 @@ for (const [chain, absent] of [["10x", "openspec"], ["openspec", "10x"]]) {
   });
 
   test(chain + " alone runs init, next and status and respects the missing chain's ownership", () => {
-    const script = path.join(install(fixture.skill), "route.mjs");
+    const script = path.join(scripts, "route.mjs");
     const p = fixture.makeProject();
     const before = snapshot(p.root);
     const refused = run(p, missing, { script });
@@ -97,7 +89,6 @@ for (const [chain, absent] of [["10x", "openspec"], ["openspec", "10x"]]) {
   });
 
   test(chain + " alone prepares a linked worktree and starts an isolated run", () => {
-    const scripts = install(fixture.skill);
     const p = fixture.makeProject({ policy: { isolation: { require: true } } });
     gitInit(p);
     git(p, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);

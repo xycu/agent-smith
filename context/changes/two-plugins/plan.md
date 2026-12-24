@@ -339,11 +339,11 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [ ] 1.1 Full test suite passes
-- [ ] 1.2 The build test and the one-chain test pass
-- [ ] 1.3 A leftover agent-smith:step in a shipped file fails the build, proven by a test
-- [ ] 1.4 Two builds of one commit are identical
-- [ ] 1.5 claude plugin validate passes for the marketplace and for both plugins
+- [x] 1.1 Full test suite passes
+- [x] 1.2 The build test and the one-chain test pass
+- [x] 1.3 A leftover agent-smith:step in a shipped file fails the build, proven by a test
+- [x] 1.4 Two builds of one commit are identical
+- [x] 1.5 claude plugin validate passes for the marketplace and for both plugins
 
 ### Phase 2: CI From the Built Copies
 
