@@ -1,0 +1,10 @@
+- 2.5 — needs a green CI run on the run pull request; this step must not push or call gh, so no CI result or job duration can be read
+- 3.5 — after the merge only; the branch is not merged into main and the manual start publishes to GitHub
+- 3.6 — needs the first release after the merge, which has not happened
+- 4.4 — after the merge only; the dry run is a GitHub Actions workflow start
+- 4.5 — after the merge only; needs one billed real Live KPI run per chain
+- 5.3 — needs a live full 10x pipeline run on Claude Code with only 10x-orchestrate enabled; a step subagent cannot host one, and acceptance.md records no run
+- 5.4 — needs a live full OpenSpec pipeline run on Claude Code with only openspec-orchestrate enabled; a step subagent cannot host one, and acceptance.md records no run
+- 5.5 — needs a live run hosted by Codex with each plugin alone, including installs in the user's Codex configuration outside the run root; acceptance.md records no run
+- 5.6 — needs a live headless Claude pipeline step with both plugins installed and enabled, which changes the user's plugin configuration outside the run root; acceptance.md records no run
+- 5.7 — after the merge only; the branch plugins is created by the publication that follows it
