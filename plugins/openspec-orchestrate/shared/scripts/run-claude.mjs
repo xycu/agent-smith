@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ROOT, ID_RE, acquireRunLock, isObject, parseFlags } from "./state.mjs";
-import { validateAction, readResult } from "./runner-dispatch.mjs";
+import { validateAction, readResult, sanitizedTail } from "./runner-dispatch.mjs";
 import { digest, guardRevision, pluginRoot } from "./claude-hook.mjs";
 import { pluginIdentity } from "./plugin-identity.mjs";
 import { PERMISSION_PROBE } from "./permission-probe.mjs";
@@ -29,7 +29,9 @@ function capabilityProbe(required, scorer) {
     const token = randomUUID();
     const file = path.join(scratch, "write.txt");
     const check = path.join(scratch, "probe.mjs");
-    let program = 'import fs from "node:fs";\n';
+    // Without the stack, which Node prints after the message, the tail of a failed proof holds its cause.
+    let program = 'import fs from "node:fs";\n'
+      + 'process.on("uncaughtException", error => { fs.writeSync(2, String(error?.message ?? error) + "\\n"); process.exit(1); });\n';
     if (required.requiredCli) program += 'import { execFileSync as run } from "node:child_process";\n'
       + 'if (run("openspec", ["--version"], { encoding: "utf8" }).trim() !== "2.0.0") throw Error("OpenSpec 2.0.0 required");\n';
     if (required.mayCommit) program += PERMISSION_PROBE.replace('import fs from "node:fs";', "");
@@ -77,6 +79,7 @@ export async function runClaude(id, chain, action) {
   const leavesPending = () => active.size > 0 || calls.size > 0 || stopped.size !== collected.size;
   const proven = new Set();
   const probeCalls = new Map();
+  let bashOutput = "";
   const terminate = (signal = "SIGTERM") => {
     if (!pid) return;
     const kill = sig => { try { process.kill(-pid, sig); } catch (e) { if (e.code !== "ESRCH") throw e; } };
@@ -270,6 +273,13 @@ export async function runClaude(id, chain, action) {
         }
         effortProven ||= e.effort === action.effort;
         initTools = true;
+      } else if (e.type === "user" && !envelope.launched) {
+        // A failed or denied call fires no PostToolUse. Its error arrives only here.
+        for (const c of Array.isArray(e.message?.content) ? e.message.content : []) {
+          if (c?.type === "tool_result" && c.is_error === true && probeCalls.get(c.tool_use_id) === "bash") {
+            bashOutput = sanitizedTail(typeof c.content === "string" ? c.content : JSON.stringify(c.content ?? ""));
+          }
+        }
       } else if (e.type === "assistant" && e.message?.role === "assistant") {
         if (finished) fail("Claude emitted enclosing assistant output after its terminal event.");
         stop = null;
@@ -281,9 +291,11 @@ export async function runClaude(id, chain, action) {
         if (e.user_message_uuid !== (envelope.launched ? work : qualification)) return;
         if (finished || leavesPending()) fail("Claude returned with unresolved leaf ownership.");
         if (!envelope.launched) {
+          const missing = (scorer ? ["read","write"] : ["read","write","bash","denial"]).filter(k => !proven.has(k));
           if (!sentProbe || !handshake || e.subtype !== "success" || e.is_error !== false || !initTools || !effortProven || !stop || digest(e.result) !== stop
-              || !(scorer ? ["read","write"] : ["read","write","bash","denial"]).every(k => proven.has(k))) {
-            fail("Claude could not demonstrate the required tool permissions and effective guard decisions.");
+              || missing.length) {
+            fail("Claude could not demonstrate the required tool permissions and effective guard decisions."
+              + (missing.length ? ` Not proven: ${missing.join(", ")}.` : ""));
           }
           removeTree(probe.scratch);
           probe = null;
@@ -356,7 +368,8 @@ export async function runClaude(id, chain, action) {
     if (cancellation) fail(`Execution cancelled by ${cancellation}. Native settlement is unverified.`);
     if (!envelope.launched && !unresolvedLeaf && !active.size && !calls.size) {
       lock.clearChild(true);
-      fail((error ?? "Claude closed without a verified preflight.") + " " + startupLimit);
+      fail((error ?? "Claude closed without a verified preflight.") + " " + startupLimit
+        + (bashOutput && !proven.has("bash") ? " Bash output: " + bashOutput : ""));
     }
     if (error || signal || !finished || !terminal) fail(error ?? "Claude closed without a verified enclosing terminal event.");
     if ((code !== 0 || terminal.is_error || terminal.subtype !== "success") && action.action === "archive") fail("Claude archive did not complete.");

@@ -1,7 +1,7 @@
 {
   "name": "10x-orchestrate",
   "displayName": "10x Orchestrate",
-  "version": "1.19.3",
+  "version": "1.20.0",
   "skills": "./skills/",
   "description": "Run the 10xDevs pipeline with a dedicated subagent and model routing for each step.",
   "author": {

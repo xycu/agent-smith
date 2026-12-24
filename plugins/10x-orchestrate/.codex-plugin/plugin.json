@@ -1,6 +1,6 @@
 {
   "name": "10x-orchestrate",
-  "version": "1.19.3",
+  "version": "1.20.0",
   "description": "Run the 10xDevs pipeline with a dedicated subagent and model routing for each step.",
   "keywords": [
     "10xdevs",

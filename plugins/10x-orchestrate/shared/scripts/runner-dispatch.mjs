@@ -11,6 +11,15 @@ import { archiveDescriptor, matchesHeadlessGuard } from "./isolation.mjs";
 
 const refuse = (message) => { throw new Error(message); };
 
+export const OUTPUT_TAIL = 512;
+
+// One line from the last bytes of a stream: a cut multibyte character decodes to U+FFFD and is blanked with every
+// control, format, surrogate and line or paragraph separator, so the result never exceeds its source bytes.
+export function sanitizedTail(source) {
+  return Buffer.from(source).subarray(-OUTPUT_TAIL).toString("utf8")
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}�]/gu, " ").replace(/\s+/g, " ").trim();
+}
+
 export function validateAction(action, id, chain, provider, preflight) {
   const mod = chainModule(chain);
   const policy = loadPolicy(refuse);
