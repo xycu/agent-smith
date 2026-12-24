@@ -62,5 +62,5 @@ One script copies `shared/`, one skill, the hooks and the agents into a folder f
 ## Success Criteria (Summary)
 
 - Each plugin installs alone on Claude Code and Codex and completes a full run of its chain on Claude Code.
-- The tests of each plugin pass from its built copy alone.
+- The tests of each plugin pass from its built copy alone. The new CI job is checked on the pull request by hand, after the run publishes it.
 - A release updates both plugins without manual work.

@@ -93,7 +93,7 @@ One command assembles both plugins and checks the result.
 
 **Intent**: Replace the literal plugin names that `plugin-identity` left in Markdown and JSON.
 
-**Contract**: In `.md` and `.json` files, `agent-smith:step` and `agent-smith:score` get the name of the own plugin, and the two pipeline commands get the name of the plugin that owns the command. After that, the build fails when any file still contains one of these literals. It never changes a script. Test files are outside both the replacement and the check.
+**Contract**: In `.md` and `.json` files, `agent-smith:step` gets the name of the own plugin, `agent-smith:score` gets `10x-orchestrate:score` in both plugins because only that plugin has the agent, and the two pipeline commands get the name of the plugin that owns the command. After that, the build fails when any file still contains one of these literals. It never changes a script. Test files are outside both the replacement and the check.
 
 #### 4. Check of the result
 
@@ -125,11 +125,11 @@ Every pull request builds both plugins and runs the tests of each without the re
 
 #### 1. Checks of repository files
 
-**File**: `shared/test/codex-rules.test.mjs`, and in `skills/10x-pipeline/test/`: `advisor`, `agents`, `host-integration`, `nested-subagents`, `no-recursive-delete`, `open-pr`, `pr-comment`, `prompt-handoff`, `rules` and `skill-loop`; new or existing files in `tools/test/`
+**File**: `shared/test/codex-rules.test.mjs`, `shared/test/step-safety-cases.mjs`, in `skills/10x-pipeline/test/`: `advisor`, `agents`, `claude-runner`, `host-integration`, `nested-subagents`, `no-recursive-delete`, `open-pr`, `pr-comment`, `prompt-handoff`, `rules` and `skill-loop`; `skills/openspec-pipeline/test/openspec-skill.test.mjs`; new or existing files in `tools/test/`
 
 **Intent**: Let a plugin's tests depend only on files that the plugin ships.
 
-**Contract**: Cases that read ADRs, `AGENTS.md`, the root `README.md`, `marketplace.json`, `.claude/settings.json`, `.codex/` or `tools/` move to `tools/test/`. Cases about shipped files stay. `prompt-handoff` records the Git revision only when there is one. `no-recursive-delete.test.mjs` keeps its place, because `AGENTS.md` names it. Four of these files fail as a whole today, so run the copy again after each fix and move what appears then. No assertion gets lost.
+**Contract**: Cases that read ADRs, `AGENTS.md`, the root `README.md`, `marketplace.json`, `.claude/settings.json`, `.codex/` or `tools/` move to `tools/test/`. Cases about shipped files stay. The build renames the plugin in Markdown and JSON but not in test files, so a test that expects `agent-smith:step`, `agent-smith:score` or a pipeline command from a shipped file, or from router output made from one, builds it from `pluginName` of `shared/test/helpers.mjs`. In the repository the same test still expects `agent-smith`. `prompt-handoff` records the Git revision only when there is one. `no-recursive-delete.test.mjs` keeps its place, because `AGENTS.md` names it. Four of these files fail as a whole today, so run the copy again after each fix and move what appears then. No assertion gets lost.
 
 #### 2. Shards for a built copy
 
@@ -155,8 +155,11 @@ Every pull request builds both plugins and runs the tests of each without the re
 - All tests of the 10x copy pass without a checkout around it
 - All tests of the OpenSpec copy pass without a checkout around it
 - Every test title from before the phase still runs somewhere, checked by comparing the title lists
-- The new CI job is green on the pull request and each of its entries stays below 15 minutes
 - `node tools/workflow-pins.mjs` finds no unpinned action
+
+#### Manual Verification:
+
+- The new CI job is green on the pull request and each of its entries stays below 15 minutes
 
 ---
 
@@ -174,7 +177,7 @@ Each release puts the build of its tag on the branch `plugins`.
 
 **Intent**: Add a build to the branch without ever rewriting it.
 
-**Contract**: `node tools/publish-plugins.mjs <build folder>` makes one commit whose files are exactly the build and whose parent is the current tip of `plugins`. The first commit has no parent. It pushes without force and tries again when the tip has moved. The subject is `chore(plugins): build v<version>` and the body names the source commit. The same files as on the tip mean success without a commit. The same version with other files, or a lower version, is an error. The tests use a local bare repository.
+**Contract**: `node tools/publish-plugins.mjs <build folder>` makes one commit whose files are exactly the build and whose parent is the current tip of `plugins`. The first commit has no parent. It pushes without force and tries again when the tip has moved. The subject is `chore(plugins): build v<version>` and the body names the source commit. The same files as on the tip mean success without a commit. The same version with other files, or a lower version, is an error. A commit on an existing branch is made only when the source commit carries the tag `v<version>`, so content that was never released cannot reach the branch; only the first commit may come from an untagged `main`. The tests use a local bare repository.
 
 #### 2. Workflow
 
@@ -182,7 +185,7 @@ Each release puts the build of its tag on the branch `plugins`.
 
 **Intent**: Publish after each release, and by hand when needed.
 
-**Contract**: `publish-plugins.yml` builds and publishes. It starts from `release.yml` with the new tag as input, or by hand from `main`. In `release.yml` the existing job passes on `release_created` and `tag_name`, and a second job calls the workflow only when a release was made. Only one publication runs at a time and none is cancelled. The only permission is `contents: write`. The trigger and the conditions of the release job stay unchanged, and the test covers both jobs.
+**Contract**: `publish-plugins.yml` builds and publishes. It starts from `release.yml` with the new tag as input, or by hand from `main` with an optional tag. It builds the tag when one is given and `main` otherwise, and its checkout fetches the tags. A failed publication after a release is repaired by running the failed job again or by a start by hand with that tag. In `release.yml` the existing job passes on `release_created` and `tag_name`, and a second job calls the workflow only when a release was made. Only one publication runs at a time and none is cancelled. The only permission is `contents: write`, and the job runs on `ubuntu-latest`, as `release.yml` does, because it holds a write token (ADR-020). The trigger and the conditions of the release job stay unchanged, and the test covers both jobs.
 
 ### Success Criteria:
 
@@ -350,8 +353,11 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 - [ ] 2.2 All tests of the 10x copy pass without a checkout around it
 - [ ] 2.3 All tests of the OpenSpec copy pass without a checkout around it
 - [ ] 2.4 Every test title from before the phase still runs somewhere
-- [ ] 2.5 The new CI job is green on the pull request and each entry stays below 15 minutes
 - [ ] 2.6 The pin check finds no unpinned action
+
+#### Manual
+
+- [ ] 2.5 The new CI job is green on the pull request and each entry stays below 15 minutes
 
 ### Phase 3: Publish on Release
 
