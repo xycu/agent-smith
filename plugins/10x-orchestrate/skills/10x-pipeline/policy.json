@@ -1,0 +1,308 @@
+{
+  "splitProviders": { "10x": { "otherSteps": ["plan", "implement"], "hostTemplates": {} } },
+  "steps": {
+    "plan":        { "skill": "10x-plan",           "baseTier": 5, "minTier": 2, "maxTier": 7, "interactive": true },
+    "plan-review": { "skill": "10x-plan-review",    "baseTier": 2, "minTier": 1, "maxTier": 6, "interactive": true },
+    "implement":   { "skill": "10x-goal-implement", "baseTier": 3, "minTier": 2, "maxTier": 7 },
+    "impl-review": { "skill": "10x-impl-review",    "baseTier": 3, "minTier": 2, "maxTier": 6, "interactive": true },
+    "fix":         { "skill": null,                 "baseTier": 3, "minTier": 2, "maxTier": 7 },
+    "archive":     { "skill": "10x-archive",        "baseTier": 3, "minTier": 3, "maxTier": 3, "interactive": true },
+    "research":     { "skill": "10x-research",      "baseTier": 3, "minTier": 2, "maxTier": 6, "interactive": true },
+    "domain-brief": { "skill": null,                "baseTier": 3, "minTier": 3, "maxTier": 6, "interactive": true },
+    "frame":        { "skill": "10x-frame",         "baseTier": 5, "minTier": 5, "maxTier": 5, "interactive": true },
+    "manual-verify": { "skill": null,               "baseTier": 2, "minTier": 2, "maxTier": 6 },
+    "score":         { "skill": null,               "baseTier": 0, "minTier": 0, "maxTier": 1 }
+  },
+  "complexity": {
+    "appliesTo": ["plan-review", "implement", "impl-review", "fix"],
+    "simple": { "discount": { "plan": 1, "plan-review": 1, "implement": 1, "impl-review": 1, "fix": 0 } }
+  },
+  "escalation": {
+    "rethinkBump": 2,
+    "reviseBump": 1,
+    "rejectedBump": 1,
+    "noisyPlanReviewWarnings": 3,
+    "noisyPlanReviewBump": 1,
+    "hardChangeReviewerBump": 1,
+    "cleanReviewDrop": 1,
+    "firstAttempt": { "templates": ["implement", "implement-segment", "implement-tdd", "implement-e2e"] }
+  },
+  "review": {
+    "reviseToleranceWarnings": 1,
+    "fixOnNeedsAttention": true,
+    "openFindings": {
+      "enabled": true,
+      "closedDecisions": ["APPLIED", "FIXED", "ACCEPTED", "SKIPPED", "DISMISSED"],
+      "onOpen": "halt"
+    },
+    "confirmRounds": { "lean": 0, "standard": 0, "thorough": 0 }
+  },
+  "rigor": {
+    "skipPlanReviewAt": ["lean"],
+    "tierOffset": { "lean": { "impl-review": -1 } }
+  },
+  "limits": {
+    "maxPlanRevisions": 2
+  },
+  "agents": {
+    "steps": { "score": "10x-orchestrate:score" }
+  },
+  "advisor": {
+    "templates": ["plan", "implement", "implement-segment"]
+  },
+  "preplan": {
+    "order": ["research", "domain-brief", "frame"],
+    "gates": {
+      "research": {
+        "minRigor": "thorough",
+        "skipIf": ["researchExists"],
+        "template": "research",
+        "variants": [{ "when": "repoMapExists", "template": "research-with-map" }]
+      },
+      "domain-brief": {
+        "minRigor": "thorough",
+        "when": ["aggregateGap", "dependencyLeak"],
+        "skipIf": ["briefExists"],
+        "variants": [
+          { "when": "aggregateGap", "template": "domain-aggregate" },
+          { "when": "dependencyLeak", "template": "domain-acl" }
+        ]
+      },
+      "frame": {
+        "minRigor": "thorough",
+        "when": ["framingDoubt"],
+        "skipIf": ["frameExists"],
+        "template": "frame"
+      }
+    },
+    "artifacts": {
+      "research": "research.md",
+      "research-with-map": "research.md",
+      "research-revise": "research.md",
+      "domain-aggregate": "refactor-invariant-aggregate.md",
+      "domain-acl": "refactor-anti-corruption-layer.md",
+      "frame": "frame.md",
+      "frame-rethink": "frame.md"
+    },
+    "predicates": {
+      "repoMapExists": { "file": "context/map/repo-map.md", "frontmatter": { "artifact": "repo-map" } },
+      "aggregateGap": {
+        "files": ["context/domain/domain-distillation.md", "context/domain/01-domain-distillation.md"],
+        "statuses": ["declared", "ignored", "contradicted"],
+        "minWordLength": 4,
+        "stopwords": [
+          "the", "and", "for", "with", "from", "that", "this", "into", "when", "then", "must", "only", "each", "every",
+          "also", "been", "both", "does", "done", "else", "have", "here", "just", "more", "most", "much", "same", "some",
+          "such", "than", "their", "them", "they", "there", "these", "those", "were", "what", "where", "which", "while",
+          "will", "would", "your",
+          "page", "view", "add", "fix", "update", "change", "make", "should", "work", "code", "test", "tests", "file",
+          "files", "data", "new", "use", "using"
+        ]
+      },
+      "dependencyLeak": {
+        "goalWords": ["vendor", "sdk", "third-party", "third party", "wrapper", "adapter", "leak", "anti-corruption", "swap out", "external api"]
+      },
+      "framingDoubt": {
+        "goalWords": ["root cause", "should we even", "is this the right", "challenge the assumption", "rethink", "before i plan", "caused by", "because", "assuming"]
+      }
+    },
+    "loops": {
+      "minRigor": "thorough",
+      "rethinkToFrame": 1,
+      "reviseResearchAfter": 1,
+      "reviseResearchMax": 1
+    }
+  },
+  "score": {
+    "minRigor": "standard",
+    "file": "complexity.json",
+    "schemaVersion": 1,
+    "maxBytes": 65536,
+    "scale": { "min": 0, "max": 3 },
+    "factors": {
+      "cognitive": ["ambiguity", "novelty", "coupling"],
+      "execution": ["discovery", "volume", "verification"]
+    },
+    "confidences": ["low", "medium", "high"],
+    "maxAttempts": 3,
+    "maxInvalid": 2,
+    "shift": {
+      "plan": { "sum": "cognitive", "templates": ["plan"], "up": 7, "down": null },
+      "implement": { "sum": "execution", "templates": ["implement", "implement-segment", "implement-tdd", "implement-e2e"], "up": 7, "down": 2 },
+      "downMinConfidence": "medium",
+      "downMaxUnknowns": 2
+    }
+  },
+  "prompts": {
+    "plan": "Run /10x-plan {id} {goal}{artifacts}\nWrite the plan to context/changes/{id}/plan.md with a valid ## Progress section.",
+    "plan-revise": "Run /10x-plan {id}{artifacts}\nRevise the existing context/changes/{id}/plan.md. Resolve every CRITICAL finding and every WARNING with a clear fix in context/changes/{id}/reviews/plan-review.md (verdict: {verdict}). Keep the ## Progress contract, step indices and titles.{authority}",
+    "plan-review": [
+      "Run /10x-plan-review context/changes/{id}/plan.md\nSave the review to context/changes/{id}/reviews/plan-review.md.",
+      "@prompts/plan-review-apply.md"
+    ],
+    "plan-review-confirm": [
+      "Run /10x-plan-review context/changes/{id}/plan.md\nSave the review to context/changes/{id}/reviews/plan-review.md.",
+      "@prompts/plan-review-confirm.md",
+      "@prompts/plan-review-apply.md"
+    ],
+    "implement": "Run /10x-goal-implement {id}\nImplement every pending #### Automated row of context/changes/{id}/plan.md.\n- **GIVEN** `/10x-goal-implement` delegates phase code or a gate fix **WHEN** you run it in this step **THEN** you **MUST** apply the shared child contract, collect the work and retain gates, Progress and authorized commits in this enclosing step.\n- **GIVEN** a phase changed files outside `context/changes/{id}/` **WHEN** its gates pass **THEN** you **MUST** commit those files before you write the RESULT line, under a Conventional Commits subject `<type>({id}): <summary>` whose type is `feat`, `fix`, `refactor`, `perf`, `test` or `docs`, never `chore`.",
+    "impl-review": [
+      "Run /10x-impl-review context/changes/{id}/plan.md\nReview the full plan. Save the report to context/changes/{id}/reviews/impl-review.md.",
+      "@prompts/impl-review-apply.md",
+      "@prompts/impl-review-lessons.md"
+    ],
+    "fix": "Fix the findings in context/changes/{id}/reviews/impl-review.md (verdict: {verdict}). Fix every CRITICAL finding, then every WARNING with a clear fix. Stay inside the plan's scope. Run the plan's automated success criteria and the test files that cover the files you changed (not the full suite, CI runs it). Commit with Conventional Commits (fix: ...). Do not edit ## Progress or the review file.",
+    "archive": "Run /10x-archive {id}\n- **GIVEN** `/10x-archive` would ask its warnings question and every warning is pending Manual Progress rows only, Progress rows without a SHA suffix, a status other than `implemented` or `impl_reviewed`, or a SHA history diagnostic **WHEN** you are an unattended subagent **THEN** you **MUST** proceed as if the answer were `Continue archiving` (the label may read `Continue archiving (Recommended)`; match the prefix).\n- **GIVEN** `/10x-archive` would ask its repoint question (`Update and archive`, `Archive without repointing`, `Cancel`) and no listed warning is a blocking warning **WHEN** you are an unattended subagent **THEN** you **MUST** proceed as if the answer were `Archive without repointing` (the Polish label `Archiwizuj bez podmiany` is the same answer).\n- **GIVEN** the SHA history check finds no remote, integration branch, implementation PR or integrating commit, or its `git fetch` fails, or it reports SHAs outside the target history **WHEN** the skill would ask you to identify, confirm or choose any of them **THEN** you **MUST** skip repointing, treat the diagnostics as warnings and answer the warnings question by the rules here, without asking.\n- **GIVEN** `/10x-archive` tells you to ask a question as plain text and wait because no question tool exists **WHEN** the question is the warnings question, the repoint question or a SHA history question **THEN** you **MUST NOT** ask it or end your turn to wait, and you continue in the same turn with the answer given here.\n- **GIVEN** the warnings include `Uncertain review coverage`, `Missing review coverage for phases`, `No impl-review found`, `No plan.md found`, a pending Automated row or pending Progress rows with no Automated and Manual breakdown (these are the blocking warnings), or `/10x-archive` stops on a hard block or asks a question not covered here **WHEN** you cannot continue **THEN** you **MUST** finish with status `blocked` and the printed reason in `note`.\n- **GIVEN** a blocking warning is listed **WHEN** the skill also shows its repoint question or its warnings question **THEN** the blocking rule above **MUST** win over the answers given here, and you answer neither question.\n- **GIVEN** `/10x-archive` prints a warning, a SHA diagnostic or a roadmap notice **WHEN** you write the RESULT line **THEN** you **MUST** copy each one into `assumptions`.\n- **GIVEN** `/10x-archive` has finished or stopped **WHEN** you have more to do **THEN** you **MUST NOT** write any file under `context/changes/{id}/` or `context/archive/`.",
+    "research": [
+      "Run /10x-research {id} {goal}\nWrite the findings to context/changes/{id}/research.md."
+    ],
+    "research-with-map": [
+      "@prompts/research-with-map.md"
+    ],
+    "research-revise": [
+      "Run /10x-research {id}\nThis is a follow-up that closes the gaps named in context/changes/{id}/reviews/plan-review.md (verdict: {verdict}). Append the new findings to context/changes/{id}/research.md and update last_updated.",
+      "- **GIVEN** context/changes/{id}/research.md already holds findings **WHEN** you add the follow-up **THEN** you **MUST NOT** rewrite the earlier findings.",
+      "- **GIVEN** the skill would ask the user a new question **WHEN** you run the follow-up **THEN** you **MUST NOT** ask it and you decide from the review findings."
+    ],
+    "score": [
+      "Score the complexity of change {id} before it is planned. Goal: {goal}{artifacts}",
+      "@prompts/score.md"
+    ],
+    "domain-aggregate": "@prompts/invariant-aggregate-refactor.md",
+    "domain-acl": "@prompts/anti-corruption-layer.md",
+    "frame": [
+      "Run /10x-frame {id} {goal}\nWrite the brief to context/changes/{id}/frame.md.",
+      "@prompts/frame-unattended.md"
+    ],
+    "frame-rethink": [
+      "Run /10x-frame {id}\nPlan review context/changes/{id}/reviews/plan-review.md returned {verdict}. Treat its findings as the observation to test. Update context/changes/{id}/frame.md in place. When that file does not exist, write it there as a new brief.",
+      "@prompts/frame-unattended.md"
+    ],
+    "frame-authority": "- **GIVEN** context/changes/{id}/frame.md is listed under the upstream artifacts **WHEN** you revise the plan **THEN** you **MUST** treat its reframed problem statement as authoritative: rework every phase and row that contradicts it, and apply the Progress contract (format, numbering and checkbox syntax) to the result, because this rule wins over the line that keeps step indices and titles.",
+    "implement-segment": [
+      "Run /10x-goal-implement {id} phase {phase}\nImplement every pending #### Automated row of phases {phase} to {lastPhase} in context/changes/{id}/plan.md.",
+      "- **GIVEN** phase {lastPhase} is done **WHEN** later phases still have pending rows **THEN** you **MUST NOT** start them.",
+      "- **GIVEN** `/10x-goal-implement` delegates phase code or a gate fix **WHEN** you run it in this step **THEN** you **MUST** apply the shared child contract, collect the work and retain gates, Progress and authorized commits in this enclosing step.",
+      "- **GIVEN** a phase changed files outside `context/changes/{id}/` **WHEN** its gates pass **THEN** you **MUST** commit those files before you write the RESULT line, under a Conventional Commits subject `<type>({id}): <summary>` whose type is `feat`, `fix`, `refactor`, `perf`, `test` or `docs`, never `chore`."
+    ],
+    "implement-e2e": [
+      "Run /10x-e2e {id} phase {phase}",
+      "@prompts/executor-e2e.md"
+    ],
+    "implement-tdd": [
+      "Run /10x-tdd {id} phase {phase}",
+      "@prompts/executor-tdd.md"
+    ],
+    "impl-review-confirm": [
+      "Run /10x-impl-review context/changes/{id}/plan.md\nReview the full plan. Save the report to context/changes/{id}/reviews/impl-review.md.",
+      "@prompts/impl-review-confirm.md",
+      "@prompts/impl-review-apply.md",
+      "@prompts/impl-review-lessons.md"
+    ],
+    "implement-retry": [
+      "Run /10x-goal-implement {id} phase {phase}",
+      "@prompts/executor-retry.md",
+      "- **GIVEN** a phase changed files outside `context/changes/{id}/` **WHEN** its gates pass **THEN** you **MUST** commit those files before you write the RESULT line, under a Conventional Commits subject `<type>({id}): <summary>` whose type is `feat`, `fix`, `refactor`, `perf`, `test` or `docs`, never `chore`."
+    ],
+    "impl-review-warn": [
+      "Run /10x-impl-review context/changes/{id}/plan.md\nReview the full plan. Save the report to context/changes/{id}/reviews/impl-review.md.",
+      "@prompts/impl-review-warn.md",
+      "@prompts/impl-review-apply.md",
+      "@prompts/impl-review-lessons.md"
+    ],
+    "plan-replan": [
+      "Run /10x-plan {id}\nThe implementation of context/changes/{id}/plan.md failed repeatedly. Revise that plan so the failed work can succeed. Last failure note: {failure}",
+      "- **GIVEN** a row of the `## Progress` section is ticked `[x]` **WHEN** you revise the plan **THEN** you **MUST NOT** untick, rename, renumber or delete it.",
+      "- **GIVEN** the failure note shows that pending work cannot be done as the plan says **WHEN** you revise the plan **THEN** you **MUST** change the pending rows and the phase text that carry that work, and add rows with the next free index for work the note shows is missing.",
+      "- **GIVEN** you save the revised plan **WHEN** you check the `## Progress` section **THEN** you **MUST** keep at least one pending `[ ]` Automated row.",
+      "- **GIVEN** you edit the `## Progress` section **WHEN** you save it **THEN** you **MUST** keep its contract: the phase headings, the `#### Automated` and `#### Manual` sections, the checkbox syntax and the step indices.",
+      "- **GIVEN** you revise the plan **WHEN** you finish **THEN** you **MUST NOT** change code, tests or any file outside the change folder.",
+      "- **GIVEN** the skill would ask the user a question **WHEN** you run unattended **THEN** you **MUST** decide from the failure note, the plan and the code, and list the decision as an assumption."
+    ],
+    "plan-rejected": [
+      "Run /10x-plan {id}\nThe implementation review returned {verdict}: see context/changes/{id}/reviews/impl-review.md. Revise context/changes/{id}/plan.md so that the findings of that review become work the plan covers.",
+      "- **GIVEN** a row of the `## Progress` section is ticked `[x]` **WHEN** you revise the plan **THEN** you **MUST NOT** untick, rename, renumber or delete it.",
+      "- **GIVEN** a finding of the review needs new work **WHEN** you revise the plan **THEN** you **MUST** add pending Automated rows with the next free index, in a new phase or at the end of the phase they belong to.",
+      "- **GIVEN** you save the revised plan **WHEN** you check the `## Progress` section **THEN** you **MUST** keep at least one pending `[ ]` Automated row.",
+      "- **GIVEN** you edit the `## Progress` section **WHEN** you save it **THEN** you **MUST** keep its contract: the phase headings, the `#### Automated` and `#### Manual` sections, the checkbox syntax and the step indices.",
+      "- **GIVEN** you revise the plan **WHEN** you finish **THEN** you **MUST NOT** change code, tests, the review file or any file outside the change folder.",
+      "- **GIVEN** the skill would ask the user a question **WHEN** you run unattended **THEN** you **MUST** decide from the review findings, the plan and the code, and list the decision as an assumption."
+    ],
+    "manual-verify": [
+      "Prove the pending #### Manual rows of context/changes/{id}/plan.md on your own, and tick only the rows you proved. Rows rejected by the router last time: {unproven}. Browser rows: {browserRows}",
+      "@prompts/manual-verify.md",
+      "- **GIVEN** a Browser row, or another row that needs a browser, is pending or was rejected **WHEN** you start to prove it **THEN** you **MUST** load the `mcp__claude-in-chrome__*` tools with one ToolSearch call that selects `tabs_context_mcp` together with the other tools the row needs, and call them before any other proof.",
+      "- **GIVEN** you call `tabs_context_mcp` **WHEN** this session has no tab group yet **THEN** you **MUST** pass `createIfEmpty: true`, because without it the call finds no tab group.",
+      "- **GIVEN** the Chrome tools proved a Browser row **WHEN** you save its evidence **THEN** you **MUST** begin the `browser-` evidence file with the tool calls that ran (tool, target, result), followed by the page text, or an image or GIF the tool can export, under `context/changes/{id}/evidence/`.",
+      "- **GIVEN** a Chrome tool failed for a Browser row and a covering test, command or script proves the row **WHEN** you save that evidence **THEN** you **MUST** begin the file with `Chrome: <tool> failed: <error text>`.",
+      "- **GIVEN** a row needs a browser **WHEN** you decide how to prove it **THEN** you **MUST NOT** judge it from the source of the page or the code.",
+      "- **GIVEN** you use the Chrome tools **WHEN** you open a page **THEN** you **MUST NOT** open a page that is neither local nor named by the row, sign in, submit a form to an external service or enter a credential.",
+      "- **GIVEN** the Chrome tools are unavailable, fail or are not connected **WHEN** a Browser row, or another row that needs a browser, needs them **THEN** you **MUST NOT** wait for a connection or ask for one: prove the row by a covering test, command or script, or leave it at `[ ]` with `- <row id> — Chrome failed: <tool>: <error text>` in `evidence/unproven.md`."
+    ],
+    "manual-verify-openai": [
+      "Prove the pending #### Manual rows of context/changes/{id}/plan.md on your own, and tick only the rows you proved. Rows rejected by the router last time: {unproven}. Browser rows: {browserRows}",
+      "@prompts/manual-verify.md",
+      "- **GIVEN** this step runs through the OpenAI runner **WHEN** a row needs a browser **THEN** you **MUST NOT** call Claude-in-Chrome tools or invent browser calls, screenshots or browser evidence.",
+      "- **GIVEN** a covering test, command or script proves a Browser row **WHEN** you save its evidence **THEN** you **MUST** use test-, command- or script-prefixed evidence and begin it with `Browser: unavailable (OpenAI runner has no Claude-in-Chrome integration)`.",
+      "- **GIVEN** no covering test, command or script proves a Browser row **WHEN** you update plan.md **THEN** you **MUST** leave it at `[ ]` and record `- <row id> — Browser unavailable (OpenAI runner has no Claude-in-Chrome integration), no covering proof` in `evidence/unproven.md`."
+    ],
+    "manual-verify-headless": [
+      "Prove the pending #### Manual rows of context/changes/{id}/plan.md on your own, and tick only the rows you proved. Rows rejected by the router last time: {unproven}. Browser rows: {browserRows}",
+      "@prompts/manual-verify.md",
+      "- **GIVEN** this step runs through the headless Claude runner **WHEN** a row needs a browser **THEN** you **MUST NOT** call Claude-in-Chrome tools or invent browser calls, screenshots or browser evidence.",
+      "- **GIVEN** a covering test, command or script proves a Browser row **WHEN** you save its evidence **THEN** you **MUST** use test-, command- or script-prefixed evidence and begin it with `Browser: unavailable (headless Claude runner has no Claude-in-Chrome integration)`.",
+      "- **GIVEN** no covering test, command or script proves a Browser row **WHEN** you update plan.md **THEN** you **MUST** leave it at `[ ]` and record `- <row id> — Browser unavailable (headless Claude runner has no Claude-in-Chrome integration), no covering proof` in `evidence/unproven.md`."
+    ],
+    "manual-verify-nochrome": [
+      "Prove the pending #### Manual rows of context/changes/{id}/plan.md on your own, and tick only the rows you proved. Rows rejected by the router last time: {unproven}. Browser rows: {browserRows}",
+      "@prompts/manual-verify.md",
+      "- **GIVEN** the Chrome tools are off for this run **WHEN** a row needs a browser **THEN** you **MUST NOT** use a browser tool.",
+      "- **GIVEN** the Chrome tools are off for this run **WHEN** you prove a Browser row **THEN** you **MUST** use only a covering test, command or script, and begin its evidence file with the line `Chrome: off (--chrome false)`; otherwise leave the row at `[ ]` with the reason `Chrome off (--chrome false)` in `evidence/unproven.md`."
+    ]
+  },
+  "executors": {
+    "strictVerify": ["implement-tdd", "implement-e2e"],
+    "segment": { "template": "implement-segment" },
+    "retry": { "template": "implement-retry", "max": 1 },
+    "e2e": {
+      "template": "implement-e2e",
+      "skill": "10x-e2e",
+      "minRigor": "lean",
+      "setup": { "file": "context/foundation/test-stack.md", "section": "## E2E", "fields": ["config", "seed"] },
+      "rowWords": ["playwright", "e2e", "end-to-end", "browser"]
+    },
+    "tdd": {
+      "template": "implement-tdd",
+      "skill": "10x-tdd",
+      "minRigor": "thorough",
+      "codeExtensions": [".mjs", ".js", ".ts", ".tsx", ".py", ".go", ".rs"],
+      "excludeGlobs": ["context/**", "docs/**", "**/*.lock", "package-lock.json", "pnpm-lock.yaml", "assets/**", "**/*.md", "**/*.json", "**/*.yml", "**/*.yaml", ".github/**", ".claude/**"],
+      "testWords": ["test", "vitest", "jest", "pytest"],
+      "uiWords": ["page", "screen", "click", "css", "visual", "playwright", "e2e", "end-to-end", "browser"]
+    }
+  },
+  "extraSteps": {
+    "allowance": { "lean": 0, "standard": 2, "thorough": 3 },
+    "cost": { "implement-segment": 1, "implement-e2e": 1, "implement-tdd": 1, "plan-rejected": 2 }
+  },
+  "codeReplan": {
+    "minRigor": "standard",
+    "afterFailures": 2,
+    "onRejected": true,
+    "rejectedMaxFixes": 0,
+    "max": 1,
+    "rejectedBump": 1,
+    "failureBump": 0,
+    "failureNoteMax": 300
+  },
+  "manualVerify": {
+    "minRigor": "lean",
+    "maxAttempts": 2,
+    "retryBump": 1,
+    "evidenceKinds": ["command", "test", "script", "browser", "judgment"],
+    "browserRowWords": ["playwright", "e2e", "end-to-end", "browser", "chrome"],
+    "browserProofKinds": ["browser", "test", "command", "script"],
+    "unprovenFile": "unproven.md",
+    "reasonMaxChars": 200
+  }
+}

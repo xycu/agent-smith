@@ -1,0 +1,22 @@
+{
+  "name": "agent-smith-plugins",
+  "owner": {
+    "name": "xycu"
+  },
+  "metadata": {
+    "version": "1.19.3",
+    "description": "Preview plugins for the 10xDevs and OpenSpec pipelines."
+  },
+  "plugins": [
+    {
+      "name": "10x-orchestrate",
+      "description": "Run the 10xDevs pipeline with a dedicated subagent and model routing for each step.",
+      "source": "./plugins/10x-orchestrate"
+    },
+    {
+      "name": "openspec-orchestrate",
+      "description": "Run the OpenSpec pipeline with a dedicated subagent and model routing for each step.",
+      "source": "./plugins/openspec-orchestrate"
+    }
+  ]
+}

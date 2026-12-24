@@ -1,0 +1,12 @@
+{
+  "ladder": [
+    { "provider": "openai", "model": "luna", "effort": "low" },
+    { "provider": "openai", "model": "sol", "effort": "low" },
+    { "provider": "openai", "model": "sol", "effort": "medium" },
+    { "provider": "openai", "model": "sol", "effort": "high" },
+    { "provider": "openai", "model": "astra", "effort": "medium" },
+    { "provider": "openai", "model": "astra", "effort": "high" },
+    { "provider": "openai", "model": "astra", "effort": "xhigh" },
+    { "provider": "openai", "model": "astra", "effort": "max" }
+  ]
+}

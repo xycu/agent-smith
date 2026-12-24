@@ -1,0 +1,18 @@
+{
+  "name": "10x-orchestrate",
+  "displayName": "10x Orchestrate",
+  "version": "1.19.3",
+  "skills": "./skills/",
+  "description": "Run the 10xDevs pipeline with a dedicated subagent and model routing for each step.",
+  "author": {
+    "name": "xycu"
+  },
+  "repository": "https://github.com/xycu/agent-smith",
+  "license": "CC-BY-NC-ND-4.0",
+  "keywords": [
+    "10xdevs",
+    "orchestration",
+    "subagents",
+    "model-routing"
+  ]
+}

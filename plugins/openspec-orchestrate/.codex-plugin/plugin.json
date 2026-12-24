@@ -1,0 +1,16 @@
+{
+  "name": "openspec-orchestrate",
+  "version": "1.19.3",
+  "description": "Run the OpenSpec pipeline with a dedicated subagent and model routing for each step.",
+  "keywords": [
+    "openspec",
+    "orchestration",
+    "subagents",
+    "model-routing"
+  ],
+  "skills": "./skills/",
+  "hooks": {},
+  "interface": {
+    "displayName": "OpenSpec Orchestrate"
+  }
+}
