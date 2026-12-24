@@ -587,13 +587,10 @@ test("SKILL.md: explicit invocation forwards durable opt-in or reset to the rout
 });
 
 test("public guidance documents both-chain init limits and legacy command access", () => {
-  for (const file of ["README.md", "docs/REFERENCE.md"]) {
-    const text = readRepo(file);
-    assert.match(text, /For both (?:chains|the 10x and OpenSpec chains)/);
-    assert.ok(text.includes("1–100 characters"), file);
-    assert.ok(text.includes("lowercase letters, digits and hyphens, starting with a letter or digit"), file);
-  }
   const reference = readRepo("docs/REFERENCE.md");
+  assert.match(reference, /For both (?:chains|the 10x and OpenSpec chains)/);
+  assert.ok(reference.includes("1–100 characters"));
+  assert.ok(reference.includes("lowercase letters, digits and hyphens, starting with a letter or digit"));
   assert.match(reference, /`init` accepts change ids or names of 1–100 characters/);
   assert.match(reference, /halts with exit 1 before project filesystem reads or writes/);
   assert.match(reference, /including when resuming an existing run with `init`/);
@@ -616,7 +613,6 @@ test("SKILL.md: lines about the PR comment name no model, effort or tier", () =>
 });
 
 test("README documents the flag, and the reference PR comment group lies after Limits: at the end", () => {
-  assert.ok(readRepo("README.md").includes("--pr-comment"));
   const readme = readRepo("docs/REFERENCE.md");
   const limits = readme.indexOf("\nLimits:");
   const group = readme.indexOf("\nPR comment (opt-in):");
@@ -625,37 +621,6 @@ test("README documents the flag, and the reference PR comment group lies after L
   for (const needle of ["router-owned `meta.json`", "unsupported host", "gh timed out", "100 characters", "script error", "report.md", "agent-smith"]) {
     assert.ok(text.includes(needle), `README group lacks ${needle}`);
   }
-});
-
-const ADR_RULES = [
-  "- **GIVEN** a run started without `--pr-comment` **WHEN** the run ends **THEN** the orchestrator **MUST NOT** call `pr-comment.mjs`.",
-  "- **GIVEN** the router runs any command **WHEN** it handles a step **THEN** it **MUST NOT** call `gh`.",
-  "- **GIVEN** `pr-comment.mjs` cannot reach an open pull request **WHEN** it handles the failure **THEN** it **MUST** skip the comment and exit 0.",
-  "- **GIVEN** the script finds a marker comment by the viewer **WHEN** it posts **THEN** it **MUST** edit that comment instead of creating another.",
-  "- **GIVEN** the script posts **WHEN** it builds the body **THEN** it **MUST NOT** pass the body as a command argument.",
-  "- **GIVEN** `--report` does not name a file `report.md` inside a directory `agent-smith` **WHEN** the script starts **THEN** it **MUST** refuse it as a usage error.",
-  "- **GIVEN** the script has run **WHEN** the orchestrator records the result **THEN** it **MUST NOT** write under `context/changes/<id>/`.",
-];
-
-test("ADR-003 has a PR comment section with exactly seven rule lines, each once", () => {
-  const adr = readRepo("docs/ADR/ADR-003-rigor-gated-routing.md");
-  const archive = adr.indexOf("### Archive adapter");
-  const start = adr.indexOf("### PR comment");
-  const end = adr.indexOf("## Alternatives considered");
-  assert.ok(archive >= 0 && start > archive && end > start, "section order");
-  const lines = adr.slice(start, end).split("\n");
-  assert.equal(lines.filter((l) => l.includes("**GIVEN**")).length, 7);
-  for (const rule of ADR_RULES) assert.equal(lines.filter((l) => l === rule).length, 1, rule);
-});
-
-test("AGENTS.md names the script in Hard Rules and Commands and the test index names the test file", () => {
-  const agents = readRepo("AGENTS.md");
-  const commandsAt = agents.indexOf("## Commands");
-  const rules = agents.slice(agents.indexOf("## Hard Rules"), commandsAt);
-  const commands = agents.slice(commandsAt, agents.indexOf("\n## ", commandsAt + 1));
-  assert.ok(rules.includes("pr-comment.mjs"));
-  assert.ok(commands.includes("pr-comment.mjs"));
-  assert.ok(readRepo("skills/10x-pipeline/test/README.md").includes("pr-comment.test.mjs"));
 });
 
 function requireLiveGh() {

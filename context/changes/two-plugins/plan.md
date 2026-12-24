@@ -93,7 +93,7 @@ One command assembles both plugins and checks the result.
 
 **Intent**: Replace the literal plugin names that `plugin-identity` left in Markdown and JSON.
 
-**Contract**: In `.md` and `.json` files, `agent-smith:step` and `agent-smith:score` get the name of the own plugin, and the two pipeline commands get the name of the plugin that owns the command. After that, the build fails when any file still contains one of these literals. It never changes a script. Test files are outside both the replacement and the check.
+**Contract**: In `.md` and `.json` files, `agent-smith:step` gets the name of the own plugin, `agent-smith:score` gets `10x-orchestrate:score` in both plugins because only that plugin has the agent, and the two pipeline commands get the name of the plugin that owns the command. After that, the build fails when any file still contains one of these literals. It never changes a script. Test files are outside both the replacement and the check.
 
 #### 4. Check of the result
 
@@ -125,11 +125,11 @@ Every pull request builds both plugins and runs the tests of each without the re
 
 #### 1. Checks of repository files
 
-**File**: `shared/test/codex-rules.test.mjs`, and in `skills/10x-pipeline/test/`: `advisor`, `agents`, `host-integration`, `nested-subagents`, `no-recursive-delete`, `open-pr`, `pr-comment`, `prompt-handoff`, `rules` and `skill-loop`; new or existing files in `tools/test/`
+**File**: `shared/test/codex-rules.test.mjs`, `shared/test/step-safety-cases.mjs`, in `skills/10x-pipeline/test/`: `advisor`, `agents`, `claude-runner`, `host-integration`, `nested-subagents`, `no-recursive-delete`, `open-pr`, `pr-comment`, `prompt-handoff`, `rules` and `skill-loop`; `skills/openspec-pipeline/test/openspec-skill.test.mjs`; new or existing files in `tools/test/`
 
 **Intent**: Let a plugin's tests depend only on files that the plugin ships.
 
-**Contract**: Cases that read ADRs, `AGENTS.md`, the root `README.md`, `marketplace.json`, `.claude/settings.json`, `.codex/` or `tools/` move to `tools/test/`. Cases about shipped files stay. `prompt-handoff` records the Git revision only when there is one. `no-recursive-delete.test.mjs` keeps its place, because `AGENTS.md` names it. Four of these files fail as a whole today, so run the copy again after each fix and move what appears then. No assertion gets lost.
+**Contract**: Cases that read ADRs, `AGENTS.md`, the root `README.md`, `marketplace.json`, `.claude/settings.json`, `.codex/` or `tools/` move to `tools/test/`. Cases about shipped files stay. The build renames the plugin in Markdown and JSON but not in test files, so a test that expects `agent-smith:step`, `agent-smith:score` or a pipeline command from a shipped file, or from router output made from one, builds it from `pluginName` of `shared/test/helpers.mjs`. In the repository the same test still expects `agent-smith`. `prompt-handoff` records the Git revision only when there is one. `no-recursive-delete.test.mjs` keeps its place, because `AGENTS.md` names it. Four of these files fail as a whole today, so run the copy again after each fix and move what appears then. No assertion gets lost.
 
 #### 2. Shards for a built copy
 
@@ -155,8 +155,11 @@ Every pull request builds both plugins and runs the tests of each without the re
 - All tests of the 10x copy pass without a checkout around it
 - All tests of the OpenSpec copy pass without a checkout around it
 - Every test title from before the phase still runs somewhere, checked by comparing the title lists
-- The new CI job is green on the pull request and each of its entries stays below 15 minutes
 - `node tools/workflow-pins.mjs` finds no unpinned action
+
+#### Manual Verification:
+
+- The new CI job is green on the pull request and each of its entries stays below 15 minutes
 
 ---
 
@@ -174,7 +177,7 @@ Each release puts the build of its tag on the branch `plugins`.
 
 **Intent**: Add a build to the branch without ever rewriting it.
 
-**Contract**: `node tools/publish-plugins.mjs <build folder>` makes one commit whose files are exactly the build and whose parent is the current tip of `plugins`. The first commit has no parent. It pushes without force and tries again when the tip has moved. The subject is `chore(plugins): build v<version>` and the body names the source commit. The same files as on the tip mean success without a commit. The same version with other files, or a lower version, is an error. The tests use a local bare repository.
+**Contract**: `node tools/publish-plugins.mjs <build folder>` makes one commit whose files are exactly the build and whose parent is the current tip of `plugins`. The first commit has no parent. It pushes without force and tries again when the tip has moved. The subject is `chore(plugins): build v<version>` and the body names the source commit. The same files as on the tip mean success without a commit. The same version with other files, or a lower version, is an error. A commit on an existing branch is made only when the source commit carries the tag `v<version>`, so content that was never released cannot reach the branch; only the first commit may come from an untagged `main`. The tests use a local bare repository.
 
 #### 2. Workflow
 
@@ -182,7 +185,7 @@ Each release puts the build of its tag on the branch `plugins`.
 
 **Intent**: Publish after each release, and by hand when needed.
 
-**Contract**: `publish-plugins.yml` builds and publishes. It starts from `release.yml` with the new tag as input, or by hand from `main`. In `release.yml` the existing job passes on `release_created` and `tag_name`, and a second job calls the workflow only when a release was made. Only one publication runs at a time and none is cancelled. The only permission is `contents: write`. The trigger and the conditions of the release job stay unchanged, and the test covers both jobs.
+**Contract**: `publish-plugins.yml` builds and publishes. It starts from `release.yml` with the new tag as input, or by hand from `main` with an optional tag. It builds the tag when one is given and `main` otherwise, and its checkout fetches the tags. A failed publication after a release is repaired by running the failed job again or by a start by hand with that tag. In `release.yml` the existing job passes on `release_created` and `tag_name`, and a second job calls the workflow only when a release was made. Only one publication runs at a time and none is cancelled. The only permission is `contents: write`, and the job runs on `ubuntu-latest`, as `release.yml` does, because it holds a write token (ADR-020). The trigger and the conditions of the release job stay unchanged, and the test covers both jobs.
 
 ### Success Criteria:
 
@@ -315,7 +318,7 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 ## Migration Notes
 
-- **Order**: `plugin-identity` merges first. Both wait for a green Live KPI run of 2026-12-28.
+- **Order**: `plugin-identity` merges first. The Live KPI gate is resolved manually by the owner on 2026-12-24: Live KPI run 51466142594 on `cfdf99f7`, which holds all of stage 1, passed for both chains.
 - **Users**: nobody has to change anything. `agent-smith` and the new plugins can be installed together, because their names and session variables differ. A run started with one plugin should be finished with the same one.
 - **Release**: the commits use `build`, `ci`, `test`, `refactor` and `docs`, so this change opens no release on its own. Check the title of the pull request before the merge.
 - **Rollback**: revert the squash commit. The branch `plugins` then keeps its last build. Nothing on `main` reads it. Deleting it is the owner's decision.
@@ -336,31 +339,34 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [ ] 1.1 Full test suite passes
-- [ ] 1.2 The build test and the one-chain test pass
-- [ ] 1.3 A leftover agent-smith:step in a shipped file fails the build, proven by a test
-- [ ] 1.4 Two builds of one commit are identical
-- [ ] 1.5 claude plugin validate passes for the marketplace and for both plugins
+- [x] 1.1 Full test suite passes — 8d4c2a69
+- [x] 1.2 The build test and the one-chain test pass — 8d4c2a69
+- [x] 1.3 A leftover agent-smith:step in a shipped file fails the build, proven by a test — 8d4c2a69
+- [x] 1.4 Two builds of one commit are identical — 8d4c2a69
+- [x] 1.5 claude plugin validate passes for the marketplace and for both plugins — 8d4c2a69
 
 ### Phase 2: CI From the Built Copies
 
 #### Automated
 
-- [ ] 2.1 Full test suite passes
-- [ ] 2.2 All tests of the 10x copy pass without a checkout around it
-- [ ] 2.3 All tests of the OpenSpec copy pass without a checkout around it
-- [ ] 2.4 Every test title from before the phase still runs somewhere
-- [ ] 2.5 The new CI job is green on the pull request and each entry stays below 15 minutes
-- [ ] 2.6 The pin check finds no unpinned action
+- [x] 2.1 Full test suite passes — 66e799a9
+- [x] 2.2 All tests of the 10x copy pass without a checkout around it — 66e799a9
+- [x] 2.3 All tests of the OpenSpec copy pass without a checkout around it — 66e799a9
+- [x] 2.4 Every test title from before the phase still runs somewhere — 66e799a9
+- [x] 2.6 The pin check finds no unpinned action — 66e799a9
+
+#### Manual
+
+- [x] 2.5 The new CI job is green on the pull request and each entry stays below 15 minutes — evidence: evidence/command-live-runs.md
 
 ### Phase 3: Publish on Release
 
 #### Automated
 
-- [ ] 3.1 Full test suite passes
-- [ ] 3.2 The publishing test and the release gate test pass
-- [ ] 3.3 Tests prove the first publication, an update, an unchanged build, a refused version and a moved tip
-- [ ] 3.4 The pin check finds no unpinned action
+- [x] 3.1 Full test suite passes — da0f2ff5
+- [x] 3.2 The publishing test and the release gate test pass — da0f2ff5
+- [x] 3.3 Tests prove the first publication, an update, an unchanged build, a refused version and a moved tip — da0f2ff5
+- [x] 3.4 The pin check finds no unpinned action — da0f2ff5
 
 #### Manual
 
@@ -371,9 +377,9 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [ ] 4.1 Full test suite passes
-- [ ] 4.2 The Live KPI tests pass with the plugin and the command of each chain
-- [ ] 4.3 A failed build stops the measurement before the model starts, proven by a test
+- [x] 4.1 Full test suite passes — 51b7ccfd
+- [x] 4.2 The Live KPI tests pass with the plugin and the command of each chain — 51b7ccfd
+- [x] 4.3 A failed build stops the measurement before the model starts, proven by a test — 51b7ccfd
 
 #### Manual
 
@@ -384,13 +390,13 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [ ] 5.1 Full test suite passes, including the size limit of AGENTS.md
-- [ ] 5.2 The version check passes and no version field was edited by hand
+- [x] 5.1 Full test suite passes, including the size limit of AGENTS.md — abc761af
+- [x] 5.2 The version check passes and no version field was edited by hand — abc761af
 
 #### Manual
 
-- [ ] 5.3 Before the merge, a full 10x run on Claude Code ends as done with only 10x-orchestrate enabled
-- [ ] 5.4 Before the merge, a full OpenSpec run on Claude Code ends as done with only openspec-orchestrate enabled
-- [ ] 5.5 Before the merge, a run hosted by Codex starts and completes its first step with each plugin alone
-- [ ] 5.6 Before the merge, a headless Claude step of each plugin completes while the other is installed and enabled
+- [x] 5.3 Before the merge, a full 10x run on Claude Code ends as done with only 10x-orchestrate enabled — evidence: evidence/command-live-runs.md
+- [x] 5.4 Before the merge, a full OpenSpec run on Claude Code ends as done with only openspec-orchestrate enabled — evidence: evidence/command-live-runs.md
+- [x] 5.5 Before the merge, a run hosted by Codex starts and completes its first step with each plugin alone — evidence: evidence/command-live-runs.md
+- [x] 5.6 Before the merge, a headless Claude step of each plugin completes while the other is installed and enabled — evidence: evidence/command-live-runs.md
 - [ ] 5.7 After the merge, both plugins install from the branch plugins on Claude Code and on Codex

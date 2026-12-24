@@ -9,8 +9,8 @@ name: CI
 # falls back to a GitHub-hosted runner. The repository is public. The fallback only covers an honest
 # fork PR, because a fork PR runs the workflow file of its own branch and its author can edit
 # `runs-on`. The boundary is the repository setting "Require approval for all external contributors".
-# The first step of `test` refuses uid 0, because ADR-020 D4 requires a non-root runner user.
-# Six duration-balanced test shards use the six TrueNAS runners, with two concurrent files per shard.
+# The first step of `test` and `plugins` refuses uid 0, because ADR-020 D4 requires a non-root runner user.
+# Six repository shards and six built-plugin shards use the six TrueNAS runners, with two concurrent files per shard.
 # Each job stops after 15 minutes.
 on:
   pull_request:
@@ -55,7 +55,7 @@ jobs:
           OPENSPEC_TELEMETRY: "0"
           DO_NOT_TRACK: "1"
           OPENSPEC_NO_UPDATE_CHECK: "1"
-        run: |
+        run: &install-openspec |
           git --version
           prefix="$(mktemp -d "$RUNNER_TEMP/openspec.XXXXXX")"
           export npm_config_cache="$prefix/npm-cache"
@@ -74,6 +74,46 @@ jobs:
         run: node --experimental-test-coverage tools/test-shards.mjs "$TEST_SHARD"
       - name: Check version fields are in lockstep
         run: node tools/version-check.mjs
+
+  plugins:
+    name: Test ${{ matrix.plugin }} (${{ matrix.shard }})
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-latest' || fromJSON('["self-hosted","linux","truenas"]') }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { plugin: 10x-orchestrate, shard: "1/4" }
+          - { plugin: 10x-orchestrate, shard: "2/4" }
+          - { plugin: 10x-orchestrate, shard: "3/4" }
+          - { plugin: 10x-orchestrate, shard: "4/4" }
+          - { plugin: openspec-orchestrate, shard: "1/2" }
+          - { plugin: openspec-orchestrate, shard: "2/2" }
+    steps:
+      - name: Refuse to run as root (ADR-020)
+        run: test "$(id -u)" -ne 0 || { echo "::error::the runner runs this job as uid 0; ADR-020 requires a non-root service user"; exit 1; }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - name: Install OpenSpec contract CLI
+        if: matrix.plugin == 'openspec-orchestrate'
+        shell: bash
+        env:
+          OPENSPEC_TELEMETRY: "0"
+          DO_NOT_TRACK: "1"
+          OPENSPEC_NO_UPDATE_CHECK: "1"
+        run: *install-openspec
+      - name: Test built plugin
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}
+          PLUGIN: ${{ matrix.plugin }}
+          TEST_SHARD: ${{ matrix.shard }}
+        run: |
+          build="$(mktemp -d "$RUNNER_TEMP/plugins.XXXXXX")"
+          node tools/build-plugins.mjs "$build" --with-tests
+          node --experimental-test-coverage tools/test-shards.mjs "$TEST_SHARD" --root "$build/plugins/$PLUGIN"
 
   commits:
     name: Conventional Commits

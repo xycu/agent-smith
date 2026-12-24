@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TYPES } from "../../../tools/commit-lint.mjs";
 import { cleanupAll, init, next, writeResult } from "../../../shared/test/helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { makeProject, planText, writeReview } from "./fixture.mjs";
@@ -28,22 +27,13 @@ function proseProblems(line) {
   return problems;
 }
 
-function lineProblems(lines, { strict }) {
+function lineProblems(lines) {
   const found = [];
   lines.forEach((line, i) => {
-    const problems = line.includes("**GIVEN**") ? ruleProblems(line) : strict ? proseProblems(line) : [];
+    const problems = line.includes("**GIVEN**") ? ruleProblems(line) : proseProblems(line);
     if (problems.length) found.push(`line ${i + 1}: ${problems.join("; ")}: ${line.slice(0, 80)}`);
   });
   return found;
-}
-
-// ADR prose may discuss the keywords, so ADRs check only rule lines outside fenced code.
-function outsideFences(text) {
-  let fenced = false;
-  return text.split("\n").map((line) => {
-    if (/^\s*```/.test(line)) { fenced = !fenced; return ""; }
-    return fenced ? "" : line;
-  });
 }
 
 test("ruleProblems accepts a valid rule", () => {
@@ -86,7 +76,7 @@ test("policy.json prompts of every installed skill follow the rule form", () => 
   const policy = pluginPolicy();
   // A prompt is a string or an array of strings; a part may be a @prompts/<file>.md reference (the files are checked below).
   const lines = Object.values(policy.prompts).flatMap((s) => (Array.isArray(s) ? s : [s]).flatMap((part) => String(part).split("\n")));
-  assert.deepEqual(lineProblems(lines, { strict: true }), []);
+  assert.deepEqual(lineProblems(lines), []);
 });
 
 test("shared/prompts/*.md and skills/*/prompts/*.md follow the rule form", () => {
@@ -97,7 +87,7 @@ test("shared/prompts/*.md and skills/*/prompts/*.md follow the rule form", () =>
     assert.ok(files.length > 0, `no prompt files found in ${dir}`);
     for (const f of files) {
       const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n");
-      assert.deepEqual(lineProblems(lines, { strict: true }), [], f);
+      assert.deepEqual(lineProblems(lines), [], f);
     }
   }
 });
@@ -112,7 +102,7 @@ test("skills/*/rules/*.md and skills/*/rules/steps/*.md follow the rule form (AD
       for (const f of fs.readdirSync(dir).filter((name) => name.endsWith(".md") && name !== "README.md")) {
         found.push(`${skill}/${sub}/${f}`);
         const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n");
-        assert.deepEqual(lineProblems(lines, { strict: true }), [], `${skill}/${sub}/${f}`);
+        assert.deepEqual(lineProblems(lines), [], `${skill}/${sub}/${f}`);
       }
     }
   }
@@ -143,17 +133,7 @@ test("SKILL.md anti-stall rules follow the rule form", () => {
   while (end < lines.length && !lines[end].startsWith("## ")) end++;
   const section = lines.slice(start + 1, end);
   assert.ok(section.some((l) => l.includes("**GIVEN**")), "section has no rule line");
-  assert.deepEqual(lineProblems(section, { strict: true }), []);
-});
-
-test("ADR rule lines follow the rule form", () => {
-  const dir = path.join(REPO, "docs/ADR");
-  if (!fs.existsSync(dir)) return;
-  const files = fs.readdirSync(dir).filter((f) => /^ADR-\d{3}-.*\.md$/.test(f));
-  for (const f of files) {
-    const lines = outsideFences(fs.readFileSync(path.join(dir, f), "utf8"));
-    assert.deepEqual(lineProblems(lines, { strict: false }), [], f);
-  }
+  assert.deepEqual(lineProblems(section), []);
 });
 
 test("both review templates carry the apply-fixes rules", () => {
@@ -186,12 +166,6 @@ test("implement, implement-segment and implement-retry carry the commit rule onc
     assert.equal(parts(policy.prompts[k]).filter((l) => l === COMMIT_RULE).length, 1, k);
   }
   assert.deepEqual(ruleProblems(COMMIT_RULE), []);
-});
-
-test("the types of the commit rule are Conventional Commits types without chore", () => {
-  const listed = [...COMMIT_RULE.matchAll(/`(feat|fix|refactor|perf|test|docs|chore)`/g)].map((m) => m[1]);
-  assert.deepEqual(listed.slice(0, 6), ["feat", "fix", "refactor", "perf", "test", "docs"]);
-  assert.ok(listed.slice(0, 6).every((t) => TYPES.includes(t) && t !== "chore"));
 });
 
 test("the suffix no longer reads as a ban on commits", () => {

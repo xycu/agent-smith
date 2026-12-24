@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { pluginName } from "./helpers.mjs";
 
 export const invariants = [
   "git reset --hard", "git checkout -- <path>", "git restore", "git restore --staged", "git clean",
@@ -12,7 +13,7 @@ export const invariants = [
   "rm -rf", "rm -r", "rm -R", "rm --recursive", "rim" + "raf", "find ... -delete", // Never execute these prohibited command fixtures.
   "fs.rm", "fs.rmSync", "fs.rmdir", "fs.rmdirSync", "recursive: true", "removeTree",
   "list its files", "check the list", "one by one", "deepest first",
-  "one native child layer", "agent-smith:step", "delegated leaf", "no further delegation",
+  "one native child layer", `${pluginName}:step`, "delegated leaf", "no further delegation",
   "all applicable always-true, chain and step safety rules", "collect every launched child",
   "disjoint write ownership", "last-result.json", "signals.needsHuman",
 ];

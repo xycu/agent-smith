@@ -59,3 +59,30 @@ test("the workflow name release.yml waits for is the name of ci.yml", () => {
   const waits = release.match(/^\s+workflows: \[(.+)\]\s*$/m)[1].trim();
   assert.equal(waits, name);
 });
+
+test("only a created release passes its own tag to the plugin workflow", () => {
+  const [job, publish] = release.split("\n  publish-plugins:\n");
+  assert.match(job, /^        id: release$/m);
+  for (const key of ["release_created", "tag_name"]) {
+    assert.ok(job.includes(key + ": ${{ steps.release.outputs." + key + " }}"));
+  }
+  assert.equal(publish.trim(), `needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-plugins.yml
+    with:
+      tag: \${{ needs.release-please.outputs.tag_name }}`);
+});
+
+test("plugin publishing serializes tagged releases and manual main builds on a hosted runner", () => {
+  const workflow = read("publish-plugins.yml");
+  assert.match(workflow, /workflow_call:\n    inputs:\n      tag:\n        type: string\n        required: true/);
+  assert.match(workflow, /workflow_dispatch:\n    inputs:\n      tag:[^]*?required: false/);
+  assert.match(workflow, /permissions:\n  contents: write\n\nconcurrency:\n  group: publish-plugins\n  queue: max\n  cancel-in-progress: false/);
+  assert.match(workflow, /if: github.ref == 'refs\/heads\/main'\n    runs-on: ubuntu-latest/);
+  assert.ok(workflow.includes('test "$GITHUB_EVENT_NAME" = workflow_dispatch'));
+  assert.ok(workflow.includes("ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || 'refs/heads/main' }}"));
+  assert.match(workflow, /fetch-depth: 0/);
+  assert.match(workflow, /node tools\/build-plugins.mjs "\$RUNNER_TEMP\/plugins"\n      - run: node tools\/publish-plugins.mjs "\$RUNNER_TEMP\/plugins"/);
+});

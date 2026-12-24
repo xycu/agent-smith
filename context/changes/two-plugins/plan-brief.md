@@ -49,7 +49,7 @@ One script copies `shared/`, one skill, the hooks and the agents into a folder f
 | 4. Live KPI per plugin | Weekly proof of each plugin | The combined plugin loses its weekly run |
 | 5. Acceptance and records | Real runs and ADRs | Real runs cost model usage and need the owner's accounts |
 
-**Prerequisites:** `plugin-identity` is merged, and the Live KPI run of 2026-12-28 is green.
+**Prerequisites:** `plugin-identity` is merged. The Live KPI gate is resolved manually by the owner on 2026-12-24: Live KPI run 51466142594 on `cfdf99f7`, which holds all of stage 1, passed for both chains.
 **Estimated effort:** medium to large, five phases in one pull request.
 
 ## Open Risks & Assumptions
@@ -62,5 +62,5 @@ One script copies `shared/`, one skill, the hooks and the agents into a folder f
 ## Success Criteria (Summary)
 
 - Each plugin installs alone on Claude Code and Codex and completes a full run of its chain on Claude Code.
-- The tests of each plugin pass from its built copy alone.
+- The tests of each plugin pass from its built copy alone. The new CI job is checked on the pull request by hand, after the run publishes it.
 - A release updates both plugins without manual work.

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, init, next, writeResult } from "../../../shared/test/helpers.mjs";
+import { pluginName, cleanupAll, init, next, writeResult } from "../../../shared/test/helpers.mjs";
 import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -42,7 +42,7 @@ test("top.md permits exactly one child layer with parent-owned gates and safety"
   assert.match(rules[0], /\*\*MAY\*\* start one native child layer/);
   const text = TOP.join("\n");
   for (const needle of ["historical flat-delegation lessons", "absolute run root", "invocation identity",
-    "always-true, chain and step safety rules", "stricter task restriction", "agent-smith:step",
+    "always-true, chain and step safety rules", "stricter task restriction", `${pluginName}:step`,
     "awaited foreground call", "run_in_background", "depth two", "signals.needsHuman",
     "restricted scoring tools", "read-only verification", "archive restrictions", "custom agent mappings",
     "delegated leaf", "no further delegation", "update Progress, stage or commit, publish, invoke the router",
@@ -111,11 +111,6 @@ test("the new lines name no model, effort or tier", () => {
 
 const REPO = path.resolve(SKILL_DIR, "../..");
 
-test("project settings cap Claude Code subagent depth at the string 2", () => {
-  const settings = JSON.parse(fs.readFileSync(path.join(REPO, ".claude/settings.json"), "utf8"));
-  assert.equal(settings.env?.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH, "2");
-});
-
 test("the reference documents the depth cap and optional plugin-user setup", () => {
   const text = fs.readFileSync(path.join(REPO, "docs/REFERENCE.md"), "utf8");
   const block = text.split("- A step may collect one native child layer.")[1]?.split("\n- ")[0];
@@ -133,43 +128,4 @@ test("the reference documents the depth cap and optional plugin-user setup", () 
     "ADR/ADR-018-no-nested-subagents.md#amendment-3--bounded-native-children",
   ]) assert.ok(block.includes(url), url);
   assert.doesNotMatch(text, /CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` of \d+ or more/);
-});
-
-test("the README offers optional string-valued project setup and a fresh session", () => {
-  const text = fs.readFileSync(path.join(REPO, "README.md"), "utf8");
-  const block = text.split("### Claude Code subagent depth\n")[1]?.split("\n## ")[0];
-  assert.ok(block, "the Configure subsection exists");
-  assert.ok(text.indexOf("### Claude Code subagent depth") > text.indexOf("## ⚙️ Configure"));
-  assert.ok(text.indexOf("### Claude Code subagent depth") < text.indexOf("## 📚 More"));
-  const example = block.match(/```json\n([\s\S]*?)\n```/);
-  assert.ok(example, "a mergeable JSON example exists");
-  assert.equal(JSON.parse(example[1]).env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH, "2");
-  assert.match(block, /Plugin users enable delegation by merging/);
-  assert.match(block, /every Claude session/);
-  assert.match(block, /Commit the setting before creating run worktrees/);
-  assert.match(block, /fresh Claude session/);
-  assert.ok(block.includes("(docs/REFERENCE.md)"));
-});
-
-test("ADR-018 amends the historical enforcement gap and records pending live acceptance", () => {
-  const text = fs.readFileSync(path.join(REPO, "docs/ADR/ADR-018-no-nested-subagents.md"), "utf8");
-  const block = text.split("## Amendment 2 — Harness depth cap\n")[1]?.split("\n## ")[0];
-  assert.ok(block, "the amendment exists");
-  for (const needle of [
-    "2026-11-14", "supersedes the Context", "Consequences", "Not covered",
-    "`env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` to the string `\"1\"`",
-    "disallowedTools: Agent", "PreToolUse", "invocation identity checks",
-    "Live acceptance is **unavailable**", "Manual row 2.4 stays pending",
-    "https://code.claude.com/docs/en/env-vars",
-    "https://code.claude.com/docs/en/sub-agents#let-subagents-spawn-their-own-subagents",
-    "https://code.claude.com/docs/en/settings#settings-precedence",
-  ]) assert.ok(block.includes(needle), needle);
-});
-
-test("ADR-018 exists and its rule lines follow the rule form", () => {
-  const file = path.join(REPO, "docs/ADR/ADR-018-no-nested-subagents.md");
-  assert.ok(fs.statSync(file).isFile());
-  const rules = fs.readFileSync(file, "utf8").split("\n").filter((l) => l.includes("**GIVEN**"));
-  assert.ok(rules.length > 0, "ADR-018 has rule lines");
-  for (const rule of rules) assert.deepEqual(ruleProblems(rule), [], rule);
 });

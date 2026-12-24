@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-agent-smith is a Claude Code plugin that runs 10xDevs and OpenSpec skill chains. Each step runs in its own subagent, and a dependency-free Node.js ESM router picks the next step, model and effort. See [README.md](README.md) for install and use, and [docs/REFERENCE.md](docs/REFERENCE.md) for routing behavior (read them only when the task needs them).
+agent-smith runs 10xDevs and OpenSpec chains in Claude Code. A Node.js ESM router selects the next step, model and effort. Each step runs in its own subagent. Read [README.md](README.md) for setup and [docs/REFERENCE.md](docs/REFERENCE.md) for routing only as needed.
 
 ## Hard Rules
 
@@ -32,6 +32,8 @@ Run standalone scripts under `shared/scripts/` from the run root, except `prepar
 - `node <absolute-script-path>/prepare-run.mjs <id> [--chain 10x|openspec]` — prepare isolation before `init`. Runtime JSON has `reason: null` on success and `runRoot: null` on failure. Usage errors exit 2 (ADR-010 Amendment 2).
 - `node shared/scripts/open-pr.mjs <id> [--chain 10x|openspec] [--report <p>] [--remote <name>] [--base <branch>] [--draft] [--timeout-ms <n>]` — commit leftovers, push the run branch without force, open or keep its pull request (ADR-017).
 - `node shared/scripts/pr-comment.mjs <id> [--report <p>] [--pr <url>] [--timeout-ms <n>]` — post the run report as a comment on the pull request, or edit its earlier comment. `GH_LIVE=1` enables its read-only live tests, which a human runs.
+- `node tools/build-plugins.mjs <folder> [--with-tests]` builds both plugins in an empty or new folder.
+- `node tools/publish-plugins.mjs <folder>` appends the release build to the `plugins` branch (ADR-008).
 - `node tools/version-check.mjs` — exit 0 when every version field is equal and valid SemVer. `node tools/commit-lint.mjs <range>` (for example `main..HEAD`) — exit 0 when every subject is a Conventional Commit; `--title "<text>"` lints one pull request title.
 
 ## Commits
@@ -58,8 +60,8 @@ Add a `Co-Authored-By:` trailer for AI-assisted commits.
 ## Layout
 
 - `.claude-plugin/` (`plugin.json`, `marketplace.json`) and `.codex-plugin/plugin.json` (no hooks; ADR-024) — keep `name` and `description` aligned in all three and `README.md`. Only the release PR sets `version`; the marketplace plugin entry has none.
-- `skills/10x-pipeline/` — `SKILL.md` (the orchestrator loop), `policy.json` (10x steps, tiers and prompts) and `baseline-policy.json` (the baseline arm of `compare`; data the user copies, the router does not read it).
-- `skills/openspec-pipeline/` — the OpenSpec chain (ADR-013): `SKILL.md` (the same loop on the shared router; its `## Anti-stall rules` section equals the one of the 10x skill), `policy.json` (the `os-` steps and prompts), `prompts/` (indexed in its `README.md`), `rules/chain.md` (the always-true rules of the chain, ADR-023), `scripts/` (`chain.mjs`, `openspec.mjs`) and `test/` (the OpenSpec tests and `openspec-helpers.mjs`, indexed in its `README.md`).
+- `skills/10x-pipeline/` — `SKILL.md` (the orchestrator loop), `policy.json` (10x steps, tiers and prompts) and `baseline-policy.json` (user-copied `compare` baseline, never read by the router).
+- `skills/openspec-pipeline/` — the OpenSpec chain (ADR-013): `SKILL.md` (shared router loop, identical `## Anti-stall rules` to 10x), `policy.json` (the `os-` steps and prompts), `prompts/` (indexed in its `README.md`), `rules/chain.md` (the always-true rules of the chain, ADR-023), `scripts/` (`chain.mjs`, `openspec.mjs`) and `test/` (the OpenSpec tests and `openspec-helpers.mjs`, indexed in its `README.md`).
 - `shared/` — common policies, `prompts/worktree.md`, `prompts/advisor.md`, `rules/top.md` and `scripts/` (router and standalone scripts). The 10x skill's `scripts/` hold its `chain.mjs`, `state.mjs`, `preplan.mjs`, `steps.mjs` and `flow.mjs`, and forward its legacy router, capture and PR-comment commands (ADR-026).
 - `shared/test/` — shared module tests and helpers, indexed in its `README.md`.
 - `skills/10x-pipeline/prompts/` — prompt files, indexed in `skills/10x-pipeline/prompts/README.md`.
@@ -70,7 +72,7 @@ Add a `Co-Authored-By:` trailer for AI-assisted commits.
 - `docs/REFERENCE.md` — routing behavior; read it only when the task needs it.
 - `docs/ADR/` — architecture decisions, indexed in `docs/ADR/README.md`.
 - `context/` — 10x workflow docs (`changes/`, `archive/`, `foundation/`; a README in each). `openspec/` holds this repository's own OpenSpec specs.
-- `.github/workflows/` — `ci.yml`, `pr-title.yml` and `release.yml` (ADR-008, ADR-020).
+- `.github/workflows/` — `ci.yml`, `pr-title.yml`, `release.yml` and `publish-plugins.yml` (ADR-008, ADR-020).
 - `assets/` — README header image only.
 
 A new test, prompt or ADR gets its row in the README of its folder, not in `AGENTS.md`.

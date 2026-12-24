@@ -44,4 +44,10 @@ Amendment 4 named the wrong cause. The next paid runs (46443955589 and 464439615
 
 The next paid `codex` and `split` runs (46474910235 and 46474916266, source 380ef603) passed `run-codex.mjs`'s permission preflight in all 4 jobs. Every `codex exec` then got HTTP 400 `codex_byok_restricted_by_api_credit_promo`, because the OpenAI organization behind `OPENAI_API_KEY` is enrolled in the API credits benefit for ChatGPT subscriptions, which blocks Codex on that organization's keys. That is a billing setup, not a code defect, and it is tracked in [issue #314](https://github.com/xycu/agent-smith/issues/314). The repository variable `KPI_CODEX_ENABLED` now gates the OpenAI-routed modes. While it is not `true`, `select` keeps only the `claude` configurations, and a dispatch that asks for `codex` or `split` fails there before any job is billed. Setting it to `true` restores the full matrix.
 
+## Amendment 7 — Measure each plugin separately
+
+Starting with `51b7ccfd` (on `main`, the squash merge of `two-plugins`), each job builds the marketplace from the revision recorded in `sourceCommit`. Earlier records measure the combined plugin. The weekly schedule no longer runs that plugin.
+
+Claude loads only `10x-orchestrate` for 10x or `openspec-orchestrate` for OpenSpec. The prompt names that plugin's pipeline and the same copy supplies the router for `status`. The repository supplies the fixture, independent acceptance check and Codex rules. A failed build records a setup failure before any model call. Workflow inputs and the record schema stay unchanged.
+
 [Workflow](../../.github/workflows/live-kpi.yml) · [Owner setup](../../README.md#scheduled-live-kpi-runs) · [CI runner boundary](ADR-020-ci-on-self-hosted-truenas-runners.md)

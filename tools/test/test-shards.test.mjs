@@ -25,7 +25,7 @@ test("every current file and a newly added file appear once across six determini
 
 test("the shard CLI refuses malformed or empty shards before running tests", () => {
   const run = (args) => spawnSync(process.execPath, ["tools/test-shards.mjs", ...args], { cwd: ROOT, encoding: "utf8", timeout: 5000 });
-  for (const args of [[], ["0/6"], ["7/6"], ["1/0"], ["1/1000"], ["1/6", "extra"], ["x/6"], ["1/9007199254740992"]]) {
+  for (const args of [[], ["0/6"], ["7/6"], ["1/0"], ["1/1000"], ["1/6", "extra"], ["1/6", "--root"], ["1/6", "--root", ""], ["x/6"], ["1/9007199254740992"]]) {
     const result = run(args);
     assert.equal(result.status, 2, args.join(" "));
     assert.equal(result.stdout, "");
@@ -60,5 +60,30 @@ test("the shard runner preserves file order, reports coverage and exits on test 
     }
   } finally {
     removeTree(scratch);
+  }
+});
+
+test("the shard CLI discovers and runs only tests under --root with the copy as cwd", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "plugin copy-"));
+  try {
+    const file = "shared/test/example.test.mjs";
+    fs.mkdirSync(path.join(root, "shared/test"), { recursive: true });
+    fs.writeFileSync(path.join(root, file), `
+      import test from "node:test";
+      import assert from "node:assert/strict";
+      test("copy only", () => assert.equal(process.cwd(), ${JSON.stringify(fs.realpathSync(root))}));
+    `);
+    assert.deepEqual(discoverTests(root), [file]);
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const result = spawnSync(process.execPath, ["--experimental-test-coverage", "tools/test-shards.mjs", "1/1", "--root", root], {
+      cwd: ROOT, env, encoding: "utf8", timeout: 10000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /copy only/);
+    assert.match(result.stdout, /tests 1\b/);
+  } finally {
+    removeTree(root);
   }
 });

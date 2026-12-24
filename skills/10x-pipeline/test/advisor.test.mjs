@@ -562,38 +562,6 @@ test("3.5 compare warns when two arms differ in the advisor flag", () => {
   assert.deepEqual(same.json.warnings.filter((w) => /^(provenance|flags)-/.test(w)), []);
 });
 
-// ---- 3.6 ADR-009 and the docs --------------------------------------------------------------
-
-test("3.6 ADR-009 rule lines follow the rule form and the decision rules are fixed before any run", () => {
-  const adr = readRepo("docs/ADR/ADR-009-managed-agent-patterns.md");
-  let fenced = false;
-  const rules = adr.split("\n").filter((line) => {
-    if (/^\s*```/.test(line)) { fenced = !fenced; return false; }
-    return !fenced && line.includes("**GIVEN**");
-  });
-  assert.ok(rules.length >= 12, `ADR-009 has its rule lines (${rules.length})`);
-  for (const line of rules) assert.deepEqual(ruleProblems(line), [], line);
-  assert.match(adr, /^- \*\*Status:\*\* Accepted/m);
-  for (const heading of ["## Context", "## Decision", "## Consequences", "## Alternatives considered", "## Live checks", "### A/B result"]) {
-    assert.ok(adr.split("\n").includes(heading), heading);
-  }
-  assert.match(adr, /### A\/B result\n\nPending\./);
-  for (const check of ["Live check 1", "Live check 2"]) assert.match(adr, new RegExp(`\\| ${check} \\|.*\\| Done 2026-11-08`));
-  assert.match(adr, /\| Live check P0 \|.*\| Pending \|/);
-  // The advisor rule: precondition P0 and the four conditions over at least 5 comparable pairs.
-  assert.match(adr, /`totalTokens` includes the advisor's tokens\. If it does not, no advisor pair can be read and `advisor\.enabled` stays `false`/);
-  assert.match(adr, /at least 5 comparable pairs/);
-  assert.match(adr, /The sum of `steps` of the advisor arm is below the baseline's/);
-  assert.match(adr, /The sum of `failedAttempts` of the advisor arm is at most the baseline's/);
-  assert.match(adr, /The median `dropPercent` is -10 or higher/);
-  assert.match(adr, /One A\/A pair .* has an absolute `dropPercent` below 10/);
-  assert.match(adr, /no more failed `score` attempts than the baseline in total and no halt, and live checks 1 and 2 passed/);
-  // The alternatives the plan names.
-  for (const alt of ["nested `Agent` call", "reads `advisorModel`", "`research` and `frame`", "fallback to `general-purpose`", "A hook"]) {
-    assert.ok(adr.includes(alt), alt);
-  }
-});
-
 test("3.6 the reference and the indexes describe the advisor flag", () => {
   const readme = readRepo("docs/REFERENCE.md");
   const start = readme.indexOf("\nAdvisor (opt-in):\n");
@@ -606,8 +574,4 @@ test("3.6 the reference and the indexes describe the advisor flag", () => {
   assert.match(block, /ADR-009/);
   assert.ok(readRepo("skills/10x-pipeline/prompts/README.md").includes("`advisor.md`"));
   assert.ok(readRepo("skills/10x-pipeline/test/README.md").includes("advisor.test.mjs"));
-  const adrIndex = readRepo("docs/ADR/README.md");
-  assert.ok(adrIndex.includes("ADR-009") && adrIndex.includes("advisor"));
-  const agents = readRepo("AGENTS.md");
-  for (const part of ["skills/10x-pipeline/test/README.md", "docs/ADR/README.md"]) assert.ok(agents.includes(part), part);
 });

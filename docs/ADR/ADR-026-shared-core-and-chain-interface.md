@@ -35,3 +35,18 @@ The runtime reads `name` from the installed `.claude-plugin/plugin.json` to qual
 A valid name consists of lowercase ASCII letters and digits in groups separated by single hyphens. To form the environment prefix, uppercase the name, replace each hyphen with an underscore and prepend an underscore if the first character is a digit. This keeps the result valid as a shell variable. Append `_CLAUDE_SESSION`, `_CLAUDE_AGENT`, `_CLAUDE_COMMIT` or `_CLAUDE_CAPTURE`. For example, `10x-orchestrate` gives `_10X_ORCHESTRATE_CLAUDE_SESSION`. The current `agent-smith` variables keep their names.
 
 Finish headless Claude runs before upgrading. The changed hook files cause provenance drift, and the runner refuses a step when the installed hooks differ from those recorded at `init`. In every open Claude Code session using a local plugin directory, run `/reload-plugins` after the upgrade or start a new session. Stored run data and project overrides need no migration.
+
+## Amendment 3 — Two preview plugins from one source tree (2026-12-24)
+
+Stage 2 keeps the combined `agent-smith` install on `main`. [The builder](../../tools/build-plugins.mjs) creates a separate marketplace named `agent-smith-plugins` so users can install either preview alongside it. The root contains a README and `.claude-plugin/marketplace.json` with relative sources.
+
+| Source | Skill command | Agents |
+| --- | --- | --- |
+| `./plugins/10x-orchestrate` | `/10x-orchestrate:10x-pipeline` | `step`, `score` |
+| `./plugins/openspec-orchestrate` | `/openspec-orchestrate:openspec-pipeline` | `step` |
+
+Each directory contains both host manifests, Claude hooks, its agents, `shared/`, one skill under `skills/`, the complete `docs/REFERENCE.md`, the license and a generated README. Codex keeps `"hooks": {}` (ADR-024). The builder copies tracked files as regular files. Only `--with-tests` includes the shared and skill test directories. CI runs each copy independently so a missing file cannot be supplied by the other skill.
+
+In shipped Markdown and JSON, the builder qualifies `step` with the local plugin name, `score` with `10x-orchestrate` in both packages, and each command with its owning plugin. Scripts use Amendment 2 at runtime. Test files keep their source text. A leftover old qualified name outside tests fails the build.
+
+Finish each run with the plugin that started it. Stage 3 will decide the public rename, migration of stored runs and policy, and removal of the three 10x forwarders. The existing run directories, branches, refs and project policy remain compatible. Reverting the stage 2 packaging change stops future publication and leaves the last build on `plugins` intact. [ADR-008](ADR-008-release-packaging-and-semver.md) covers publication and repairs.

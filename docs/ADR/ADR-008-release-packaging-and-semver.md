@@ -1,6 +1,6 @@
 # ADR-008: Release packaging with release-please and Semantic Versioning
 
-- **Status:** Accepted (2026-11-02, repository owner); amended 2026-11-12 (Amendment 1) and 2026-11-13 (Amendment 2: squash-only merging; Amendment 3: no version in the marketplace plugin entry), and 2026-12-22 (Amendment 4: the Codex manifest)
+- **Status:** Accepted (2026-11-02, repository owner); amended 2026-11-12 (Amendment 1) and 2026-11-13 (Amendment 2: squash-only merging; Amendment 3: no version in the marketplace plugin entry), and 2026-12-22 (Amendment 4: the Codex manifest), and 2026-12-24 (Amendment 5, preview publication)
 - **Date:** 2026-11-02
 - **Deciders:** repository owner
 - **Origin:** the `release-packaging` change. Change folder: `context/changes/release-packaging/change.md`. The mechanics are copied from xycu/hegel-skill, with the differences below.
@@ -172,3 +172,13 @@ Rules, written as scenarios (the form of ADR-004):
 
 - The version lives in four fields. `tools/version-check.mjs` checks them and the description. `step-guard.test.mjs` checks the name and `skills`.
 - The next release PR must also change `.codex-plugin/plugin.json`, to be confirmed on that PR.
+
+## Amendment 5 — Publish the two preview plugins on release (2026-12-24)
+
+The [release workflow](../../.github/workflows/release.yml) calls [publish-plugins.yml](../../.github/workflows/publish-plugins.yml) when release-please creates a release. A tag created by `GITHUB_TOKEN` would not start a separate workflow. The reusable workflow checks out the new tag with full history on a GitHub-hosted runner, grants only `contents: write` and queues publications in one concurrency group.
+
+Both [preview plugins](ADR-026-shared-core-and-chain-interface.md) and their marketplace metadata inherit the repository version. Marketplace entries omit the version. Installers use version changes to detect updates, so each version must identify a single build.
+
+1. For the first publication, dispatch the workflow from `main` without a tag. Older releases lack the builder. [The publisher](../../tools/publish-plugins.mjs) creates an independent root commit on `plugins` containing exactly the build. Every publication refuses uncommitted changes to tracked files and a folder that differs from a fresh build of the source commit, for example one built with tests.
+2. Subsequent commits require a source commit tagged `v<version>` and a higher SemVer version. Each records its source commit and follows the current branch tip. A concurrent advance triggers a fresh comparison and retry without force. An identical tree succeeds without adding a commit.
+3. If publication fails after a release, rerun the failed job or dispatch from `main` with the release tag. If a published build is faulty, fix the source and cut a new release. The publisher rejects changed content at the same version and refuses downgrades.
