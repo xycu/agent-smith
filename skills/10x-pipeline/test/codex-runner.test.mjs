@@ -421,6 +421,48 @@ test("the permission probe writes only the granted dirs and passes with a read-o
   } finally { for (const dir of modes.keys()) restore(dir); }
 });
 
+// Runs the probe as both runners do. env: extra variables, for example a global Git config or a git wrapper on PATH.
+function commitProof(w, env = {}) {
+  const probe = path.join(w.project.base, "permission-probe.mjs");
+  fs.writeFileSync(probe, PERMISSION_PROBE);
+  const scratch = fs.mkdtempSync(path.join(w.project.base, "probe-"));
+  return spawnSync(process.execPath, [probe, w.project.root, scratch],
+    { cwd: w.project.root, env: { ...gitEnv(w.project), PROBE_SCRATCH: scratch, ...env }, encoding: "utf8", timeout: 30000 });
+}
+
+test("the commit proof needs no write to a .git/config or .git/hooks path", { skip: process.platform === "win32" }, () => {
+  // The Claude Code sandbox denies these paths in every directory named .git below the project.
+  const w = grantFixture();
+  const bin = path.join(w.project.base, "git-wrapper");
+  const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, "git"), `#!/bin/sh
+"${real}" "$@" || exit $?
+denied=$(find "$PROBE_SCRATCH" -path "*/.git/config" -o -path "*/.git/hooks/*")
+[ -z "$denied" ] || { echo "$denied: Operation not permitted" >&2; exit 1; }
+`, { mode: 0o755 });
+  const res = commitProof(w, { PATH: bin + path.delimiter + process.env.PATH });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(JSON.parse(res.stdout).commit, /^[0-9a-f]{40,}$/);
+});
+
+test("the commit proof signs exactly when the run root's commits sign", { skip: process.platform === "win32" }, () => {
+  const w = grantFixture();
+  const global = path.join(w.project.base, "global.gitconfig");
+  const config = (...args) => git(w.project, ["-C", w.project.root, "config", ...args]);
+  // A signing program that always fails stands in for a key the sandbox denies.
+  fs.writeFileSync(global, "[commit]\n\tgpgsign\n[gpg]\n\tprogram = false\n");
+  const inherited = commitProof(w, { GIT_CONFIG_GLOBAL: global });
+  assert.notEqual(inherited.status, 0, "signing from the global config is proved");
+  assert.match(inherited.stderr, /gpg failed to sign/);
+  config("commit.gpgsign", "false");
+  const off = commitProof(w, { GIT_CONFIG_GLOBAL: global });
+  assert.equal(off.status, 0, off.stderr);
+  config("commit.gpgsign", "true");
+  config("gpg.program", "false");
+  assert.notEqual(commitProof(w).status, 0, "signing from the repository config is proved");
+});
+
 test("a legacy pending entry and action without permissions still match and resolve the name from config", () => {
   const w = grantFixture();
   writeConfig(homeConfig(w), 'default_permissions = "home-profile"\n');

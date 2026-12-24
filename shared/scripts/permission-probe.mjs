@@ -3,6 +3,9 @@
 // does not exercise. Probe files have invalid ref names and are removed immediately. Commit proof uses an unrelated repo.
 // The write proof covers exactly the gitdir grant (gitdir, common objects, refs, refs/heads and logs when present), never
 // the common dir root of a linked worktree, which the grant leaves read-only so hooks and config stay denied.
+// The Claude Code sandbox denies config and hooks/* in every directory named .git. A commit writes neither, so the fixture
+// keeps its Git directory under another name. Its commits copy the run root's signing config: a key the sandbox denies
+// fails the proof, as it would fail the step's own commit.
 export const PERMISSION_PROBE = `
 import fs from "node:fs";
 import path from "node:path";
@@ -20,11 +23,15 @@ for (const dir of dirs) {
   try { fd = fs.openSync(file, "wx", 0o600); fs.writeSync(fd, "permission probe"); }
   finally { if (fd !== undefined) { fs.closeSync(fd); fs.unlinkSync(file); } }
 }
+// An entry is "key\\nvalue", or only "key" for a valueless boolean.
+const signing = git(["config", "--null", "--list"]).split("\\0")
+  .filter(entry => /^(commit\\.gpgsign|user\\.signingkey|gpg\\..+)(\\n|$)/.test(entry))
+  .flatMap(entry => ["-c", entry.replace("\\n", "=")]);
 const fixture = path.join(scratch, "git-proof");
 fs.mkdirSync(fixture);
 try {
-  git(["init", "--quiet", "--initial-branch=main", fixture]);
-  const identity = ["-c", "user.name=Agent Smith permission probe", "-c", "user.email=agent-smith@example.invalid"];
+  git(["init", "--quiet", "--initial-branch=main", "--separate-git-dir", path.join(fixture, "repo"), fixture]);
+  const identity = ["-c", "user.name=Agent Smith permission probe", "-c", "user.email=agent-smith@example.invalid", ...signing];
   git([...identity, "commit", "--quiet", "--allow-empty", "-m", "chore: initialize permission proof"], fixture);
   const linked = path.join(fixture, "linked");
   git(["worktree", "add", "--quiet", "--detach", linked, "HEAD"], fixture);
