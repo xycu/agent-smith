@@ -370,8 +370,8 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Manual
 
-- [ ] 3.5 After the merge, the manual start creates the branch plugins, and a second start adds no commit
-- [ ] 3.6 The first release after the merge updates the branch from its tag
+- [x] 3.5 After the merge, the manual start creates the branch plugins, and a second start adds no commit — evidence: evidence/command-after-merge.md
+- [x] 3.6 The first release after the merge updates the branch from its tag — evidence: evidence/command-after-merge.md
 
 ### Phase 4: Live KPI per Plugin
 
@@ -383,8 +383,8 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Manual
 
-- [ ] 4.4 After the merge, a dry run passes for both chains
-- [ ] 4.5 After the merge, one real run per chain in claude mode ends with acceptance: pass
+- [x] 4.4 After the merge, a dry run passes for both chains — evidence: evidence/command-after-merge.md
+- [x] 4.5 After the merge, one real run per chain in claude mode ends with acceptance: pass — evidence: evidence/command-after-merge.md
 
 ### Phase 5: Acceptance and Records
 
@@ -399,4 +399,4 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 - [x] 5.4 Before the merge, a full OpenSpec run on Claude Code ends as done with only openspec-orchestrate enabled — evidence: evidence/command-live-runs.md
 - [x] 5.5 Before the merge, a run hosted by Codex starts and completes its first step with each plugin alone — evidence: evidence/command-live-runs.md
 - [x] 5.6 Before the merge, a headless Claude step of each plugin completes while the other is installed and enabled — evidence: evidence/command-live-runs.md
-- [ ] 5.7 After the merge, both plugins install from the branch plugins on Claude Code and on Codex
+- [x] 5.7 After the merge, both plugins install from the branch plugins on Claude Code and on Codex — evidence: evidence/command-after-merge.md

@@ -1,5 +1,0 @@
-- 3.5 — after the merge only; local refs show the branch not merged into origin/main, and the manual start publishes to GitHub
-- 3.6 — needs the first release after the merge, which has not happened
-- 4.4 — after the merge only; the dry run is a GitHub Actions workflow start
-- 4.5 — after the merge only; needs one billed real Live KPI run per chain
-- 5.7 — after the merge only; local refs show no branch plugins, which the publication after the merge creates
