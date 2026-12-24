@@ -318,7 +318,7 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 ## Migration Notes
 
-- **Order**: `plugin-identity` merges first. Both wait for a green Live KPI run of 2026-12-28.
+- **Order**: `plugin-identity` merges first. The Live KPI gate is resolved manually by the owner on 2026-12-24: Live KPI run 51466142594 on `cfdf99f7`, which holds all of stage 1, passed for both chains.
 - **Users**: nobody has to change anything. `agent-smith` and the new plugins can be installed together, because their names and session variables differ. A run started with one plugin should be finished with the same one.
 - **Release**: the commits use `build`, `ci`, `test`, `refactor` and `docs`, so this change opens no release on its own. Check the title of the pull request before the merge.
 - **Rollback**: revert the squash commit. The branch `plugins` then keeps its last build. Nothing on `main` reads it. Deleting it is the owner's decision.

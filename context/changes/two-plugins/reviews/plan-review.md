@@ -85,4 +85,4 @@ Paths checked for the files the plan names (`tools/`, workflows, manifests, hook
 - **Location**: Migration Notes, "Order"; brief, "Prerequisites"
 - **Detail**: Both say the change waits for a green run of 2026-12-28. `plugin-identity`, which had the same gate, was merged on 2026-12-24 (#343). The run is in the future, so the text reads as an unmet prerequisite of this implementation.
 - **Fix**: None without the owner. Implementation itself does not depend on the run.
-- **Decision**: PENDING — owner decides whether the merge of this pull request still waits for the run of 2026-12-28, or whether that gate is dropped from the plan and the brief.
+- **Decision**: APPLIED — resolved manually by the owner on 2026-12-24: Live KPI run 51466142594 on `cfdf99f7`, which holds all of stage 1, passed for both chains. The gate on the run of 2026-12-28 is dropped from the plan ("Migration Notes", "Order") and the brief ("Prerequisites").
