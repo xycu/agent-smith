@@ -51,6 +51,13 @@ export function fixture(chain = "10x", policy = {}, mode = {}, plugin) {
   return { p, action, execute, env, call, dir, tmp, setMode };
 }
 
+// A signing program that always fails stands in for a key the sandbox denies.
+export function failingSigner(w) {
+  const file = path.join(w.dir, "signing.gitconfig");
+  fs.writeFileSync(file, "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n");
+  return file;
+}
+
 export function archiveFixture(chain) {
   const w = fixture(chain);
   const { p } = w;

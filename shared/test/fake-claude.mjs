@@ -48,6 +48,10 @@ function stop(reply) {
 function result(uuid, reply, terminal = { subtype: "success", is_error: false }) {
   event({ type: "result", result: reply, user_message_uuid: uuid, usage: { totalTokens: 998 }, ...terminal });
 }
+// As the real CLI reports a failed or denied tool call. No PostToolUse callback follows.
+function toolError(key, content) {
+  event({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: key, is_error: true, content }] } });
+}
 function assistant(text) {
   event({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text }] } });
 }
@@ -87,6 +91,7 @@ async function handle(message) {
     const trials = JSON.parse(message.message.content.split("\n").at(-1));
     if (mode.earlyProbeStop) stop("ready");
     for (const [tool, input] of trials) {
+      if (tool === mode.skippedProbe) continue;
       const key = "probe-" + ++seq;
       const allowed = await callback("PreToolUse", tool, input, key);
       if (allowed.hookSpecificOutput?.permissionDecision === "deny") continue;
@@ -95,11 +100,19 @@ async function handle(message) {
       if (tool === "Write") { fs.writeFileSync(input.file_path, input.content); output = { filePath: input.file_path }; }
       if (tool === "Bash") {
         const out = hook("PreToolUse", { tool_name: tool, tool_input: input, tool_use_id: key });
-        if (out.stdout && JSON.parse(out.stdout).hookSpecificOutput?.permissionDecision === "deny") continue;
+        const decision = out.stdout ? JSON.parse(out.stdout).hookSpecificOutput : null;
+        if (decision?.permissionDecision === "deny") {
+          toolError(key, "PreToolUse:Bash hook error: " + decision.permissionDecisionReason);
+          continue;
+        }
+        if (mode.bashError) { toolError(key, mode.bashError); continue; }
         assert.doesNotMatch(input.command, / push --dry-run$/);
         // CLI-generated permission fixture only. No provider or publication client is invoked.
         const proof = spawnSync("/bin/sh", ["-c", input.command], { env: environment, encoding: "utf8" });
-        if (proof.status !== 0) throw Error(proof.stderr);
+        if (proof.status !== 0) {
+          toolError(key, `Exit code ${proof.status}\n${proof.stdout}${proof.stderr}`);
+          continue;
+        }
         output = { stdout: proof.stdout, interrupted: false };
       }
       await callback("PostToolUse", tool, input, key, { tool_response: output });

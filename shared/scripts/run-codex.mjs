@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import {
   ROOT, acquireRunLock, parseFlags, isObject, runGit, PERMISSIONS_NAME_RE,
 } from "./state.mjs";
-import { validateAction, readResult } from "./runner-dispatch.mjs";
+import { validateAction, readResult, sanitizedTail, OUTPUT_TAIL } from "./runner-dispatch.mjs";
 import { PERMISSION_PROBE } from "./permission-probe.mjs";
 import { CODEX_FAMILIES, discoverCodex } from "./runner-toolkit.mjs";
 import { removeTree } from "./remove-tree.mjs";
@@ -92,14 +92,6 @@ function gitdirGrant(permissions) {
   }
   if (paths.some((p) => !path.isAbsolute(p) || /[\x00-\x1f\x7f]/.test(p))) return none("no gitdir");
   return { grant: { profile, paths }, why: null };
-}
-
-const STDERR_TAIL = 512;
-
-// One line from the last bytes of a stream: a cut multibyte character decodes to U+FFFD and is blanked with every
-// control, format, surrogate and line or paragraph separator, so the result never exceeds its source bytes.
-function sanitizedTail(bytes) {
-  return bytes.toString("utf8").replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}�]/gu, " ").replace(/\s+/g, " ").trim();
 }
 
 // Model-free, bounded metadata reads: inactive labels and reconstructed interrupted turns prove no closure.
@@ -299,7 +291,7 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
         const skillFailure = error.stage === "skill";
         const stage = skillFailure ? "skill" : "model";
         if (cancelled) refuse(`Execution cancelled by ${cancelled} during ${stage} discovery.`);
-        const output = sanitizedTail(Buffer.from(failureReason(error)).subarray(-STDERR_TAIL));
+        const output = sanitizedTail(failureReason(error));
         const message = skillFailure
           ? `Codex cannot verify ${required.skill} for ${required.template}. No model launched.`
           : `Codex cannot list models for ${family}. No model launched.`;
@@ -336,7 +328,7 @@ process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ??
     try {
       preflight = await launch(["sandbox", ...args.slice(2), "--", process.execPath, probe, ROOT, temp], "",
         (chunk) => { proofText = (proofText + chunk).slice(-8192); }, false,
-        (chunk) => { stderrTail = Buffer.concat([stderrTail, chunk.subarray(-STDERR_TAIL)]).subarray(-STDERR_TAIL); });
+        (chunk) => { stderrTail = Buffer.concat([stderrTail, chunk.subarray(-OUTPUT_TAIL)]).subarray(-OUTPUT_TAIL); });
     } finally { clearTimeout(preflightTimer); }
     if (preflightExpired) refuse("Codex permission preflight timed out. Resolve pending Git hooks, signing or approvals before retrying. No model launched." + detail());
     if (cancelled) refuse(`Execution cancelled by ${cancelled} during permission preflight.`);
@@ -344,7 +336,7 @@ process.on("uncaughtException", (error) => { writeSync(2, String(error?.stack ??
       refuse(`Codex cannot verify OpenSpec CLI 2.0.0 for ${required.template} inside its sandbox. No model launched.` + detail());
     }
     if (preflight.error || preflight.streamError || preflight.code !== 0) {
-      const output = sanitizedTail(Buffer.from(proofText).subarray(-STDERR_TAIL));
+      const output = sanitizedTail(proofText);
       // How the sandbox ended: one that cannot start may explain itself only on stdout or through its exit status.
       const exit = preflight.error ?? preflight.streamError ?? (preflight.signal ? `signal ${preflight.signal}` : `code ${preflight.code}`);
       refuse(`Codex permission preflight cannot verify required Git capability. Check the existing default configuration or selected optional profile, managed requirements, outer host permissions and native sandbox support. The native sandbox can force legacy sandbox_mode configuration to read-only, preventing proof of permission parity with exec. Resolve the unavailable or inconsistent preflight before retrying. Preflight exit: ${exit}. No model launched.` + detail()

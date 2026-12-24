@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { cleanupAll, writeResult, readLogEntries, readReportFile } from "./helpers.mjs";
 import { chains } from "./chains.mjs";
-import { fixture, archiveFixture } from "./claude-runner-cases.mjs";
+import { fixture, archiveFixture, failingSigner } from "./claude-runner-cases.mjs";
 
 after(cleanupAll);
 
@@ -80,6 +80,39 @@ for (const { id: chain } of chains) {
 }
 
 for (const { id: chain } of chains) {
+  test(`${chain}: a refused commit proof names the trial and the signing failure, then the same action passes`, () => {
+    const { w, p, archive } = archiveFixture(chain);
+    w.setMode({ skill: chain === "10x" ? "10x-archive" : null, moveFrom: p.changeDir, moveTo: path.join(p.root, archive.archivePath) });
+    fs.mkdirSync(path.dirname(path.join(p.root, archive.archivePath)), { recursive: true });
+    const { GIT_CONFIG_GLOBAL } = w.env;
+    w.env.GIT_CONFIG_GLOBAL = failingSigner(w);
+    const refused = w.execute(archive);
+    assert.equal(refused.launched, false);
+    assert.match(refused.reason, /^Claude could not demonstrate the required tool permissions and effective guard decisions\. Not proven: bash\. /);
+    assert.match(refused.reason, / Bash output: .*gpg failed to sign.*failed to write commit object$/);
+    assert.equal(fs.existsSync(path.join(w.dir, "work.txt")), false);
+    assert.deepEqual(fs.readdirSync(w.tmp), []);
+    w.env.GIT_CONFIG_GLOBAL = GIT_CONFIG_GLOBAL;
+    const retry = w.execute(archive);
+    assert.equal(retry.completed, true, retry.reason);
+  });
+
+  test(`${chain}: the refusal bounds and cleans the Bash output and names every unproven trial`, () => {
+    const w = fixture(chain);
+    w.setMode({ skippedProbe: "Write", bashError: "DROPPED" + "界".repeat(400) + "\n\u001b[31mfatal:\u202e no\r\nkey\u0000 " });
+    const { launched, reason } = w.execute();
+    assert.equal(launched, false);
+    assert.match(reason, / Not proven: write, bash\. /);
+    const output = reason.split(" Bash output: ")[1];
+    assert.match(output, /^界+ \[31mfatal: no key$/);
+    assert.ok(Buffer.byteLength(output) <= 512);
+    // Only a failed Bash call has output, and the guard's expected denial is no failure.
+    w.setMode({ skippedProbe: "Write" });
+    const silent = w.execute().reason;
+    assert.match(silent, / Not proven: write\. /);
+    assert.doesNotMatch(silent, /Bash output/);
+  });
+
   test(`${chain}: verified unsuccessful results and settled malformed replies release ownership`, () => {
     for (const status of ["failed", "blocked", "malformed", "cli-error"]) {
       const reply = status === "malformed" ? "RESULT: {" : "RESULT: " + JSON.stringify({ status: status === "cli-error" ? "done" : status });
