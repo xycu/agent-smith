@@ -390,8 +390,8 @@ The tests of the built copies add about 3,300 seconds of test time. With today's
 
 #### Automated
 
-- [x] 5.1 Full test suite passes, including the size limit of AGENTS.md
-- [x] 5.2 The version check passes and no version field was edited by hand
+- [x] 5.1 Full test suite passes, including the size limit of AGENTS.md — abc761af
+- [x] 5.2 The version check passes and no version field was edited by hand — abc761af
 
 #### Manual
 

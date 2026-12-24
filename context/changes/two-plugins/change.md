@@ -1,7 +1,7 @@
 ---
 change_id: two-plugins
 title: Build two separately installable plugins from one repository
-status: implementing
+status: implemented
 created: 2026-12-23
 updated: 2026-12-24
 archived_at: null
