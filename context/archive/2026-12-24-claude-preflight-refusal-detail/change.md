@@ -1,10 +1,10 @@
 ---
 change_id: claude-preflight-refusal-detail
 title: Say why the headless Claude permission preflight refused a step
-status: implemented
+status: archived
 created: 2026-12-24
 updated: 2026-12-24
-archived_at: null
+archived_at: 2026-12-24T01:28:40Z
 ---
 
 ## Notes
