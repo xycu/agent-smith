@@ -108,13 +108,13 @@ The wrapper test covers the denied paths without a sandbox, so it runs in CI on 
 
 #### Automated
 
-- [x] 1.1 The new tests fail on the old probe and pass on the new one
-- [x] 1.2 The covering test files pass
+- [x] 1.1 The new tests fail on the old probe and pass on the new one — 54e470bf
+- [x] 1.2 The covering test files pass — 54e470bf
 
 ### Phase 2: Live proof and documentation
 
 #### Automated
 
-- [ ] 2.1 A real headless `implement` or `os-apply` step returns `launched: true` and `completed: true` with the sandbox on
-- [ ] 2.2 The probe passes under `codex sandbox`
-- [ ] 2.3 `docs/REFERENCE.md` describes the behavior
+- [x] 2.1 A real headless `implement` or `os-apply` step returns `launched: true` and `completed: true` with the sandbox on
+- [x] 2.2 The probe passes under `codex sandbox`
+- [x] 2.3 `docs/REFERENCE.md` describes the behavior

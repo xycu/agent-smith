@@ -1,7 +1,7 @@
 ---
 change_id: claude-sandbox-commit-proof
 title: Let the headless Claude commit proof pass inside the Claude Code sandbox
-status: implementing
+status: implemented
 created: 2026-12-24
 updated: 2026-12-24
 archived_at: null
