@@ -4,7 +4,7 @@
 
 Give the two plugins their final names in the source, give the runtime files the neutral name `orchestrate`, stop with a clear message on old runs and old policy files, and ship version 2.0.0. One change and one pull request cover it.
 
-The owner accepted D1, D2 and D4 on 2026-12-25. D3 is open and blocks phase 1. Nothing is implemented.
+The owner accepted D1, D2 and D4 on 2026-12-25 and answered D3 on 2026-12-26. Nothing is implemented.
 
 ## Current State Analysis
 
@@ -47,13 +47,13 @@ The review cost of a large diff is handled inside the change: each phase is at l
 
 ## Owner Decisions
 
-The plan uses the proposal when it says "default". The owner accepted D1, D2 and D4 as proposed on 2026-12-25. D3 needs an answer before phase 1. For D5 to D10 the proposal applies until the owner says otherwise.
+The plan uses the proposal when it says "default". The owner accepted D1, D2 and D4 as proposed on 2026-12-25. D3 was answered on 2026-12-26: `Orchestrate <orchestrate@ksycki.pl>`. For D5 to D10 the proposal applies until the owner says otherwise.
 
 | # | Decision | Proposal | Alternative and its cost |
 | --- | --- | --- | --- |
 | D1 (accepted) | One pull request for all of stage 3 | Yes (reasons above) | Runtime names first, public names second: two migrations for users |
 | D2 (accepted) | Policy file per chain | `context/foundation/orchestrate-policy.json` (10x) and `openspec/orchestrate-policy.json` (OpenSpec). A project with both chains keeps shared settings in both files | One file plus an OpenSpec override on top: an OpenSpec-only project could still need `context/` |
-| D3 (open) | Co-author of the commits, today `Agent Smith` with an address that belongs to a GitHub account of its own | Name `Orchestrate`. The owner names the address | Keep the identity: then it is a listed exception to "only in history" |
+| D3 (accepted) | Co-author of the commits, today `Agent Smith` with an address that belongs to a GitHub account of its own | Name `Orchestrate`, address `orchestrate@ksycki.pl`. The GitHub account is the same one, renamed from `agent-smith-exile` to `orchestrate-conductor` | Keep the identity: then it is a listed exception to "only in history" |
 | D4 (accepted) | Order with the open issues | Merge the headless capture change first, as agreed. Also merge the fix of [issue 352](https://github.com/xycu/agent-smith/issues/352) first, because users with open runs stay on the last 1.x release and `open-pr.mjs` can publish secret files there. Issues 353 to 361 wait until after stage 3 unless already in progress | Fix 352 after stage 3: the last 1.x release keeps the fault |
 | D5 | Time of the repository rename | Shortly before the merge, in the same sitting (row 7.1) | Keep the repository name: every URL stays `xycu/agent-smith`, and row 4.7 changes its expected value |
 | D6 | Header image of the README, a film photo | Remove it | The owner supplies a new image |
@@ -64,7 +64,7 @@ The plan uses the proposal when it says "default". The owner accepted D1, D2 and
 
 ## What We're NOT Doing
 
-- No implementation before D3 is answered and the changes of D4 are merged.
+- No implementation while a release pull request is open. The changes of D4 are merged.
 - No rename of the GitHub repository by an agent. It is a manual row.
 - No automatic migration. The router does not move run folders, branches, refs or policy keys.
 - No edit of archives, old ADR text, changelog entries, old tags or existing local refs, branches and worktrees.

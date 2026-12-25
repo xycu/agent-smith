@@ -3,7 +3,7 @@ change_id: orchestrate-rename
 title: Rename to orchestrate, migrate old runs and policy, and release (issue 323, stage 3)
 status: planned
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 archived_at: null
 ---
 
