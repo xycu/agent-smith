@@ -51,5 +51,15 @@
   "rigor": {
     "level": "standard",
     "by": "goal plain"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "impl review APPROVED",
+    "manualPending": [
+      "1.6 An owner-approved paid print-mode run records verified claude-native figures and compare adds no usage-incomplete"
+    ],
+    "manualNotProved": [
+      "1.6 An owner-approved paid print-mode run records verified claude-native figures and compare adds no usage-incomplete — not proved: needs a paid live 'claude -p' run (about 2 US dollars) and no owner approval for it is recorded in the plan, the change folder or this step's prompt; not run. The automated tests use synthetic fixture"
+    ]
   }
 }
