@@ -1,0 +1,1 @@
+- 1.6 — needs a paid live `claude -p` run (about 2 US dollars) that the owner has not approved; the automated tests use synthetic fixtures and do not qualify a live host.

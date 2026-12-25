@@ -137,4 +137,4 @@ Unit tests in `shared/test/claude-usage.test.mjs` cover the accepted ending and 
 #### Manual
 
 - [ ] 1.6 An owner-approved paid print-mode run records verified claude-native figures and compare adds no usage-incomplete
-- [ ] 1.7 The owner decides how to correct the stale print-mode sentence
+- [x] 1.7 The owner decides how to correct the stale print-mode sentence — evidence: evidence/judgment-1.7-print-mode-sentence.md
