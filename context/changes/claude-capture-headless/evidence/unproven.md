@@ -1,0 +1,1 @@
+- 2.3 — needs a paid live `claude -p` pipeline run that the owner has not approved (plan: no paid run without the owner's approval); the launcher tests use a fake `claude` and do not prove live headless capture
