@@ -76,7 +76,7 @@ Fourth, and small: let `10x-new` and `10x-plan` name the orchestrator as a next 
 - Token figures are characters divided by four, so they are estimates.
 - Skill text is paraphrased. Anchors such as `10x-plan:30` mean line 30 of the installed `SKILL.md`. Eleven skills outside the main chain were read closely; for the rest, only the description, the files they read or write and the next-step text were read. Their "leave out" marks are less certain.
 - Not checked: whether a step subagent has a question tool, the Codex runner, and the OpenSpec chain.
-- **Not done: the discussion with the workflow maintainers.** The issue asks for it before anything is filed there. The brief for this research leaves that contact to the owner.
+- **Not done: the discussion with the workflow maintainers.** Issue #326 asks for it before anything is filed there. The owner chose to file issue 1 first, so the discussion can take place in that issue.
 
 ## Detailed findings
 
@@ -280,9 +280,9 @@ These messages can only print or copy the command. The pipeline skill disables a
 - 69 of 127 runs ended with open Manual rows, 155 rows in total. Most needed a live session, CI, a pull request or a merge.
 - 14 steps stopped for a person, in 11 changes. The most common causes were an owner decision (4) and live proof the step could not get (4).
 
-## Drafted issues for the top three
+## Issues for the top three
 
-These are drafts. Nothing has been filed.
+The owner approved these texts, and all three were filed on 2026-12-25: issue 1 in the workflow source repository, issue 2 as [#365](https://github.com/xycu/agent-smith/issues/365) and issue 3 as [#366](https://github.com/xycu/agent-smith/issues/366).
 
 ### Issue 1: workflow source repository
 
@@ -385,6 +385,5 @@ These are drafts. Nothing has been filed.
 
 ## Open questions for the owner
 
-1. Do you accept the three "now" issues, and may they be filed?
-2. Who discusses issue 1 with the workflow maintainers?
-3. May the small fixes in rows 7, 8 and 9 go together in one change?
+1. Who discusses issue 1 with the workflow maintainers?
+2. May the small fixes in rows 7, 8 and 9 go together in one change?
