@@ -128,11 +128,11 @@ Unit tests in `shared/test/claude-usage.test.mjs` cover the accepted ending and 
 
 #### Automated
 
-- [ ] 1.1 A completed root and a child with a delivered hand-back verify from explicit and launcher-bound sources
-- [ ] 1.2 Every refused ending stays incomplete-capture for root and child, and existing collector tests pass
-- [ ] 1.3 The other collector caller tests pass
-- [ ] 1.4 The only changed script is the collector
-- [ ] 1.5 The reference names the delivered hand-back rule and the print-mode section has no diff
+- [x] 1.1 A completed root and a child with a delivered hand-back verify from explicit and launcher-bound sources
+- [x] 1.2 Every refused ending stays incomplete-capture for root and child, and existing collector tests pass
+- [x] 1.3 The other collector caller tests pass
+- [x] 1.4 The only changed script is the collector
+- [x] 1.5 The reference names the delivered hand-back rule and the print-mode section has no diff
 
 #### Manual
 

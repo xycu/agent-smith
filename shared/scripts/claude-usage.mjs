@@ -34,6 +34,12 @@ export function claudeCaptureCheckpoint(env = process.env) {
   }
 }
 
+// The host answers a delivered report with {"success":true}; anything else is not proof of delivery.
+function deliveredResult(block) {
+  if (block?.type !== "tool_result" || block.is_error || !identifier(block.tool_use_id)) return false;
+  try { return JSON.parse(textContent(block))?.success === true; } catch { return false; }
+}
+
 const digestOrNull = value => value === null || (typeof value === "string" && /^[0-9a-f]{64}$/.test(value));
 
 function validateProjectedNative(record, sessionId) {
@@ -338,7 +344,10 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
         if (record.type === "user") {
           const content = record.message?.content;
           if (record.isMeta === true) entry.type = "meta";
-          else if (Array.isArray(content) && content.some(block => block?.type === "tool_result")) entry.type = "result";
+          else if (Array.isArray(content) && content.some(block => block?.type === "tool_result")) {
+            entry.type = "result";
+            entry.delivered = content.filter(deliveredResult).map(block => block.tool_use_id);
+          }
           entry.promptHash = hash(textContent(record.message));
         } else if (record.type === "attachment" && typeof record.attachment?.type === "string") {
           entry.attachmentType = record.attachment.type;
@@ -346,6 +355,9 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
           if (!identifier(entry.request) || !identifier(entry.message)) fail("missing-identity");
           entry.counts = counters(record.message.usage, transcriptBuckets);
           entry.textHash = hash(textContent(record.message));
+          const content = record.message.content;
+          const call = Array.isArray(content) && content.find(block => block?.type === "tool_use" && block.name === "SubagentHandback");
+          if (identifier(call?.id)) entry.handback = call.id;
         }
         const prior = entries.get(record.uuid);
         if (prior) {
@@ -385,7 +397,11 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
         requestCount++;
       }
       const last = entries.get(finalRequest?.record.uuid);
-      if (last?.type !== "assistant" || last.textHash !== (agent.stop.textHash ?? (rootLaunched && agent.id === invocation.agentId ? hash("") : null)) || !native.size) fail("incomplete-capture");
+      // A stop without text is accepted only for a launched root or a delivered hand-back; any other agent may have been cut off mid-tool.
+      const delivered = last?.handback !== undefined
+        && entries.values().some(entry => entry.parent === finalRequest.record.uuid && entry.delivered?.includes(last.handback));
+      const silent = delivered || (rootLaunched && agent.id === invocation.agentId);
+      if (last?.type !== "assistant" || last.textHash !== (agent.stop.textHash ?? (silent ? hash("") : null)) || !native.size) fail("incomplete-capture");
       // Attachments can be serialized late; membership follows UUID links, never file order.
       const { lineage, prefix, promptId } = launchLineage(entries, finalRequest.record.uuid, agent.promptHash, deadline);
       if (!prefix.isDisjointFrom(auxiliaryParents)) fail("ambiguous-history");

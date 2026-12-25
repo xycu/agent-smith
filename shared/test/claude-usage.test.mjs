@@ -625,6 +625,87 @@ test("async launch: unavailable when a synchronous root or a child run has a nul
   unavailable(collectClaudeUsage(fixture.descriptor), "incomplete-capture");
 });
 
+// The live 2.1.330 to 2.1.358 ending: a tool-only final record, its linked result, no stop text and no response event.
+function handbackEnding(fixture, id) {
+  const records = [...fixture.transcripts.values()].find(rows => rows[0].agentId === id);
+  const final = records.find(record => record.uuid === `${id}-answer-1`);
+  const call = { type: "tool_use", id: `${id}-handback`, name: "SubagentHandback", input: { message: "private-prompt report" } };
+  final.message.content = [call];
+  const { sessionId, agentId, version, isSidechain } = final;
+  const block = { type: "tool_result", tool_use_id: call.id,
+    content: [{ type: "text", text: '{"success":true,"message":"Report delivered to your caller."}' }] };
+  const result = { type: "user", uuid: `${id}-handback-result`, parentUuid: final.uuid, sessionId, agentId, version, isSidechain,
+    message: { role: "user", content: [block] } };
+  records.push(result);
+  const stop = fixture.native.find(record => record.hook_event_name === "SubagentStop" && record.agent_id === id);
+  delete stop.last_assistant_message;
+  const response = named(fixture, "assistant_response").find(event => key(event, "agent_id") === id);
+  fixture.events.splice(fixture.events.indexOf(response), 1);
+  resequence(fixture);
+  return { records, final, call, block, result, stop, response };
+}
+
+for (const id of ["step-agent", "leaf-agent"]) {
+  for (const [source, make] of [["explicit-source", claudeUsageFixture], ["launcher-bound", boundClaudeFixture]]) {
+    test(`hand-back ending: verifies a delivered report of ${id} from ${source} evidence`, () => {
+      const fixture = make();
+      const descriptor = fixture.env ? { ...fixture.descriptor, checkpoint: claudeCaptureCheckpoint(fixture.env) } : fixture.descriptor;
+      handbackEnding(fixture, id);
+      fixture.write();
+      const measured = collectClaudeUsage(descriptor, fixture.env, "step-agent");
+      assert.equal(measured.usageEvidence.status, "verified");
+      assert.equal(measured.usage.totalTokens, 151);
+    });
+  }
+
+  for (const [name, mutate] of [
+    ["no result", ({ records }) => { records.pop(); }],
+    ["an error result", ({ block }) => { block.is_error = true; }],
+    ["an unsuccessful result", ({ block }) => { block.content[0].text = '{"success":false}'; }],
+    ["a result that is not JSON", ({ block }) => { block.content[0].text = "Report delivered to your caller."; }],
+    ["a result without content", ({ block }) => { delete block.content; }],
+    ["a result of another call", ({ block }) => { block.tool_use_id = "another-call"; }],
+    ["a result not linked to the call", ({ result, records }) => { result.parentUuid = records[0].uuid; }],
+    ["a call to another tool", ({ call }) => { call.name = "Bash"; }],
+    ["a stop that carries the report", ({ stop, call }) => { stop.last_assistant_message = call.input.message; }],
+    ["closing text after the delivery", ({ records, final, result }) => {
+      records.push({ ...structuredClone(final), uuid: `${id}-closing`, parentUuid: result.uuid,
+        message: { ...structuredClone(final.message), content: [{ type: "text", text: "private-prompt closing" }] } });
+    }],
+  ]) {
+    test(`hand-back ending: ${name} leaves ${id} unavailable`, () => {
+      const fixture = claudeUsageFixture();
+      mutate(handbackEnding(fixture, id));
+      fixture.write();
+      unavailable(collectClaudeUsage(fixture.descriptor), "incomplete-capture");
+    });
+  }
+}
+
+test("hand-back ending: delivery is judged on the last record of the final request", () => {
+  const fixture = claudeUsageFixture();
+  const { records, final, response } = handbackEnding(fixture, "leaf-agent");
+  const block = (uuid, parentUuid, content) => ({ ...structuredClone(final), uuid, parentUuid,
+    message: { ...structuredClone(final.message), content: [content] } });
+  const preamble = block("leaf-agent-preamble", final.parentUuid, { type: "text", text: "private-prompt preamble" });
+  const earlier = block("leaf-agent-earlier", preamble.uuid, { type: "tool_use", id: "leaf-agent-earlier-tool", name: "Bash", input: {} });
+  const { sessionId, agentId, version, isSidechain } = final;
+  const earlierResult = { type: "user", uuid: "leaf-agent-earlier-result", parentUuid: earlier.uuid, sessionId, agentId, version, isSidechain,
+    message: { role: "user", content: [{ type: "tool_result", tool_use_id: "leaf-agent-earlier-tool", content: "ok" }] } };
+  final.parentUuid = earlierResult.uuid;
+  records.splice(records.indexOf(final), 0, preamble, earlier, earlierResult);
+  fixture.write();
+  const measured = collectClaudeUsage(fixture.descriptor);
+  assert.equal(measured.usageEvidence.status, "verified");
+  assert.equal(measured.usage.totalTokens, 151);
+  setEvent(response, "message.uuid", preamble.uuid);
+  const request = named(fixture, "api_request").find(event => key(event, "request_id") === "leaf-agent-request-1");
+  fixture.events.splice(fixture.events.indexOf(request) + 1, 0, response);
+  resequence(fixture);
+  fixture.write();
+  unavailable(collectClaudeUsage(fixture.descriptor), "snapshot-mismatch");
+});
+
 test("async launch: verifies a launched root with any status other than completed", () => {
   const fixture = claudeUsageFixture({ async: true });
   fixture.native[2].tool_response = { status: "failed", agentId: "step-agent" };
