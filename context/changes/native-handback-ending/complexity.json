@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "factors": {
+    "ambiguity": { "score": 1, "evidence": "change.md 'Wanted' fixes the outcome; open details (how delivery is proven from the transcript, which result texts count) each have one answer in the goal's evidence rule." },
+    "novelty": { "score": 1, "evidence": "change.md 'Observed facts': shared/scripts/claude-transcript.mjs already handles this ending, so the native collector adapts an existing pattern." },
+    "coupling": { "score": 1, "evidence": "change.md 'Limits': native collector shared/scripts/claude-usage.mjs, its tests and docs/REFERENCE.md only; no router file." },
+    "discovery": { "score": 1, "evidence": "change.md names shared/scripts/claude-usage.mjs (collectClaudeUsage, textHash check near line 388); tests in shared/test/claude-usage.test.mjs found with one search." },
+    "volume": { "score": 1, "evidence": "change.md 'Limits': a small edit in the collector, its tests and the usage text in docs/REFERENCE.md, about 2 or 3 files." },
+    "verification": { "score": 1, "evidence": "shared/test/claude-usage.test.mjs exists; a few new transcript fixtures for delivered, cut-off, failed and other-tool endings are needed. Live paid run is a Manual row, not in scope." }
+  },
+  "unknowns": [
+    "Value of last_assistant_message in the real SubagentStop event of the paid run is not recorded (change.md 'Not known').",
+    "Whether the SubagentHandback tool_result text stays the same across Claude Code versions."
+  ],
+  "confidence": "medium"
+}
