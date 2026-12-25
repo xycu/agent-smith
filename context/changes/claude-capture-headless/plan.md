@@ -176,15 +176,15 @@ Every document that calls the launcher interactive-only describes both modes, an
 
 #### Automated
 
-- [x] 1.1 Launcher tests pass, including the headless launch, argument refusals, both-mode environment refusals and the verified collector result: `node --test shared/test/claude-capture.test.mjs`
-- [x] 1.2 The legacy forwarder still works: `node --test skills/10x-pipeline/test/forwarders.test.mjs`
+- [x] 1.1 Launcher tests pass, including the headless launch, argument refusals, both-mode environment refusals and the verified collector result: `node --test shared/test/claude-capture.test.mjs` — 25614592
+- [x] 1.2 The legacy forwarder still works: `node --test skills/10x-pipeline/test/forwarders.test.mjs` — 25614592
 
 ### Phase 2: Documentation
 
 #### Automated
 
-- [ ] 2.1 Both documents give the print-mode command: `grep -l "claude-capture.mjs\" -p\|claude-capture.mjs -p" docs/REFERENCE.md README.md` lists both files
-- [ ] 2.2 Document guards pass: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs tools/test/repository-files.test.mjs`
+- [x] 2.1 Both documents give the print-mode command: `grep -l "claude-capture.mjs\" -p\|claude-capture.mjs -p" docs/REFERENCE.md README.md` lists both files
+- [x] 2.2 Document guards pass: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs tools/test/repository-files.test.mjs`
 
 #### Manual
 
