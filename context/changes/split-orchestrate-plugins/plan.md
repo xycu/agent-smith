@@ -197,7 +197,7 @@ Describe the new layout and record the decision.
 
 #### Manual
 
-- [ ] 1.6 A `--plugin-dir` session runs one step of each chain without a hook error
+- [x] 1.6 A `--plugin-dir` session runs one step of each chain without a hook error — evidence: evidence/command-1.6-2.4-2.5-after-merge.md
 
 ### Phase 2: Docs and ADR
 
@@ -209,5 +209,5 @@ Describe the new layout and record the decision.
 
 #### Manual
 
-- [ ] 2.4 CI is green on the pull request, including all six test shards
-- [ ] 2.5 The first scheduled Live KPI run after the merge is green
+- [x] 2.4 CI is green on the pull request, including all six test shards — evidence: evidence/command-1.6-2.4-2.5-after-merge.md
+- [x] 2.5 The first scheduled Live KPI run after the merge is green — evidence: evidence/command-1.6-2.4-2.5-after-merge.md
