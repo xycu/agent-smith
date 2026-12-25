@@ -47,6 +47,7 @@ The entry point validates the arguments, `launch()` hands them to `execClaude`, 
 
 ## Open Risks & Assumptions
 
+- `claude -p` documents a 10-minute cap on waiting for background subagents. `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` raises or removes it; the docs and the manual run set it.
 - No live headless capture is recorded. Real `claude -p` may differ in record shapes or exit while a step runs in the background; the collector then reports the figure as unavailable.
 - Decided without a human: the flag list, the prompt rule and the unchanged background-task setting.
 

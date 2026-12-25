@@ -22,6 +22,7 @@ Add a print mode to `shared/scripts/claude-capture.mjs`, so an unattended `claud
 - Node leaves arguments after the first positional value of `node -e` in `process.argv`, including `-p` (checked on Node 24.19.0), so the headless arguments can follow the five existing values.
 - The collector needs the subagent transcripts under `binding.transcriptRoot`, so `--no-session-persistence` must be refused.
 - The headless flags in use in this repository are `--permission-mode auto --output-format stream-json --verbose --model --effort` (`tools/live-kpi-run.mjs:244-245`, `context/changes/first-attempt-drop-unmeasured/evidence/cohort-preregistration-draft.md` section 6).
+- Claude Code documents that `claude -p` waits for background subagents at most 10 minutes after Claude's most recent turn, then stops them and discards their partial results. `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` changes the cap and `0` removes it ([Background tasks at exit](https://code.claude.com/docs/en/headless#background-tasks-at-exit), read 2026-12-25). The launcher passes this variable through, and no preflight refusal matches it (`claude-capture.mjs:28-32`, `171`).
 - The fake `claude` of `shared/test/claude-capture.test.mjs:18-42` records nothing about real headless behavior. No live headless capture is recorded (`context/archive/2026-11-19-claude-token-figures-default/evidence/acceptance.md`).
 
 ## What We're NOT Doing
@@ -69,8 +70,8 @@ The launcher accepts the print mode, and tests with the fake `claude` cover the 
 **Contract**:
 
 - Launch: the fake sees exactly the expected argument list, the binding matches its own PID and session, the telemetry environment is set, the exit status propagates, and the temporary directory is empty afterwards.
-- Argument refusals, each exit 2 with an empty temporary directory: `-p` alone; two prompts; a one-word prompt; a flag before `-p`; `--model --settings`; `--settings=x`; `--`; and `--session-id`, `--plugin-dir`, `--plugin-url`, `--settings`, `--setting-sources`, `--resume`, `-r`, `--continue`, `-c`, `--fork-session`, `--from-pr`, `--bare`, `--safe-mode`, `--no-session-persistence` after `-p`.
-- Environment refusals (conflicting telemetry variable, settings `env`, proxy, managed policy, `CLAUDECODE`, unqualified version) run once with no arguments and once with `-p`.
+- Argument refusals, each exit 2 with an empty temporary directory and a message that does not contain the supplied value: `-p` alone; two prompts; a one-word prompt; a flag before `-p`; `--model --settings`; `--settings=x`; `--`; and `--session-id`, `--plugin-dir`, `--plugin-url`, `--settings`, `--setting-sources`, `--resume`, `-r`, `--continue`, `-c`, `--fork-session`, `--from-pr`, `--bare`, `--safe-mode`, `--no-session-persistence` after `-p`.
+- Environment refusals (conflicting telemetry variable, settings `env`, proxy, managed policy, `CLAUDECODE`, unqualified version) run once with no arguments and once with `-p` and a valid prompt, so the argument check cannot answer in place of the environment refusal.
 - Producer to reader: inside one headless launch, feed synthetic Agent hook records through `claude-capture-hook.mjs`, post synthetic telemetry to the bound endpoint, write the matching subagent transcript under `binding.transcriptRoot/<project>/<sessionId>/subagents/`, and check that `collectClaudeUsage` returns `verified`, `claude-native`, `step-tree` with the expected total. Reuse the record shapes of `shared/test/claude-helpers.mjs`. This does not qualify a live host.
 
 #### 3. Test index
@@ -109,7 +110,8 @@ Every document that calls the launcher interactive-only describes both modes, an
 - The launcher paragraph gives the command, the accepted arguments and the refusal of everything else.
 - It says `claudeCapture.mode: "telemetry"` is still required; without it the run records transcript figures that `compare` rejects.
 - It says to redirect stdin from `/dev/null` when unattended, and that intake and rechecks must finish inside the session, because the capture is removed on exit.
-- It states the known headless limit (`claude -p` may exit when the orchestrator ends its turn and interrupt a background step) and links the existing anti-stall bullet.
+- It states the known headless limit (`claude -p` may exit when the orchestrator ends its turn and interrupt a background step) and links the existing anti-stall bullet. It adds the documented cause: background work is stopped 10 minutes after Claude's most recent turn unless `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` raises the cap (`0` removes it), and live pipeline behavior is unverified. Exit status 0 does not prove the pipeline finished, so the operator checks `route.mjs status`.
+- The command carries `--permission-mode`, because a print-mode run with no mode set may deny tool calls that nobody can approve. One sentence says print mode shows no workspace trust dialog, so it is for a trusted project only.
 - The bullet on Claude steps of a Codex host no longer says the launcher session must be interactive.
 - The statement that no live headless run is recorded stays.
 
@@ -119,7 +121,7 @@ Every document that calls the launcher interactive-only describes both modes, an
 
 **Intent**: "Observed token coverage" mentions the print mode.
 
-**Contract**: One example command and one sentence near the launcher command, linking to the reference. The "a headless run is not recorded" sentence stays.
+**Contract**: One example command (with `--permission-mode auto`) and one sentence near the launcher command, linking to the reference. The "a headless run is not recorded" sentence stays.
 
 #### 3. Other mentions
 
@@ -156,7 +158,7 @@ Every document that calls the launcher interactive-only describes both modes, an
 ### Manual Testing Steps:
 
 1. Ask the owner before spending. In a disposable project, set `{ "claudeCapture": { "mode": "telemetry" } }`.
-2. From a terminal outside Claude Code: `node "<scripts>/claude-capture.mjs" -p --permission-mode auto --output-format stream-json --verbose "/agent-smith:10x-pipeline <id> --goal \"...\" --archive false" </dev/null`.
+2. From a terminal outside Claude Code: `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 node "<scripts>/claude-capture.mjs" -p --permission-mode auto --output-format stream-json --verbose "/agent-smith:10x-pipeline <id> --goal \"...\" --archive false" </dev/null`.
 3. Read `route.mjs status <id>` and run `compare` against a second verified run.
 
 ## References
