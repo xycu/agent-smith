@@ -1,1 +1,1 @@
-- 1.6 — needs a paid live `claude -p` run (about 2 US dollars) that the owner has not approved; the automated tests use synthetic fixtures and do not qualify a live host.
+- 1.6 — needs a paid live `claude -p` run (about 2 US dollars) and no owner approval for it is recorded in the plan, the change folder or this step's prompt; not run. The automated tests use synthetic fixtures and do not qualify a live host.
