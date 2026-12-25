@@ -1,10 +1,10 @@
 ---
 change_id: split-orchestrate-plugins
 title: Move the shared router files into shared/ (stage 1, part 1 of the plugin split)
-status: impl_reviewed
+status: archived
 created: 2026-12-22
 updated: 2026-12-25
-archived_at: null
+archived_at: 2026-12-25T00:03:41Z
 ---
 
 ## Notes
