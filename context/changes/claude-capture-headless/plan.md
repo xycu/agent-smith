@@ -183,8 +183,8 @@ Every document that calls the launcher interactive-only describes both modes, an
 
 #### Automated
 
-- [x] 2.1 Both documents give the print-mode command: `grep -l "claude-capture.mjs\" -p\|claude-capture.mjs -p" docs/REFERENCE.md README.md` lists both files
-- [x] 2.2 Document guards pass: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs tools/test/repository-files.test.mjs`
+- [x] 2.1 Both documents give the print-mode command: `grep -l "claude-capture.mjs\" -p\|claude-capture.mjs -p" docs/REFERENCE.md README.md` lists both files — 7132f71b
+- [x] 2.2 Document guards pass: `node --test skills/10x-pipeline/test/no-recursive-delete.test.mjs tools/test/repository-files.test.mjs` — 7132f71b
 
 #### Manual
 
