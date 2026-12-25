@@ -26,7 +26,7 @@ Since v1.20.0 the branch `plugins` holds two separate plugins with the new plugi
 | Old archives | Unedited and still readable | Archives are history | Issue 323 |
 | Source checkout | Development plugin `orchestrate`, in no catalog | Tests and local work need a manifest | Plan |
 
-The plan lists ten owner decisions (D1 to D10). D1 to D4 need an answer before phase 1.
+The plan lists ten owner decisions (D1 to D10). The owner accepted D1, D2 and D4 on 2026-12-25. D3, the co-author, is open and blocks phase 1.
 
 ## Scope
 
@@ -50,7 +50,7 @@ The chain table in `shared/scripts/chains.mjs` owns the names and the policy pat
 | 6. Documents, records and guard | Upgrade section, ADR amendment, test for old names | `AGENTS.md` has 102 bytes left |
 | 7. Owner steps and release | Version 2.0.0 | The time between the merge and the release |
 
-**Prerequisites:** the headless capture change and the fix of issue 352 are merged, no release pull request is open, and the owner has answered D1 to D4.
+**Prerequisites:** the headless capture change and the fix of issue 352 are merged, no release pull request is open, and the owner has answered D3.
 
 ## Open Risks & Assumptions
 
