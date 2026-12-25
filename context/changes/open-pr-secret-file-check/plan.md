@@ -86,6 +86,6 @@ Tests first, then the script, then the documents.
 
 #### Automated
 
-- [ ] 1.1 The new refusal tests fail on the old script and pass on the new one
-- [ ] 1.2 The covering test files pass
-- [ ] 1.3 ADR-017 and `docs/REFERENCE.md` describe the check
+- [x] 1.1 The new refusal tests fail on the old script and pass on the new one — ea5dfb44
+- [x] 1.2 The covering test files pass — ea5dfb44
+- [x] 1.3 ADR-017 and `docs/REFERENCE.md` describe the check — ea5dfb44

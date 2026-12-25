@@ -1,7 +1,7 @@
 ---
 change_id: open-pr-secret-file-check
 title: Stop the publication of a run branch that holds a secret file
-status: implementing
+status: implemented
 created: 2026-12-25
 updated: 2026-12-25
 archived_at: null
