@@ -21,7 +21,7 @@ The `claude-native` collector will verify a `completed` step or a child agent th
 
 ## Desired End State
 
-A `completed` root or a child whose final assistant record is a `SubagentHandback` call with its own successful result verifies with a stop that carries no text, when every other check passes. Token totals do not change. `docs/REFERENCE.md` states the rule. The proof is the new tests, and a live print-mode run that the owner approves.
+A `completed` root or a child whose final assistant record is a `SubagentHandback` call with its own successful result verifies with a stop that carries no text, when every other check passes. Token totals do not change. `docs/REFERENCE.md` states the rule and ADR-018 records it. The proof is the new tests, and a live print-mode run that the owner approves.
 
 ## What We're NOT Doing
 
@@ -76,15 +76,19 @@ The text-hash comparison itself stays, so a final record with text cannot pass o
 - stop that carries the report text
 - closing text record after the delivered hand-back
 
+One more accepted case, on a child: the request of the final record also holds a preamble text record and an earlier tool call before the hand-back, with no `assistant_response` event. It verifies, because delivery is judged on the last record. An `assistant_response` that names the preamble UUID still reports `snapshot-mismatch`, as today.
+
+The helper must leave `event.sequence` gap-free: renumber the events after it removes the `assistant_response`, as the test "tool-only requests still require complete membership and settle the final request by sequence" does. A gap also reads as `incomplete-capture` and would let a refused case pass for the wrong reason. Each refused case changes one thing from the accepted shape.
+
 The existing test "async launch: unavailable when a synchronous root or a child run has a null stop hash" stays unchanged.
 
 #### 3. Reference and test index
 
-**File**: `docs/REFERENCE.md`, `shared/test/README.md`
+**File**: `docs/REFERENCE.md`, `docs/ADR/ADR-018-no-nested-subagents.md`, `shared/test/README.md`
 
 **Intent**: State when a missing stop text is accepted, in the usage text that describes the collector's proof.
 
-**Contract**: In the paragraph that starts "Claude telemetry collection needs paired", say that the final record's text must match `last_assistant_message`; that a stop without it counts as empty text only for a root launched without a `completed` status, or for any agent whose final record is a delivered `SubagentHandback` call; and that an undelivered, failed or unmatched hand-back is `incomplete-capture`. Leave the print-mode section as it is. Add the hand-back endings to the `claude-usage.test.mjs` row of the test index.
+**Contract**: In the paragraph that starts "Claude telemetry collection needs paired", say that the final record's text must match `last_assistant_message`; that a stop without it counts as empty text only for a root launched without a `completed` status, or for any agent whose final record is a delivered `SubagentHandback` call; and that, outside that background-launched root, an undelivered, failed or unmatched hand-back with no stop text is `incomplete-capture`. In the same paragraph, delete the clause "and the terminal response is required": the collector does not require it, and a tool-only hand-back ending has no text response event. Leave the print-mode section as it is. Append Amendment 11 to ADR-018: Amendment 7 accepts a null stop hash for the launched root only, and this change also accepts it for any agent whose final record is a delivered hand-back. Add the hand-back endings to the `claude-usage.test.mjs` row of the test index.
 
 ### Success Criteria:
 
@@ -92,9 +96,9 @@ The existing test "async launch: unavailable when a synchronous root or a child 
 
 - A `completed` root and a child with a delivered hand-back verify, from explicit and launcher-bound sources: `node --test shared/test/claude-usage.test.mjs`
 - Every refused ending listed above stays `incomplete-capture` for root and child, and the existing collector tests pass unchanged: `node --test shared/test/claude-usage.test.mjs`
-- The other collector caller tests pass: `node --test shared/test/claude-capture.test.mjs`
+- The other collector caller tests pass: `node --test --test-concurrency=2 shared/test/claude-capture.test.mjs shared/test/accounting-readers.test.mjs shared/test/late-usage.test.mjs shared/test/compare.test.mjs`
 - The only changed script is the collector: `git diff --name-only 6ab9a090 -- shared/scripts skills` prints just `shared/scripts/claude-usage.mjs`
-- The telemetry paragraph of `docs/REFERENCE.md` names the delivered `SubagentHandback` rule and the print-mode section has no diff: `git diff 6ab9a090 -- docs/REFERENCE.md`
+- The telemetry paragraph of `docs/REFERENCE.md` names the delivered `SubagentHandback` rule and the print-mode section has no diff; ADR-018 Amendment 11 records the rule: `git diff 6ab9a090 -- docs/REFERENCE.md docs/ADR/ADR-018-no-nested-subagents.md`
 
 #### Manual Verification:
 

@@ -12,7 +12,7 @@ The collector reads a missing stop text as empty text only for a background-laun
 
 ## Desired End State
 
-A `completed` root and a child agent with a delivered hand-back verify when every other check passes. A cut-off, failed or unmatched ending stays `incomplete-capture`. Totals do not change.
+A `completed` root and a child agent with a delivered hand-back verify when every other check passes. Outside the background-launched root, a cut-off, failed or unmatched ending with no stop text stays `incomplete-capture`. Totals do not change.
 
 ## Key Decisions Made
 
@@ -26,7 +26,7 @@ A `completed` root and a child agent with a delivered hand-back verify when ever
 
 ## Scope
 
-**In scope:** `shared/scripts/claude-usage.mjs`, its tests, the telemetry paragraph of `docs/REFERENCE.md`, one test index row.
+**In scope:** `shared/scripts/claude-usage.mjs`, its tests, the telemetry paragraph of `docs/REFERENCE.md`, ADR-018 Amendment 11, one test index row.
 
 **Out of scope:** router, `compare`, hooks, transcript reader, print-mode text, any paid run without approval.
 
