@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "factors": {
+    "ambiguity": { "score": 2, "evidence": "change.md fixes the outcome (headless -p capture that compare accepts, refusals kept), but how a headless flag is admitted and which extra arguments pass through is open with more than one reasonable answer" },
+    "novelty": { "score": 1, "evidence": "shared/scripts/claude-capture.mjs already has the interactive launcher pattern (execClaude, preflightSettings, receive); the headless mode adapts it with small changes" },
+    "coupling": { "score": 1, "evidence": "shared/scripts/claude-capture.mjs imports claude-capture-data.mjs and usage.mjs; route.mjs comparePair line 513 is named as intended and stays unchanged, so the edit stays in one module with internal callers" },
+    "discovery": { "score": 1, "evidence": "change.md names the locations: the argument check in claude-capture.mjs, execClaude, comparePair near route.mjs line 513, shared/test/claude-capture.test.mjs, docs/REFERENCE.md; one search for the headless limit in the docs" },
+    "volume": { "score": 1, "evidence": "change.md implies about 3 files: claude-capture.mjs, shared/test/claude-capture.test.mjs and docs/REFERENCE.md, with a small amount of new code" },
+    "verification": { "score": 1, "evidence": "shared/test/claude-capture.test.mjs drives a fake claude executable, so most of it is covered; a few tests for the headless path and refusals are added; the real paid claude -p proof is a manual row, not a gate" }
+  },
+  "unknowns": [
+    "Exact headless flag name and whether -p is the only admitted print flag",
+    "Whether a headless run exits when the orchestrator ends its turn (documented as a known limit in change.md)",
+    "Whether the stage 3 rename of issue #323 is already in flight in the same scripts"
+  ],
+  "confidence": "medium"
+}
