@@ -187,9 +187,12 @@ test("conflicting telemetry settings, managed policy and unqualified versions fa
 });
 
 test("print mode accepts only harmless flags and one prompt, and refuses the rest before anything exists", () => {
-  const f = launcherFixture();
   const prompt = "private prompt";
-  const rejected = [["-p"], ["--print"], ["-p", prompt, prompt], ["-p", "private-word"], ["--verbose", "-p", prompt],
+  const f = launcherFixture(`assert.deepEqual(process.argv.slice(6), ["-p", ${JSON.stringify(prompt)}]);`);
+  // Control: the prompt the refusals reuse is accepted, so each refusal comes from the other argument.
+  const accepted = f.launch(["-p", prompt]);
+  assert.equal(accepted.status, 0, accepted.stderr);
+  const rejected =[["-p"], ["--print"], ["-p", prompt, prompt], ["-p", "private-word"], ["--verbose", "-p", prompt],
     ["-p", "--model", "--settings", prompt], ["-p", "--model", "", prompt], ["-p", prompt, "--effort"],
     ["-p", "--settings=private-value", prompt], ["-p", "--", prompt], ["--resume"], ["--versions", "-p"],
     ...["--session-id", "--plugin-dir", "--plugin-url", "--settings", "--setting-sources", "--resume", "-r", "--continue", "-c",
