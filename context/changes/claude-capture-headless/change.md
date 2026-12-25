@@ -1,7 +1,7 @@
 ---
 change_id: claude-capture-headless
 title: Headless print mode for the Claude capture launcher
-status: implemented
+status: impl_reviewed
 created: 2026-12-25
 updated: 2026-12-25
 archived_at: null
