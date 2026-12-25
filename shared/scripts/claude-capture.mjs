@@ -76,7 +76,25 @@ function installedVersion(executable) {
   return version;
 }
 
-export function execClaude([executable, hostVersion, sessionId, endpoint, transcriptRoot]) {
+// An allowlist, so no argument can replace the reserved session, the plugin directory or the checked settings.
+function printArguments([mode, ...rest]) {
+  if (mode !== "-p" && mode !== "--print") return false;
+  let prompts = 0;
+  for (let index = 0; index < rest.length; index++) {
+    const argument = rest[index];
+    if (["--model", "--effort", "--permission-mode", "--output-format"].includes(argument)) {
+      const value = rest[++index];
+      if (!value || value.startsWith("-")) return false;
+    } else if (argument !== "--verbose") {
+      // A single word such as "update" would run a Claude subcommand in place of the session.
+      if (argument.startsWith("-") || !/^\/|\s/.test(argument)) return false;
+      prompts++;
+    }
+  }
+  return prompts === 1;
+}
+
+export function execClaude([executable, hostVersion, sessionId, endpoint, transcriptRoot, ...args]) {
   const root = process.env[pluginIdentity().claudeEnv.capture];
   privateRoot(root);
   if (!path.isAbsolute(executable) || !path.isAbsolute(transcriptRoot) || !sessionIdentifier(sessionId)
@@ -91,7 +109,7 @@ export function execClaude([executable, hostVersion, sessionId, endpoint, transc
     OTEL_RESOURCE_ATTRIBUTES: `process.pid=${boundProcess.pid},process.creation.time=${boundProcess.createdAt}`,
     OTEL_LOG_USER_PROMPTS: "0", OTEL_LOG_ASSISTANT_RESPONSES: "0", OTEL_LOG_TOOL_DETAILS: "0",
     OTEL_LOG_TOOL_CONTENT: "0", OTEL_LOG_RAW_API_BODIES: "0", OTEL_LOG_MANAGED_SETTINGS: "0" };
-  process.execve(executable, [executable, "--plugin-dir", pluginRoot, "--session-id", sessionId], env);
+  process.execve(executable, [executable, "--plugin-dir", pluginRoot, "--session-id", sessionId, ...args], env);
 }
 
 async function receive(request, response, root, expected) {
@@ -137,7 +155,7 @@ async function receive(request, response, root, expected) {
   }
 }
 
-async function launch() {
+async function launch(args) {
   if (!["darwin", "linux"].includes(process.platform) || typeof process.execve !== "function") {
     throw new Error("Local capture requires the Node.js process.execve API on macOS or Linux.");
   }
@@ -176,7 +194,7 @@ async function launch() {
       try { execClaude(process.argv.slice(1)); }
       catch { process.stderr.write("Could not start the bound Claude process.\\n"); process.exitCode = 2; }`;
     child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "--input-type=module", "-e", exec,
-      executable, version, expected.sessionId, endpoint, transcriptRoot], {
+      executable, version, expected.sessionId, endpoint, transcriptRoot, ...args], {
       stdio: "inherit", env: { ...process.env, [claudeEnv.capture]: root },
     });
     expected.pid = child.pid;
@@ -200,11 +218,13 @@ async function launch() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === script) {
-  const [command, ...args] = process.argv.slice(2);
+  const args = process.argv.slice(2);
   try {
-    if (command === "--versions" && !args.length) process.stdout.write(CLAUDE_CAPTURE_MIN_VERSION + " or later\n");
-    else if (command !== undefined) throw new Error("Start capture without arguments to reserve a fresh interactive Claude session.");
-    else process.exitCode = await launch();
+    if (args[0] === "--versions" && args.length === 1) process.stdout.write(CLAUDE_CAPTURE_MIN_VERSION + " or later\n");
+    else if (args.length && !printArguments(args)) {
+      throw new Error("Start capture without arguments to reserve a fresh interactive Claude session, or as "
+        + '-p [--model|--effort|--permission-mode|--output-format <value>] [--verbose] "<prompt>".');
+    } else process.exitCode = await launch(args);
   } catch (error) {
     // Settings, exporter responses, and paths provided by them never go into diagnostics.
     const message = error.code || error instanceof SyntaxError || error.reason

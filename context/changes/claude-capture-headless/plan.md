@@ -176,8 +176,8 @@ Every document that calls the launcher interactive-only describes both modes, an
 
 #### Automated
 
-- [ ] 1.1 Launcher tests pass, including the headless launch, argument refusals, both-mode environment refusals and the verified collector result: `node --test shared/test/claude-capture.test.mjs`
-- [ ] 1.2 The legacy forwarder still works: `node --test skills/10x-pipeline/test/forwarders.test.mjs`
+- [x] 1.1 Launcher tests pass, including the headless launch, argument refusals, both-mode environment refusals and the verified collector result: `node --test shared/test/claude-capture.test.mjs`
+- [x] 1.2 The legacy forwarder still works: `node --test skills/10x-pipeline/test/forwarders.test.mjs`
 
 ### Phase 2: Documentation
 

@@ -7,10 +7,12 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CAPTURE_LIMITS, claudeCaptureSupported } from "../scripts/claude-capture-data.mjs";
 import { claudeEnv, cleanupAll, scratch } from "./helpers.mjs";
+import { claudeUsageFixture } from "./claude-helpers.mjs";
 
 after(cleanupAll);
 const launcher = fileURLToPath(new URL("../scripts/claude-capture.mjs", import.meta.url));
 const hook = fileURLToPath(new URL("../scripts/claude-capture-hook.mjs", import.meta.url));
+const collector = fileURLToPath(new URL("../scripts/claude-usage.mjs", import.meta.url));
 const pluginRoot = fs.realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 
 function launcherFixture(source = "", version = "2.1.311") {
@@ -157,35 +159,95 @@ test("fresh launcher binds private, minimized and bounded capture to one Claude 
 
 test("conflicting telemetry settings, managed policy and unqualified versions fail before capture starts", () => {
   const f = launcherFixture();
-  for (const args of [["--resume"], ["--print"]]) {
-    const supplied = f.launch(args);
-    assert.equal(supplied.status, 2);
-    assert.match(supplied.stderr, /fresh interactive/);
-  }
-  const conflict = f.launch([], { OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "https://private-config.example" });
-  assert.equal(conflict.status, 2);
-  assert.match(conflict.stderr, /Existing telemetry/);
-  assert.doesNotMatch(conflict.stderr, /private-config/);
+  // Both modes, with valid print arguments, so the argument check cannot answer for an environment refusal.
+  const refused = (fixture, pattern, overrides) => {
+    for (const args of [[], ["-p", "/private-prompt"]]) {
+      const result = fixture.launch(args, overrides);
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, pattern);
+      assert.doesNotMatch(result.stderr, /private/);
+    }
+  };
+  refused(f, /Existing telemetry/, { OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "https://private-config.example" });
+  refused(f, /Existing telemetry/, { CLAUDECODE: "1" });
+  refused(f, /Existing telemetry/, { HTTPS_PROXY: "", HTTP_PROXY: "http://private-proxy.example" });
   const user = path.join(f.config, "settings.json");
   fs.writeFileSync(user, JSON.stringify({ env: { OTEL_LOG_RAW_API_BODIES: "file:private-value" } }));
-  const configured = f.launch();
-  assert.equal(configured.status, 2);
-  assert.match(configured.stderr, /Existing telemetry/);
-  assert.doesNotMatch(configured.stderr, /private-value/);
+  refused(f, /Existing telemetry/);
   fs.writeFileSync(user, JSON.stringify({ env: { HTTP_PROXY: "http://private-proxy.example" } }));
-  assert.equal(f.launch().status, 2);
+  refused(f, /Existing telemetry/);
   fs.unlinkSync(user);
   fs.writeFileSync(path.join(f.config, "remote-settings.json"), "{}");
-  const managed = f.launch();
-  assert.equal(managed.status, 2);
-  assert.match(managed.stderr, /managed Claude policy/);
+  refused(f, /managed Claude policy/);
   assert.deepEqual(fs.readdirSync(f.temp), []);
   const other = launcherFixture("", "2.1.310");
-  const unsupported = other.launch();
-  assert.equal(unsupported.status, 2);
-  assert.match(unsupported.stderr, /not qualified.*Claude Code 2\.1\.311 or later/);
+  refused(other, /not qualified.*Claude Code 2\.1\.311 or later/);
   assert.equal(other.launch(["--versions"]).stdout.trim(), "2.1.311 or later");
   assert.deepEqual(fs.readdirSync(other.temp), []);
+});
+
+test("print mode accepts only harmless flags and one prompt, and refuses the rest before anything exists", () => {
+  const f = launcherFixture();
+  const prompt = "private prompt";
+  const rejected = [["-p"], ["--print"], ["-p", prompt, prompt], ["-p", "private-word"], ["--verbose", "-p", prompt],
+    ["-p", "--model", "--settings", prompt], ["-p", "--model", "", prompt], ["-p", prompt, "--effort"],
+    ["-p", "--settings=private-value", prompt], ["-p", "--", prompt], ["--resume"], ["--versions", "-p"],
+    ...["--session-id", "--plugin-dir", "--plugin-url", "--settings", "--setting-sources", "--resume", "-r", "--continue", "-c",
+      "--fork-session", "--from-pr", "--bare", "--safe-mode", "--no-session-persistence"].map(flag => ["-p", flag, prompt])];
+  for (const args of rejected) {
+    const result = f.launch(args);
+    assert.equal(result.status, 2, args.join(" "));
+    assert.match(result.stderr, /fresh interactive Claude session, or as -p /);
+    assert.doesNotMatch(result.stderr, /private/);
+  }
+  assert.deepEqual(fs.readdirSync(f.temp), []);
+});
+
+test("headless launch passes the accepted arguments, keeps the exit status and yields verified native figures", () => {
+  const usage = claudeUsageFixture();
+  const data = JSON.stringify({ native: usage.native, events: usage.events,
+    transcripts: [...usage.transcripts].map(([file, records]) => [path.basename(file, ".jsonl"), records]) });
+  const args = ["--print", "--model", "sonnet", "/private-command", "--effort", "low", "--permission-mode", "auto",
+    "--output-format", "stream-json", "--verbose"];
+  const f = launcherFixture(`
+    const binding = JSON.parse(fs.readFileSync(path.join(root, "binding.json"), "utf8"));
+    assert.deepEqual(process.argv.slice(2),
+      ["--plugin-dir", ${JSON.stringify(pluginRoot)}, "--session-id", binding.sessionId, ...${JSON.stringify(args)}]);
+    assert.equal(binding.process.pid, process.pid);
+    assert.equal(process.env.CLAUDE_CODE_ENABLE_TELEMETRY, "1");
+    assert.equal(process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT, binding.endpoint);
+    const run = (script, argv, input) => {
+      const result = spawnSync(process.execPath, [script, ...argv], { encoding: "utf8", input,
+        env: { ...process.env, CLAUDE_PLUGIN_ROOT: ${JSON.stringify(pluginRoot)} } });
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout;
+    };
+    const checkpoint = JSON.parse(run(${JSON.stringify(collector)}, ["checkpoint"]));
+    const data = JSON.parse(${JSON.stringify(data)}.replaceAll("native-session", binding.sessionId));
+    const directory = path.join(binding.transcriptRoot, "-fixture-project", binding.sessionId, "subagents");
+    fs.mkdirSync(directory, { recursive: true });
+    for (const [id, records] of data.transcripts) {
+      fs.writeFileSync(path.join(directory, "agent-" + id + ".jsonl"), records.map(record => JSON.stringify(record) + "\\n").join(""));
+    }
+    for (const record of data.native) {
+      if (record.agent_transcript_path) record.agent_transcript_path = path.join(directory, "agent-" + record.agent_id + ".jsonl");
+      run(${JSON.stringify(hook)}, [], JSON.stringify(record));
+    }
+    const resource = { attributes: [{ key: "process.pid", value: { intValue: process.pid } },
+      { key: "process.creation.time", value: { stringValue: binding.process.createdAt } }] };
+    const posted = await fetch(binding.endpoint, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ resourceLogs: [{ resource, scopeLogs: [{ logRecords: data.events }] }] }) });
+    assert.equal(posted.status, 200);
+    process.stdout.write(run(${JSON.stringify(collector)}, [],
+      JSON.stringify({ router: ${JSON.stringify(usage.descriptor.router)}, checkpoint })));
+    process.exitCode = 7;
+  `);
+  const result = f.launch(args);
+  assert.equal(result.status, 7, result.stderr + result.error);
+  const { usage: figures, usageEvidence } = JSON.parse(result.stdout);
+  assert.deepEqual([usageEvidence.status, usageEvidence.source, usageEvidence.scope, figures.totalTokens],
+    ["verified", "claude-native", "step-tree", 151], result.stdout);
+  assert.deepEqual(fs.readdirSync(f.temp), []);
 });
 
 test("a stale native append lock fails capture closed without blocking Agent execution", () => {
