@@ -628,9 +628,9 @@ test("run PR title: the highest-ranked type of the run commits, bookkeeping only
   assert.equal(ghCalls(w).find((a) => a[1] === "create")[9], "fix(demo): Demo title");
 });
 
-test("run PR title: if git log fails the title is the untyped titleFor result", { skip }, () => {
+test("run PR title: if the git log of the subjects fails the title is the untyped titleFor result", { skip }, () => {
   const w = world();
-  fs.writeFileSync(path.join(w.bin, "git"), `#!/bin/sh\ncase "$1" in log) exit 1;; esac\nexec "${REAL_GIT}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(w.bin, "git"), `#!/bin/sh\ncase "$1 $2" in "log --format=%s") exit 1;; esac\nexec "${REAL_GIT}" "$@"\n`, { mode: 0o755 });
   const res = runScript(w);
   assert.equal(res.json.pr.action, "created", res.stdout);
   assert.equal(ghCalls(w).find((a) => a[1] === "create")[9], "Demo title");

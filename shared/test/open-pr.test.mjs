@@ -6,7 +6,7 @@ import { runLockPath } from "../scripts/run-lock.mjs";
 import { removeTree } from "../scripts/remove-tree.mjs";
 import { chains, chainFixture } from "./chains.mjs";
 import {
-  skip, dirs, PR_URL, g, world, writePolicy, setAnswers, runScript, gitCalls, ghCalls, remoteRef, head,
+  skip, dirs, PR_URL, g, commitFile, world, writePolicy, setAnswers, runScript, gitCalls, ghCalls, remoteRef, head,
   refuseWithoutWrites,
 } from "./open-pr-cases.mjs";
 
@@ -118,3 +118,118 @@ for (const { id: chain } of chains) {
     assert.deepEqual(fs.readdirSync(w.fake).filter(f => f.endsWith(".lock")), []);
   });
 }
+
+// ---- secret file names (ADR-017, Amendment 4); every value is fake ------------------------
+
+const FAKE_SECRET = "API_KEY=fake-value\n";
+const leave = (w, file) => {
+  fs.mkdirSync(path.dirname(path.join(w.wt, file)), { recursive: true });
+  fs.writeFileSync(path.join(w.wt, file), FAKE_SECRET);
+};
+const commitSecret = (w, file) => commitFile(w, w.wt, file, FAKE_SECRET, "chore(demo): step 1 implement");
+
+function assertSecretStop(w, files, args = [w.id, "--chain", w.chain]) {
+  const res = runScript(w, args);
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(res.json.pushed, false, res.stdout);
+  assert.equal(res.json.reason, `possible secret files: ${files.join(", ")}`);
+  assert.doesNotMatch(res.json.manual, /git\b.*\bpush|gh pr create/);
+  assert.match(res.json.manual, /run the script again/);
+  assert.equal(res.json.pr.action, "skipped");
+  assert.equal(remoteRef(w), null);
+  assert.ok(gitCalls(w).every((a) => a[0] !== "push"));
+  assert.deepEqual(ghCalls(w), []);
+  return res.json;
+}
+
+for (const { id: chain } of chains) {
+  test(`${chain}: an unignored secret file is neither committed nor pushed, and the output names it`, { skip }, () => {
+    const w = world({ chain });
+    leave(w, ".env.local");
+    leave(w, "certs/Server.KEY");
+    const before = head(w);
+    const json = assertSecretStop(w, [".env.local", "certs/Server.KEY"]);
+    assert.equal(json.committed, false);
+    assert.equal(json.commitError, json.reason);
+    assert.equal(head(w), before);
+    assert.equal(g(w, w.wt, ["diff", "--cached", "--name-only"]), "", "nothing is staged");
+  });
+
+  test(`${chain}: a secret file of an earlier step commit stops the push, also when a later commit deletes it`, { skip }, () => {
+    const w = world({ chain });
+    commitSecret(w, ".env.local");
+    assertSecretStop(w, [".env.local"]);
+    g(w, w.wt, ["rm", "-q", ".env.local"]);
+    g(w, w.wt, ["commit", "-q", "-m", "chore(demo): step 2 implement"]);
+    assertSecretStop(w, [".env.local"]);
+  });
+}
+
+test("secret files: a leftover and a committed one are named together, and a staged one counts as a leftover", { skip }, () => {
+  const w = world();
+  commitSecret(w, "id_rsa");
+  leave(w, "deploy.pem");
+  g(w, w.wt, ["add", "deploy.pem"]);
+  assertSecretStop(w, ["deploy.pem", "id_rsa"]);
+});
+
+test("secret files: a rename to a secret name and a file added by a merge commit stop the push", { skip }, () => {
+  const w = world();
+  commitFile(w, w.wt, "settings.txt", FAKE_SECRET, "chore(demo): step 1 implement");
+  g(w, w.wt, ["mv", "settings.txt", ".env"]);
+  g(w, w.wt, ["commit", "-q", "-m", "chore(demo): step 2 implement"]);
+  commitFile(w, w.repo, "later.txt", "later\n", "feat: later");
+  g(w, w.wt, ["merge", "-q", "--no-commit", "--no-ff", "main"]);
+  leave(w, "id_ed25519");
+  g(w, w.wt, ["add", "id_ed25519"]);
+  g(w, w.wt, ["commit", "-q", "-m", "chore: merge main"]);
+  assertSecretStop(w, [".env", "id_ed25519"]);
+});
+
+test("secret files: user git config cannot hide a file outside a nested run root", { skip }, () => {
+  const w = world({ nest: "apps/widget" });
+  g(w, w.repo, ["config", "diff.relative", "true"]);
+  g(w, w.repo, ["config", "log.showSignature", "true"]);
+  commitSecret(w, ".env.local");
+  assertSecretStop(w, [".env.local"]);
+});
+
+test("secret files: the commits of a base that exists only locally are checked, and so is a branch without a base", { skip }, () => {
+  const local = world({ start: false });
+  commitSecret(local, ".env.local");
+  g(local, local.repo, ["branch", "local-base", local.branch]);
+  commitFile(local, local.wt, "a.txt", "a\n", "feat: a");
+  assertSecretStop(local, [".env.local"], ["demo", "--base", "local-base"]);
+  assertSecretStop(local, [".env.local"], ["demo", "--base", "missing"]);
+});
+
+test("secret files: an unreadable history stops the push", { skip }, () => {
+  const w = world();
+  const probe = runScript(w).json;
+  assert.equal(probe.pushed, true);
+  const log = gitCalls(w).find((a) => a[0] === "log" && a.includes("--diff-filter=A"));
+  commitFile(w, w.wt, "a.txt", "a\n", "feat: a");
+  const before = remoteRef(w);
+  const json = runScript(w, ["demo"], { env: { GIT_FAIL_PROBE: log.join(" ") } }).json;
+  assert.equal(json.pushed, false);
+  assert.match(json.reason, /^secret file check failed: /);
+  assert.doesNotMatch(json.manual, /push/);
+  assert.equal(remoteRef(w), before);
+});
+
+test("secret files: templates, similar names, ignored files and files of the base are published", { skip }, () => {
+  const w = world();
+  commitSecret({ ...w, wt: w.repo }, ".env.test");
+  g(w, w.repo, ["push", "-q", "origin", "main"]);
+  g(w, w.wt, ["merge", "-q", "--no-ff", "-m", "chore: merge main", "main"]);
+  fs.appendFileSync(path.join(w.wt, ".env.test"), "MORE=fake\n");
+  fs.writeFileSync(path.join(w.wt, ".gitignore"), ".env.local\n");
+  leave(w, ".env.local");
+  commitSecret(w, ".env.sample");
+  const files = [".env.example", ".env.template", "environment.js", "keyboard.keys", "src/env.js"];
+  for (const file of files) leave(w, file);
+  const json = runScript(w).json;
+  assert.equal(json.pushed, true, JSON.stringify(json));
+  assert.deepEqual(json.swept, [".env.example", ".env.template", ".env.test", ".gitignore", "environment.js", "keyboard.keys", "src/env.js"]);
+  assert.equal(remoteRef(w), head(w));
+});

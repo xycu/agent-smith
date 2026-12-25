@@ -1,6 +1,6 @@
 # ADR-017: Push every run branch and open its pull request for human review
 
-- **Status:** Accepted (owner, 2026-11-09, including the isolation opt-out), amended through Amendment 3. S-14 records a published run. The original throwaway-repository checks remain open. [Published run](../../context/archive/2026-11-16-nested-step-delegation/evidence/acceptance.md#publication-verification-and-archive-closeout) · [Original evidence register](../../context/archive/2026-11-09-worktree-pr-only/evidence/unproven.md)
+- **Status:** Accepted (owner, 2026-11-09, including the isolation opt-out), amended through Amendment 4. S-14 records a published run. The original throwaway-repository checks remain open. [Published run](../../context/archive/2026-11-16-nested-step-delegation/evidence/acceptance.md#publication-verification-and-archive-closeout) · [Original evidence register](../../context/archive/2026-11-09-worktree-pr-only/evidence/unproven.md)
 - **Date:** 2026-11-09
 - **Deciders:** unattended implementation run of change `worktree-pr-only`; the repository owner decided the opt-out (F1) and the number of this record (F9)
 - **Origin:** change `worktree-pr-only` (`context/changes/worktree-pr-only/change.md`, `plan.md` and `reviews/plan-review.md`). The goal: "All work must done on worktrees and always pushed to be reviewd by human on PRs - no exceptions". It builds on ADR-010 (run worktree, start and step commits) and on the relaxed git rule of `AGENTS.md` (Hard Rules, commit 2d28f0c), which lets code, skills and prompts push a branch and create or edit pull requests and forbids only operations that cannot be undone.
@@ -8,7 +8,7 @@
 
 ## Rule in force
 
-At a terminal action the orchestrator runs `open-pr.mjs`, which validates the configured run branch and saved identity, pushes without force, and opens a PR with a Conventional Commit title or reuses the existing PR. The owner retains review and merge. `isolation.require: false` skips publication. Only the orchestrator posts a report comment with explicit authorization. Checks requiring a real PR, its CI or an external comment belong to Manual acceptance. [Publisher](../../skills/10x-pipeline/scripts/open-pr.mjs) · [Acceptance ownership](#amendment-2--step-publication-and-acceptance-ownership-2026-11-15)
+At a terminal action the orchestrator runs `open-pr.mjs`, which validates the configured run branch and saved identity, pushes without force, and opens a PR with a Conventional Commit title or reuses the existing PR. It pushes nothing when a new file has the name of an environment or key file ([Amendment 4](#amendment-4--stop-on-secret-file-names-2026-12-25)). The owner retains review and merge. `isolation.require: false` skips publication. Only the orchestrator posts a report comment with explicit authorization. Checks requiring a real PR, its CI or an external comment belong to Manual acceptance. [Publisher](../../skills/10x-pipeline/scripts/open-pr.mjs) · [Acceptance ownership](#amendment-2--step-publication-and-acceptance-ownership-2026-11-15)
 
 ## Context
 
@@ -57,7 +57,7 @@ The PR comment step now runs from the run root and names the pull request with `
 - Ranking uses the selected remote's already-fetched refs. A local-only feature branch supplies no automatic ranking candidate, so its commits appear in the pull request when they fall outside the selected base.
 - `gh pr list --head` and `gh pr create --head` work on a branch without upstream config as the fake `gh` of the tests simulates. S-14 row 3.5 records a published branch, PR, green CI and requested comment on 2026-11-16. Original row 1.5 still requires a throwaway repository and an unchanged second invocation. Row 2.4 requires unattended terminal publication on both done and halt paths in a throwaway repository. [S-14 publication](../../context/archive/2026-11-16-nested-step-delegation/evidence/acceptance.md#publication-verification-and-archive-closeout) · [Original Manual rows](../../context/archive/2026-11-09-worktree-pr-only/evidence/unproven.md)
 - The pull request carries the goal text and the report header to a repository that may be public, with no opt-in.
-- The step and leftover commits use `git add -A`. When their commits are pushed, that includes unignored files in the worktree such as `evidence/`. The redaction rule of the `manual-verify` prompt is the only guard against a secret in evidence.
+- The step and leftover commits use `git add -A`. When their commits are pushed, that includes unignored files in the worktree such as `evidence/`. The redaction rule of the `manual-verify` prompt is the only guard against a secret in evidence. Amendment 4 guards against environment and key files by name.
 - A successful leftover commit saves a halted run's partial edits (`kept`). A later rollback of a retry resets to that step's `startSha`, at or after the pushed head, preserving pushed history and the committed edits.
 
 ## Consequences
@@ -135,3 +135,27 @@ Explicit `--base` takes precedence and can select a non-default branch whose nam
 **GIVEN** terminal reporting **WHEN** publication returns or fails to return JSON **THEN** both skills **MUST** use publication `branch`, then saved setup `branch`, then explicit `unavailable` identity for normal and failure messages.
 
 Deterministic tests cover both chains, saved suffix branches, archived report locations, automatic base selection with overlapping prefixes, configured and legacy base exclusions, refusal preservation and literal recovery-command arguments. External PR, comment and CI acceptance remains orchestrator-owned under Amendment 2.
+
+## Amendment 4 — Stop on secret file names (2026-12-25)
+
+The step commits and the leftover commit use `git add -A`, so a file such as `.env.local` that no ignore rule matches was committed and pushed without a warning ([issue 352](https://github.com/xycu/agent-smith/issues/352)). The script now checks the names of new files.
+
+The names are `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*` and `id_ed25519*`, compared without case against the last part of the path. `.env.example`, `.env.sample` and `.env.template` are allowed.
+
+**GIVEN** a leftover file that is new and has one of these names **WHEN** the script would run `git add -A` **THEN** it **MUST NOT** stage, commit or push anything.
+
+**GIVEN** a commit to be pushed that adds a file with one of these names **WHEN** the script would push **THEN** it **MUST NOT** push, even when a later commit deletes or renames the file, because the pushed history still holds it.
+
+**GIVEN** a match **WHEN** the script reports it **THEN** it **MUST** name every file in `reason` and leave every push command out of `manual`, because running one would publish the file. This also applies when the script finds no base branch.
+
+**GIVEN** the history cannot be read **WHEN** the script would push **THEN** it **MUST NOT** push.
+
+The check reads the history of `<base>..HEAD` with rename detection off and merge commits included. When the remote does not have the base branch, it reads every commit that no fetched branch of the remote holds, because the push publishes all of them.
+
+Limits:
+
+- It checks names, not contents. A key pasted into a source file is still published.
+- A file that the base branch already has is not new. An edit of it does not stop the push.
+- The router's step commits are not checked. They stay local until this script pushes them.
+- There is no setting to allow a file. When a reviewed file only looks like a secret, such as a test certificate, the owner publishes the branch by hand.
+- A credential that was pushed before must be replaced. The check cannot undo a push.

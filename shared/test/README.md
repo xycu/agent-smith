@@ -48,7 +48,7 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | `nested-subagents.test.mjs` | Installed skills’ sixth anti-stall rule and limits on child token evidence |
 | `neutral.test.mjs` | the `orchestrator-error` rerun (ADR-015): same prompt and tier on both chains and in an isolated run, with no failed attempt, rigor rise, budget use or rollback; the `limits.maxNeutralRetries` cap; the `neutralRetries` field of `status`; the `## Neutral reruns` report section |
 | `open-pr-cases.mjs` | Common fixtures for open-pr.test.mjs across test folders |
-| `open-pr.test.mjs` | `open-pr.mjs` (ADR-017) with a local bare remote, a linked worktree, a logging Git shim and a fake GitHub client. Covers partial staging recovery, rename paths, case-insensitive host matching, title control characters and the router's publication boundary |
+| `open-pr.test.mjs` | `open-pr.mjs` (ADR-017) with a local bare remote, a linked worktree, a logging Git shim and a fake GitHub client. Covers partial staging recovery, rename paths, case-insensitive host matching, title control characters, the router's publication boundary and the stop on secret file names |
 | `pr-comment-cases.mjs` | Common fixtures for pr-comment.test.mjs across test folders |
 | `pr-comment-intent.test.mjs` | Router-owned boolean opt-in/reset/resume intent and terminal done/halt/archive propagation on both chains |
 | `pr-comment.test.mjs` | Comment authorization, capture limitations, terminal publication and archive locking |
