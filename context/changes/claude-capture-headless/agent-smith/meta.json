@@ -51,5 +51,15 @@
   "rigor": {
     "level": "thorough",
     "by": "hot paths skills/10x-pipeline/policy.json, skills/10x-pipeline/scripts/claude-capture-data.mjs, skills/10x-pipeline/scripts/claude-usage.mjs +54"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "impl review APPROVED",
+    "manualPending": [
+      "2.3 After the owner approves the paid run, a real `claude -p` pipeline through the launcher in a disposable project with telemetry mode records `verified` `claude-native` figures for every executed step, and `compare` adds neither `transcript-usage-scope` nor `usage-incomplete` for that side; the Claude Code version and result are recorded, or the headless limit that stopped it"
+    ],
+    "manualNotProved": [
+      "2.3 After the owner approves the paid run, a real `claude -p` pipeline through the launcher in a disposable project with telemetry mode records `verified` `claude-native` figures for every executed step, and `compare` adds neither `transcript-usage-scope` nor `usage-incomplete` for that side; the Claude Code version and result are recorded, or the headless limit that stopped it — not proved: needs a paid live 'claude -p' pipeline run through the launcher; change.md and the plan require asking the owner first, no approval is recorded, and the launcher tests use a fake 'claude', so no exist"
+    ]
   }
 }
