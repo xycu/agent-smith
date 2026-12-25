@@ -165,8 +165,12 @@ for (const { id: chain } of chains) {
   });
 }
 
+// The rest does not depend on the chain. A built plugin holds only one, so take the first.
+const anyChain = chains[0].id;
+const anyArgs = ["demo", "--chain", anyChain];
+
 test("secret files: a leftover and a committed one are named together, and a staged one counts as a leftover", { skip }, () => {
-  const w = world();
+  const w = world({ chain: anyChain });
   commitSecret(w, "id_rsa");
   leave(w, "deploy.pem");
   g(w, w.wt, ["add", "deploy.pem"]);
@@ -174,7 +178,7 @@ test("secret files: a leftover and a committed one are named together, and a sta
 });
 
 test("secret files: a rename to a secret name and a file added by a merge commit stop the push", { skip }, () => {
-  const w = world();
+  const w = world({ chain: anyChain });
   commitFile(w, w.wt, "settings.txt", FAKE_SECRET, "chore(demo): step 1 implement");
   g(w, w.wt, ["mv", "settings.txt", ".env"]);
   g(w, w.wt, ["commit", "-q", "-m", "chore(demo): step 2 implement"]);
@@ -187,7 +191,7 @@ test("secret files: a rename to a secret name and a file added by a merge commit
 });
 
 test("secret files: user git config cannot hide a file outside a nested run root", { skip }, () => {
-  const w = world({ nest: "apps/widget" });
+  const w = world({ chain: anyChain, nest: "apps/widget" });
   g(w, w.repo, ["config", "diff.relative", "true"]);
   g(w, w.repo, ["config", "log.showSignature", "true"]);
   commitSecret(w, ".env.local");
@@ -195,22 +199,22 @@ test("secret files: user git config cannot hide a file outside a nested run root
 });
 
 test("secret files: the commits of a base that exists only locally are checked, and so is a branch without a base", { skip }, () => {
-  const local = world({ start: false });
+  const local = world({ chain: anyChain, start: false });
   commitSecret(local, ".env.local");
   g(local, local.repo, ["branch", "local-base", local.branch]);
   commitFile(local, local.wt, "a.txt", "a\n", "feat: a");
-  assertSecretStop(local, [".env.local"], ["demo", "--base", "local-base"]);
-  assertSecretStop(local, [".env.local"], ["demo", "--base", "missing"]);
+  assertSecretStop(local, [".env.local"], [...anyArgs, "--base", "local-base"]);
+  assertSecretStop(local, [".env.local"], [...anyArgs, "--base", "missing"]);
 });
 
 test("secret files: an unreadable history stops the push", { skip }, () => {
-  const w = world();
-  const probe = runScript(w).json;
+  const w = world({ chain: anyChain });
+  const probe = runScript(w, anyArgs).json;
   assert.equal(probe.pushed, true);
   const log = gitCalls(w).find((a) => a[0] === "log" && a.includes("--diff-filter=A"));
   commitFile(w, w.wt, "a.txt", "a\n", "feat: a");
   const before = remoteRef(w);
-  const json = runScript(w, ["demo"], { env: { GIT_FAIL_PROBE: log.join(" ") } }).json;
+  const json = runScript(w, anyArgs, { env: { GIT_FAIL_PROBE: log.join(" ") } }).json;
   assert.equal(json.pushed, false);
   assert.match(json.reason, /^secret file check failed: /);
   assert.doesNotMatch(json.manual, /push/);
@@ -218,7 +222,7 @@ test("secret files: an unreadable history stops the push", { skip }, () => {
 });
 
 test("secret files: templates, similar names, ignored files and files of the base are published", { skip }, () => {
-  const w = world();
+  const w = world({ chain: anyChain });
   commitSecret({ ...w, wt: w.repo }, ".env.test");
   g(w, w.repo, ["push", "-q", "origin", "main"]);
   g(w, w.wt, ["merge", "-q", "--no-ff", "-m", "chore: merge main", "main"]);
@@ -228,7 +232,7 @@ test("secret files: templates, similar names, ignored files and files of the bas
   commitSecret(w, ".env.sample");
   const files = [".env.example", ".env.template", "environment.js", "keyboard.keys", "src/env.js"];
   for (const file of files) leave(w, file);
-  const json = runScript(w).json;
+  const json = runScript(w, anyArgs).json;
   assert.equal(json.pushed, true, JSON.stringify(json));
   assert.deepEqual(json.swept, [".env.example", ".env.template", ".env.test", ".gitignore", "environment.js", "keyboard.keys", "src/env.js"]);
   assert.equal(remoteRef(w), head(w));
