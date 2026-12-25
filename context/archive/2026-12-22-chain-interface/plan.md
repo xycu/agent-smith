@@ -329,41 +329,41 @@ The loader adds one import per command. The suite gets longer where shared tests
 
 #### Automated
 
-- [x] 1.1 The full suite passes after the division — 7d2a45a3
-- [x] 1.2 Every earlier test title still runs, with the comparison saved in `test-titles.md` — 7d2a45a3
-- [x] 1.3 No script changed in this phase — 7d2a45a3
-- [x] 1.4 Neither chain's tests import from the other chain — 7d2a45a3
+- [x] 1.1 The full suite passes after the division — 4fe15a66
+- [x] 1.2 Every earlier test title still runs, with the comparison saved in `test-titles.md` — 4fe15a66
+- [x] 1.3 No script changed in this phase — 4fe15a66
+- [x] 1.4 Neither chain's tests import from the other chain — 4fe15a66
 
 ### Phase 2: Split Policy, Prompts and Rules by Layer
 
 #### Automated
 
-- [x] 2.1 The policy and prompt tests pass — da2561df
-- [x] 2.2 A test proves that no prompt file name exists in both folders — da2561df
-- [x] 2.3 The merged policy equals the baseline policy, apart from the listed prompt references — da2561df
-- [x] 2.4 The policy loads for OpenSpec without the 10x folder — da2561df
-- [x] 2.5 The Live KPI tool tests pass — da2561df
+- [x] 2.1 The policy and prompt tests pass — 4fe15a66
+- [x] 2.2 A test proves that no prompt file name exists in both folders — 4fe15a66
+- [x] 2.3 The merged policy equals the baseline policy, apart from the listed prompt references — 4fe15a66
+- [x] 2.4 The policy loads for OpenSpec without the 10x folder — 4fe15a66
+- [x] 2.5 The Live KPI tool tests pass — 4fe15a66
 
 ### Phase 3: Add the Chain Interface and the Boundary Test
 
 #### Automated
 
-- [x] 3.1 The full suite passes without a changed assertion, apart from tests that import a moved function — 52865753
-- [x] 3.2 The boundary test passes — 52865753
-- [x] 3.3 The boundary test fails on a temporary chain import in a shared file — 52865753
-- [x] 3.4 A test proves that both chain modules export the same members — 52865753
+- [x] 3.1 The full suite passes without a changed assertion, apart from tests that import a moved function — 4fe15a66
+- [x] 3.2 The boundary test passes — 4fe15a66
+- [x] 3.3 The boundary test fails on a temporary chain import in a shared file — 4fe15a66
+- [x] 3.4 A test proves that both chain modules export the same members — 4fe15a66
 
 ### Phase 4: Prove One-Chain Runs and Unchanged Routing
 
 #### Automated
 
-- [x] 4.1 The one-chain test passes for both chains — bfd96f59
-- [x] 4.2 The routing comparison finds no difference from the baseline, apart from the accepted ones — bfd96f59
-- [x] 4.3 The full suite passes on the final code — bfd96f59
-- [x] 4.4 Commit subjects pass the lint and hold no `feat` or `fix` — bfd96f59
+- [x] 4.1 The one-chain test passes for both chains — 4fe15a66
+- [x] 4.2 The routing comparison finds no difference from the baseline, apart from the accepted ones — 4fe15a66
+- [x] 4.3 The full suite passes on the final code — 4fe15a66
+- [x] 4.4 Commit subjects pass the lint and hold no `feat` or `fix` — 4fe15a66
 
 #### Manual
 
-- [x] 4.5 CI is green on the pull request, including all six test shards — efb93778
-- [x] 4.6 One real run of each chain finishes with the expected models and efforts — efb93778
+- [x] 4.5 CI is green on the pull request, including all six test shards — 4fe15a66
+- [x] 4.6 One real run of each chain finishes with the expected models and efforts — 4fe15a66
 - [x] 4.7 The first scheduled Live KPI run after the merge is green — evidence: https://github.com/xycu/agent-smith/actions/runs/51466142594 (weekly set for both chains on cfdf99f7, started by hand on 2026-12-24 in place of the scheduled run)
