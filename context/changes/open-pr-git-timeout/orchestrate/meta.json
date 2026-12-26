@@ -49,7 +49,7 @@
   },
   "startCommit": "cf992561da89452a78cec5ffa324da9584e9e31f",
   "rigor": {
-    "level": "lean",
-    "by": "goal short"
+    "level": "standard",
+    "by": "hot paths shared/scripts/open-pr.mjs"
   }
 }
