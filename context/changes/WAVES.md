@@ -183,9 +183,9 @@ Rows closed in this pass: `usage-capture-preflight` 2.4 and 2.5 (live run on Cla
 | `provider-mode-split` | 3.2 | Deferred to S-20. Archived with the ADR-014 approval record. |
 | `run-root-cross-worktree-writes` | 1.3, 1.4, 1.5 | Deferred to S-20. Archived with the ADR-014 approval record. |
 
-As of 2026-12-25, `context/changes/` holds one folder. `test-shard-durations-refresh` was archived in [#329](https://github.com/xycu/agent-smith/pull/329) and `claude-usage-descriptor-contract` in [#334](https://github.com/xycu/agent-smith/pull/334).
+As of 2026-12-26, `context/changes/` holds one folder. `test-shard-durations-refresh` was archived in [#329](https://github.com/xycu/agent-smith/pull/329) and `claude-usage-descriptor-contract` in [#334](https://github.com/xycu/agent-smith/pull/334).
 
-- `first-attempt-drop-unmeasured`: rows 2.1 to 2.3. A draft pre-registration is in its `evidence/cohort-preregistration-draft.md` and waits for the owner. It finds that a headless run cannot qualify, because `compare` refuses transcript-scope figures, and that the Live KPI fixture at `lean` never triggers the drop.
+- `orchestrate-rename`: rows 7.1 to 7.6, the owner steps after the 2.0.0 release. `first-attempt-drop-unmeasured` is measured and archived; its result is in ADR-010, Amendment 9.
 
 ## Execution rules
 
