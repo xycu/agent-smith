@@ -8,7 +8,7 @@ The owner accepted D1, D2 and D4 on 2026-12-25 and answered D3 on 2026-12-26. No
 
 ## Current State Analysis
 
-Line numbers are from `5794dd0f` (v1.20.0). Check them again before phase 1. The research is `context/changes/orchestrate-rename/research.md`; the list of files that hold an old name is `evidence/command-reach-files.md`.
+Line numbers were checked again on 2026-12-26 at `29b087c8` (v1.21.1). The research is `context/changes/orchestrate-rename/research.md`; the list of files that hold an old name is `evidence/command-reach-files.md`.
 
 - `tools/build-plugins.mjs` already builds `10x-orchestrate` and `openspec-orchestrate` with every release and publishes them on the branch `plugins`. It gets there by replacing `agent-smith:` names in copied text. Inside, the plugins still use `10x-pipeline`, `openspec-pipeline`, `agent-smith/` run folders and `agent-smith-policy.json`.
 - `main` still offers the combined plugin `agent-smith` with the source `./`.
@@ -90,6 +90,7 @@ The runtime names go first, then the policy files, then the halts. The public na
 | `context/foundation/agent-smith-policy.json` | see D2 | `shared/scripts/chains.mjs` (`policyFile`) |
 | `agent-smith <id> step <n> <step>` (dispatch description) | `orchestrate <id> step <n> <step>` | `claude-usage.mjs` and both `SKILL.md` |
 | `agent-smith-hook`, `agent-smith-bash` receipts, `.agent-smith-probe-`, temporary folders, `clientInfo` | the same with `orchestrate` | the runner scripts |
+| `.agent-smith-write-probe-*` (Write preflight of the orchestrator) | `.orchestrate-write-probe-*` | both `SKILL.md`, `docs/REFERENCE.md` |
 | skill `10x-pipeline` | `10x-orchestrate` | folder, frontmatter `name`, `chains.mjs` |
 | skill `openspec-pipeline` | `openspec-orchestrate` | folder, frontmatter `name`, `chains.mjs` |
 | plugin and marketplace `agent-smith` | plugins `10x-orchestrate`, `openspec-orchestrate`; marketplace `10x-orchestrate` | `.claude-plugin/marketplace.json`, builder |
@@ -97,7 +98,7 @@ The runtime names go first, then the policy files, then the halts. The public na
 
 The hook variables `AGENT_SMITH_*` need no edit. Since v1.20.0 they come from the plugin name.
 
-"The last 1.x release" means the newest 1.x tag when phase 1 starts. Record that tag in the change folder then. The messages use the words and not a number, because the prerequisites can still raise the version.
+"The last 1.x release" means the newest 1.x tag when phase 1 starts: v1.21.1 (`29b087c8`). The messages use the words and not a number, because another 1.x release can still follow.
 
 ### Allowed places for the old name
 
@@ -114,7 +115,7 @@ A test holds this list (phase 6).
 
 ## Critical Implementation Details
 
-**The run that implements this plan uses the old plugin.** Its state is in `context/changes/orchestrate-rename/agent-smith/`, on the branch `agent-smith/orchestrate-rename`. That is correct and stays so in the archive. Load the installed 1.x plugin, not the worktree under change. This repository's own policy file moves last (phase 6), because the old plugin stops reading its limits at that moment.
+**No router run implements this plan.** The phases run with `/10x-implement` on an ordinary branch, so this change folder holds no run folder. This repository's own policy file moves last (phase 6), because an installed 1.x plugin stops reading its limits at that moment.
 
 **Order of the checks.** Old run first, leftover policy file second, everything else after. A user with both must finish the run with the old version, and that version still needs the old policy file.
 
@@ -140,7 +141,7 @@ New runs use `orchestrate` everywhere. Archived old runs stay readable.
 
 #### 2. Run folder, branch, worktree, refs, locks and markers
 
-**File**: `shared/scripts/run-lock.mjs:11,16`, `run-identity.mjs:38,108`, `state.mjs:696`, `isolation.mjs:289,727,746,751,809`, `prepare-run.mjs:158,210,298,375,408,438,475,483,522,626,649`, `open-pr.mjs:20,345,391`, `pr-comment.mjs:73,81,111`, `pr-common.mjs:59-60`, `runner-dispatch.mjs:41`, `route.mjs:9,14,851,875-883`, `skills/10x-pipeline/scripts/chain.mjs:200`, `skills/10x-pipeline/scripts/flow.mjs:247`, `skills/openspec-pipeline/scripts/chain.mjs:116`, `skills/openspec-pipeline/scripts/openspec.mjs:106`, `shared/policy.json:89,93`
+**File**: `shared/scripts/run-lock.mjs:11,16`, `run-identity.mjs:38,108`, `state.mjs:696`, `isolation.mjs:289,727,746,751,809`, `prepare-run.mjs:158,210,298,375,408,438,475,483,522,626,649`, `open-pr.mjs:20,383,429`, `pr-comment.mjs:73,81,111`, `pr-common.mjs:59-60`, `runner-dispatch.mjs:41`, `route.mjs:9,14,851,875-883`, `skills/10x-pipeline/scripts/chain.mjs:200`, `skills/10x-pipeline/scripts/flow.mjs:247`, `skills/openspec-pipeline/scripts/chain.mjs:116`, `skills/openspec-pipeline/scripts/openspec.mjs:106`, `shared/policy.json:89,93`
 
 **Intent**: Replace the old names as the table says.
 
@@ -156,7 +157,7 @@ New runs use `orchestrate` everywhere. Archived old runs stay readable.
 
 #### 4. Runner names
 
-**File**: `shared/scripts/claude-usage.mjs:20,23`, `claude-hook.mjs:57`, `step-guard.mjs:553,893`, `run-claude.mjs:27,228,233-234`, `run-codex.mjs:142,306`, `runner-toolkit.mjs:77`, `claude-capture.mjs:151`, `permission-probe.mjs:21,34,40`, `init-permissions.mjs:72,93,98`
+**File**: `shared/scripts/claude-usage.mjs:20,23`, `claude-hook.mjs:57`, `step-guard.mjs:553,893`, `run-claude.mjs:30,235,240-241`, `run-codex.mjs:142,306`, `runner-toolkit.mjs:77`, `claude-capture.mjs:169`, `permission-probe.mjs:21,34,40`, `init-permissions.mjs:72,93,98`
 
 **Intent**: Rename receipts, probe names, temporary folders and the dispatch description.
 
@@ -413,7 +414,7 @@ The repository job of the CI runs only the repository tests. The shared and skil
 
 #### 1. Guards over the whole repository
 
-**File**: new test files in `tools/test/`, from `skills/10x-orchestrate/test/no-recursive-delete.test.mjs` (the scan of all folders and the rules about `skills/*/SKILL.md`), `open-pr.test.mjs:700` (no `gh` and no push in the router and chain modules), `pr-comment.test.mjs:526` (no `gh` in the scripts), `rules.test.mjs:83,95` and `rule-levels.test.mjs:172` (form and placeholders of all prompts and rules), `plan-rows.test.mjs:130` (archived plans)
+**File**: new test files in `tools/test/`, from `skills/10x-orchestrate/test/no-recursive-delete.test.mjs` (the scan of all folders and the rules about `skills/*/SKILL.md`), `open-pr.test.mjs:721` (no `gh` and no push in the router and chain modules), `pr-comment.test.mjs:526` (no `gh` in the scripts), `rules.test.mjs:83,95` and `rule-levels.test.mjs:172` (form and placeholders of all prompts and rules), `plan-rows.test.mjs:131` (archived plans)
 
 **Intent**: These tests search the whole repository. In a built copy the same title passes while it sees one chain and no `tools/`, `.github/`, ADRs or `AGENTS.md`, or it skips itself. They move before anything is removed from the CI.
 
@@ -483,7 +484,7 @@ The documents describe only the new names and tell old users how to upgrade. A t
 
 **File**: `context/foundation/agent-smith-policy.json` to `context/foundation/orchestrate-policy.json` (`git mv`), `context/foundation/prd.md`, `roadmap.md`, `lessons.md`, `shape-notes.md`, `stack-assessment.md`, `health-check.md`, `context/changes/WAVES.md`
 
-**Intent**: Update the present-tense statements. Dated history stays.
+**Intent**: Update the present-tense statements. Dated history stays. This repository has both chains, so `openspec/orchestrate-policy.json` gets the same keys (D2); otherwise the OpenSpec chain would lose its limits silently.
 
 #### 4. Decision records
 
@@ -570,8 +571,8 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 ## Migration Notes
 
 - **Users:** the upgrade section above. Nothing is migrated automatically, and no custom limit is dropped silently.
-- **This repository:** `first-attempt-drop-unmeasured` stays on its pinned plugin (D7). Local refs under `refs/agent-smith/`, old branches and old worktrees stay. The change `orchestrate-rename` itself holds an old run folder; it is archived with `/10x-archive`, which does not use the router.
-- **Parallel work:** no other change may be open on the same files. Before phase 1, merge or park the others, then rebase the line numbers of this plan.
+- **This repository:** `first-attempt-drop-unmeasured` stays on its pinned plugin (D7). Local refs under `refs/agent-smith/`, old branches and old worktrees stay.
+- **Parallel work:** no other change may be open on the same files. Before phase 1, merge or park the others, then check the line numbers of this plan again.
 - **Rollback before the release:** revert the squash commit. The branch `plugins` still holds the last 1.x release.
 - **Rollback after the release:** revert on `main` and release a higher version. Users on Claude Code have already moved to the new plugin names, so prefer a fix forward. The branch `plugins` only gets new commits, never force. Runs started with 2.0.0 cannot be read by 1.x.
 

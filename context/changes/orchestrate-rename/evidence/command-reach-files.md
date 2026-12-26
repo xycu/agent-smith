@@ -1,6 +1,6 @@
 # Files that hold an old name
 
-Measured at `5794dd0f` with the command below. The number is the count of matching lines. `context/`, `docs/ADR/`, `CHANGELOG.md` and the archived OpenSpec change are left out.
+Measured on 2026-12-26 at `29b087c8` (v1.21.1) with the command below. Since `5794dd0f` (v1.20.0), `README.md` has one more line and `shared/test/claude-runner.test.mjs` is new in the list (the probe folder `.agent-smith-probe-`). The number is the count of matching lines. `context/`, `docs/ADR/`, `CHANGELOG.md` and the archived OpenSpec change are left out.
 
 ```bash
 git grep -cE 'agent-smith|AGENT_SMITH|Agent Smith|10x-pipeline|openspec-pipeline' -- ':!context' ':!docs/ADR' ':!CHANGELOG.md' ':!openspec/changes'
@@ -19,7 +19,7 @@ Every other tracked file under `skills/10x-pipeline/` and `skills/openspec-pipel
 - `AGENTS.md`: 15
 - `CONTRIBUTING.md`: 9
 - `LICENSE`: 2
-- `README.md`: 21
+- `README.md`: 22
 - `SECURITY.md`: 3
 - `agents/score.md`: 2
 - `docs/REFERENCE.md`: 89
@@ -55,6 +55,7 @@ Every other tracked file under `skills/10x-pipeline/` and `skills/openspec-pipel
 - `shared/test/chains.mjs`: 1
 - `shared/test/change-id.test.mjs`: 1
 - `shared/test/claude-helpers.mjs`: 1
+- `shared/test/claude-runner.test.mjs`: 2
 - `shared/test/coauthor.test.mjs`: 12
 - `shared/test/codex-chain.test.mjs`: 5
 - `shared/test/codex-helpers.mjs`: 1
