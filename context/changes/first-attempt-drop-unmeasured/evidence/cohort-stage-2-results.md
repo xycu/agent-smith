@@ -1,6 +1,6 @@
 # Stage 2 results and decision
 
-**All four conditions of the decision rule hold: the drop may ship as `1`, but it must not add to the discount for a review without findings.** That router change is not made yet, so the shipped default is still `0`.
+**All four conditions of the decision rule hold: the drop may ship as `1`, but it must not add to the discount for a review without findings.** The router change follows in the same pull request.
 
 The six arms ran on 2026-12-26 from 16:30 to 16:58 CET, one after another, in the registered order. Each exited with 0, ended `done` with an approved review at rigor `standard`, needed one implement attempt, and passed its own tests and the fixed test. `compare` reported `comparable: true` with verified usage for all three pairs.
 
@@ -31,7 +31,7 @@ The A/A pair differed by 0.2% after the plan and 0.4% on the whole run. The thre
 ## Limits
 
 - `slug-cli` saved almost nothing. Its implement step was cheaper with the drop (0.45 against 0.71 USD), but the review after it cost more (0.77 against 0.56 USD). That review found one warning in a test helper and fixed it; the other arm had none.
-- The token `dropPercent` of the stage 2 pairs was -5.96, -88.51 and 14.31. The registered token rule in ADR-010 would not have shown a saving here.
+- The token `dropPercent` of the stage 2 pairs was -5.96, -88.51 and 14.31. Over all five pairs the median is 14.31, against 10.05 in the A/A pair, so the first token rule of ADR-010 would have passed too, by a small margin.
 - Stage 2 ran on plans with a clean review and with the clean-review discount off in both arms (see `cohort-stage-2-plans.md`). That amendment was made after stage 1 was known.
 - All five tasks are small changes to one module with three phases. No arm failed, so the cost of a failed cheap attempt was not measured. Larger or harder changes were not measured.
 - `sonnet` at `medium`, which the router would choose today for a clean review plus the drop, was not measured.
