@@ -15,7 +15,7 @@ const plugin = path.resolve(import.meta.dirname, "../..");
 const workflow = fs.readFileSync(path.join(plugin, ".github/workflows/live-kpi.yml"), "utf8");
 const tools = ["10x-plan", "10x-plan-review", "10x-goal-implement", "10x-impl-review"];
 
-test("only the default branch with explicit enablement can run both exact scheduled and dispatched matrices", () => {
+test("explicit enablement gates every job, and only the default branch writes history", () => {
   const on = workflow.split("\non:")[1].split("\npermissions:")[0];
   assert.deepEqual([...on.matchAll(/^  ([\w_-]+):/gm)].map(m => m[1]), ["schedule", "workflow_dispatch"]);
   assert.deepEqual([...on.matchAll(/cron: '([^']+)'/g)].map(m => selectCadence("schedule", m[1])), ["weekly", "monthly"]);
@@ -50,10 +50,10 @@ test("only the default branch with explicit enablement can run both exact schedu
   assert.throws(() => selectCadence("schedule", "bad", "weekly"));
   const jobs = workflow.split("\njobs:")[1].split(/\n  (?:select|measure|history):\n/).slice(1);
   assert.equal(jobs.length, 3);
-  for (const job of jobs) {
+  for (const [i, job] of jobs.entries()) {
     const condition = job.match(/^    if: (.*)$/m)[1];
     assert.ok(condition.includes("vars.KPI_RUNS_ENABLED == 'true'"));
-    assert.ok(condition.includes("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"));
+    assert.equal(condition.includes("&& github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&"), i === 2);
     assert.match(job, /^    runs-on: ubuntu-latest$/m);
   }
   const [select, model, history] = jobs;

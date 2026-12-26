@@ -50,4 +50,10 @@ Starting with `51b7ccfd` (on `main`, the squash merge of `two-plugins`), each jo
 
 Claude loads only `10x-orchestrate` for 10x or `openspec-orchestrate` for OpenSpec. The prompt names that plugin's pipeline and the same copy supplies the router for `status`. The repository supplies the fixture, independent acceptance check and Codex rules. A failed build records a setup failure before any model call. Workflow inputs and the record schema stay unchanged.
 
+## Amendment 8 — Measure a branch before its merge
+
+A dispatch may now select any branch, so a change that touches the shipped plugins can be measured before it reaches `main`. This replaces "from the default branch" above for dispatches. Schedules still run on the default branch only. The history job keeps the default-branch condition, so `kpi-history` holds only measurements of `main`; a branch run leaves its record as a workflow artifact and in the job summary.
+
+A branch run executes the code of that branch with the provider key and the private toolkit credential. The old condition did not prevent that: a dispatch uses the workflow file of the selected branch, and only accounts with write access can dispatch. `KPI_RUNS_ENABLED` still gates every job.
+
 [Workflow](../../.github/workflows/live-kpi.yml) · [Owner setup](../../README.md#scheduled-live-kpi-runs) · [CI runner boundary](ADR-020-ci-on-self-hosted-truenas-runners.md)
