@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0](https://github.com/xycu/10x-orchestrate/compare/v1.21.1...v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* the plugin agent-smith is replaced by 10x-orchestrate and openspec-orchestrate. Finish or archive open runs with the last 1.x release first, because version 2 stops on them. Then run `claude plugin marketplace update agent-smith`, and on Codex add the marketplace again. Move the keys of context/foundation/agent-smith-policy.json to context/foundation/orchestrate-policy.json (10x) or openspec/orchestrate-policy.json (OpenSpec), and replace /agent-smith:10x-pipeline and /agent-smith:openspec-pipeline with /10x-orchestrate and /openspec-orchestrate.
+
+### Features
+
+* **first-attempt-drop:** start implement on sonnet/high instead of opus/medium ([#384](https://github.com/xycu/10x-orchestrate/issues/384)) ([e5ed714](https://github.com/xycu/10x-orchestrate/commit/e5ed714336373a6e21ab90646392dae2eed454d2))
+* rename to 10x-orchestrate and openspec-orchestrate ([31fbc03](https://github.com/xycu/10x-orchestrate/commit/31fbc03d76e5f9f8f350fd1600e9476737a0f526))
+
 ## [1.21.1](https://github.com/xycu/agent-smith/compare/v1.21.0...v1.21.1) (2026-12-26)
 
 
