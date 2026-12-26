@@ -1,6 +1,6 @@
 # Row 1.6: live print-mode run, 2026-12-26
 
-**Result: not proved.** Three of four steps recorded `verified` `claude-native` figures. The `plan` step stayed `unavailable` with `ambiguous-history`, so `compare` still reported `usage-incomplete`. Row 1.6 stays pending.
+**Result: proved by a second run the same day, recorded at the end of this file.** In the first run, three of four steps recorded `verified` `claude-native` figures. The `plan` step stayed `unavailable` with `ambiguous-history`, so `compare` still reported `usage-incomplete`. Row 1.6 stayed pending after it.
 
 ## Setup
 
@@ -41,4 +41,19 @@ The collector of this branch gives the same four results on the copied capture a
 ## Open
 
 - Fix the off-chain parallel call in its own change, with refusal tests for an off-chain response that is not on the chain.
-- Then row 1.6 needs one more owner-approved paid run. The replay covers this capture only.
+- Then row 1.6 needed one more owner-approved paid run (done, see below). The replay covers this capture only.
+
+## Run of 2026-12-26 on `a7705bd4`: row 1.6 is met
+
+One more owner-approved paid run, with the launcher, plugin and collector at `a7705bd4` (the branch of the change `parallel-call-off-chain`, which contains this change). Claude Code 2.1.352, a fresh disposable project, telemetry mode, exit status 0, outcome `done`, 383 seconds, reported cost $2.33.
+
+| Step | Status | Tokens |
+| --- | --- | --- |
+| 1 plan | verified | 295,264 |
+| 2 plan-review | verified | 341,878 |
+| 3 implement | verified | 1,010,488 |
+| 4 impl-review | verified | 275,630 |
+
+`compare --unpinned`, with the run on both sides, reports `comparable: true` and no reasons, so neither `usage-incomplete` nor `transcript-usage-scope`. Without `--unpinned` its only reason is `baseline-not-pinned`. All four `SubagentStop` records had no closing text.
+
+The full record is `evidence/live-headless-run.md` of the change `parallel-call-off-chain`.

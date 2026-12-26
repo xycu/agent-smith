@@ -1,6 +1,6 @@
 # Live headless runs for row 2.3 (2026-12-25)
 
-Result: row 2.3 is not met. The pipeline completes under `claude -p`, but no step gets a `verified` figure.
+Result: row 2.3 is met by the run of 2026-12-26, recorded at the end of this file. In the runs of 2026-12-25 it was not met: the pipeline completed under `claude -p`, but no step got a `verified` figure.
 
 Claude Code 2.1.352, `claude-sonnet-5-5`, launcher from this branch, disposable project, telemetry mode, `--rigor lean`, `--permission-mode auto`. The owner approved each paid run.
 
@@ -36,3 +36,18 @@ Limits of this proof: the launcher removes its capture when Claude exits, so the
 
 - Run 1: with Claude's sandbox on and Claude started in a main checkout, `.git/worktrees` was read-only, so `prepare-run.mjs` could not create the run worktree.
 - Run 2: the sandbox also blocked writes to the run worktree's `index.lock`. The session repeated the router and publish commands with the sandbox disabled, which auto mode allowed. A stricter permission mode would stop there.
+
+## Run of 2026-12-26 on `a7705bd4`: row 2.3 is met
+
+One more owner-approved paid run, with the launcher, plugin and collector at `a7705bd4` (the branch of the change `parallel-call-off-chain`, which contains this change). Claude Code 2.1.352, a fresh disposable project, telemetry mode, exit status 0, outcome `done`, 383 seconds, reported cost $2.33.
+
+| Step | Status | Tokens |
+| --- | --- | --- |
+| 1 plan | verified | 295,264 |
+| 2 plan-review | verified | 341,878 |
+| 3 implement | verified | 1,010,488 |
+| 4 impl-review | verified | 275,630 |
+
+`compare --unpinned`, with the run on both sides, reports `comparable: true` and no reasons, so neither `usage-incomplete` nor `transcript-usage-scope`. Without `--unpinned` its only reason is `baseline-not-pinned`. All four `SubagentStop` records had no closing text.
+
+The full record is `evidence/live-headless-run.md` of the change `parallel-call-off-chain`.

@@ -188,4 +188,4 @@ Every document that calls the launcher interactive-only describes both modes, an
 
 #### Manual
 
-- [ ] 2.3 After the owner approves the paid run, a real `claude -p` pipeline through the launcher in a disposable project with telemetry mode records `verified` `claude-native` figures for every executed step, and `compare` adds neither `transcript-usage-scope` nor `usage-incomplete` for that side; the Claude Code version and result are recorded, or the headless limit that stopped it
+- [x] 2.3 After the owner approves the paid run, a real `claude -p` pipeline through the launcher in a disposable project with telemetry mode records `verified` `claude-native` figures for every executed step, and `compare` adds neither `transcript-usage-scope` nor `usage-incomplete` for that side; the Claude Code version and result are recorded, or the headless limit that stopped it — evidence: evidence/live-headless-run.md

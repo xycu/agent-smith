@@ -1,2 +1,3 @@
 - 1.6 — needs a paid live `claude -p` run (about 2 US dollars) and no owner approval for it is recorded in the plan, the change folder or this step's prompt; not run. The automated tests use synthetic fixtures and do not qualify a live host.
 - 1.6, update 2026-12-26 — the owner approved one paid run. It verified three of four steps, so the row stays pending: `evidence/live-headless-run.md`.
+- 1.6, update 2026-12-26 — met: a second approved run verified four of four steps and `compare --unpinned` reported no reasons: `evidence/live-headless-run.md`.
