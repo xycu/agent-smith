@@ -593,65 +593,65 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [x] 1.1 The tests of the changed files pass — e668bf3e
-- [x] 1.2 Old archives work in `verify-archive`, `compare` and archived-name ownership — e668bf3e
-- [x] 1.3 The search for `agent-smith/` in the scripts shows only allowed places and the policy path — e668bf3e
+- [x] 1.1 The tests of the changed files pass — 31fbc03d
+- [x] 1.2 Old archives work in `verify-archive`, `compare` and archived-name ownership — 31fbc03d
+- [x] 1.3 The search for `agent-smith/` in the scripts shows only allowed places and the policy path — 31fbc03d
 
 ### Phase 2: One policy file per chain
 
 #### Automated
 
-- [x] 2.1 The tests of the changed files pass — f22b0aeb
-- [x] 2.2 A leftover old policy file stops every reader and changes nothing — f22b0aeb
-- [x] 2.3 An OpenSpec run completes without `context/` and with its own policy file — f22b0aeb
-- [x] 2.4 An override of one chain does not change the other chain — f22b0aeb
+- [x] 2.1 The tests of the changed files pass — 31fbc03d
+- [x] 2.2 A leftover old policy file stops every reader and changes nothing — 31fbc03d
+- [x] 2.3 An OpenSpec run completes without `context/` and with its own policy file — 31fbc03d
+- [x] 2.4 An override of one chain does not change the other chain — 31fbc03d
 
 ### Phase 3: Stop on unfinished old runs
 
 #### Automated
 
-- [x] 3.1 The tests of the changed files pass — fc5ff87c
-- [x] 3.2 Every command and place stops with the path and changes nothing — fc5ff87c
-- [x] 3.3 With an old run and an old policy file, the message about the run comes first — fc5ff87c
+- [x] 3.1 The tests of the changed files pass — 31fbc03d
+- [x] 3.2 Every command and place stops with the path and changes nothing — 31fbc03d
+- [x] 3.3 With an old run and an old policy file, the message about the run comes first — 31fbc03d
 
 ### Phase 4: Public names
 
 #### Automated
 
-- [x] 4.1 The tests of the changed files pass — a72e47dd
-- [x] 4.2 The version check passes — a72e47dd
-- [x] 4.3 The build passes and the tests pass from each built copy — a72e47dd
-- [x] 4.4 The first commit of the phase shows the moved files as renames — f9fa4c84
-- [x] 4.5 `claude plugin validate` accepts both catalogs — a72e47dd
-- [x] 4.6 Routing equals the last 1.x release for the same inputs on both chains — a72e47dd
+- [x] 4.1 The tests of the changed files pass — 31fbc03d
+- [x] 4.2 The version check passes — 31fbc03d
+- [x] 4.3 The build passes and the tests pass from each built copy — 31fbc03d
+- [x] 4.4 The first commit of the phase shows the moved files as renames — 31fbc03d
+- [x] 4.5 `claude plugin validate` accepts both catalogs — 31fbc03d
+- [x] 4.6 Routing equals the last 1.x release for the same inputs on both chains — 31fbc03d
 
 #### Manual
 
-- [x] 4.7 A scratch Claude Code user of 1.x moves with one marketplace update and installs the second plugin — a72e47dd
-- [x] 4.8 The Codex upgrade commands install both plugins in a scratch home — a72e47dd
-- [x] 4.9 Both bare commands start in a fresh signed-in session with the built plugins — aa9a4b85
+- [x] 4.7 A scratch Claude Code user of 1.x moves with one marketplace update and installs the second plugin — 31fbc03d
+- [x] 4.8 The Codex upgrade commands install both plugins in a scratch home — 31fbc03d
+- [x] 4.9 Both bare commands start in a fresh signed-in session with the built plugins — 31fbc03d
 
 ### Phase 5: Each test runs once
 
 #### Automated
 
-- [x] 5.1 The tests of the shard script and the workflow pin check pass — 3037264b
-- [x] 5.2 The comparison of tests and the list of searching tests show no unexplained loss — 3037264b
+- [x] 5.1 The tests of the shard script and the workflow pin check pass — 31fbc03d
+- [x] 5.2 The comparison of tests and the list of searching tests show no unexplained loss — 31fbc03d
 
 #### Manual
 
-- [x] 5.3 The CI is green after the push and every job stays under 15 minutes — aa9a4b85
+- [x] 5.3 The CI is green after the push and every job stays under 15 minutes — 31fbc03d
 
 ### Phase 6: Documents, records and guard
 
 #### Automated
 
-- [x] 6.1 The tools tests pass, including the guard and the size of `AGENTS.md` — 62e9fa4d
-- [x] 6.2 The rule and skill text tests pass from both built copies — 62e9fa4d
+- [x] 6.1 The tools tests pass, including the guard and the size of `AGENTS.md` — 31fbc03d
+- [x] 6.2 The rule and skill text tests pass from both built copies — 31fbc03d
 
 #### Manual
 
-- [x] 6.3 The CI of the pull request is green on its last commit — aa9a4b85
+- [x] 6.3 The CI of the pull request is green on its last commit — 31fbc03d
 
 ### Phase 7: Owner steps and release
 
