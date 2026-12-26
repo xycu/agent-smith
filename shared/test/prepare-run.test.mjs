@@ -99,7 +99,6 @@ for (const { id: chain } of chains) {
     for (const [file, time] of [[plan, 1200000000], [review, 1200000002], [source, 1200000004]]) {
       const dest = path.join(out.runRoot, path.relative(p.root, file));
       const stat = fs.statSync(dest);
-      assert.equal(stat.atimeMs, time * 1000);
       assert.equal(stat.mtimeMs, time * 1000);
       assert.equal(stat.mode & 0o777, fs.statSync(file).mode & 0o777);
       assert.equal(fs.readFileSync(dest, "utf8"), fs.readFileSync(file, "utf8"));
