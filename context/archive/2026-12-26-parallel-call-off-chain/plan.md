@@ -105,12 +105,12 @@ Fixtures in `shared/test/claude-usage.test.mjs` cover the rule. A replay of real
 
 #### Automated
 
-- [x] 1.1 Both collectors verify out-of-order parallel calls for a root and a child, with unchanged totals — 68171f73
-- [x] 1.2 Every refused case stays ambiguous-history in both collectors, and the existing collector tests pass unchanged — 68171f73
-- [x] 1.3 The other tests of the collectors' callers pass — 68171f73
-- [x] 1.4 The kept capture of the live run verifies all four steps in a replay, and compare reports no usage-incomplete — 68171f73
-- [x] 1.5 The transcript collector gives the same figure on every local step launch that had one — 68171f73
-- [x] 1.6 README.md, docs/REFERENCE.md and ADR-018 state the rule and say that the proof is a replay — 68171f73
+- [x] 1.1 Both collectors verify out-of-order parallel calls for a root and a child, with unchanged totals — 0518b8d6
+- [x] 1.2 Every refused case stays ambiguous-history in both collectors, and the existing collector tests pass unchanged — 0518b8d6
+- [x] 1.3 The other tests of the collectors' callers pass — 0518b8d6
+- [x] 1.4 The kept capture of the live run verifies all four steps in a replay, and compare reports no usage-incomplete — 0518b8d6
+- [x] 1.5 The transcript collector gives the same figure on every local step launch that had one — 0518b8d6
+- [x] 1.6 README.md, docs/REFERENCE.md and ADR-018 state the rule and say that the proof is a replay — 0518b8d6
 
 #### Manual
 
