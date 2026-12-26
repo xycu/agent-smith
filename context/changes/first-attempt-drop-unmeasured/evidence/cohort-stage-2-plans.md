@@ -1,6 +1,6 @@
-# Stage 2 plans and a proposed amendment
+# Stage 2 plans and the amendment
 
-**Status: the plans are made. No measured arm of stage 2 has run. The amendment below waits for the owner.**
+**Status: the owner approved the amendment and its six runs on 2026-12-26. This version was committed before the first of them started.**
 
 ## Result of the plan runs
 
@@ -16,7 +16,7 @@ Two reserves are left, so the registered sample of five A/B pairs can no longer 
 
 With the five pilot plans, three of eight reviews had a warning. The drop, limited to such plans, would therefore apply to a minority of small changes. In the other five the router already runs implement on `sonnet` at `high`.
 
-## Proposed amendment
+## Amendment
 
 Use the three plans above, and switch off the discount for a review without findings in both arms (`escalation.cleanReviewDrop: 0`). A dry check without models then shows the intended comparison for all three: implement on `opus` at `medium` with drop `0` and on `sonnet` at `high` with drop `1`, from the same input.
 
