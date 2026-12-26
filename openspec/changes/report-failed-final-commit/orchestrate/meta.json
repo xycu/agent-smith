@@ -1,0 +1,55 @@
+{
+  "id": "report-failed-final-commit",
+  "goal": "When open-pr.mjs returns commitError, both SKILL.md files tell the user that the final commit failed, why, and that the files remain only in the run worktree. Add a test for both files and update docs/REFERENCE.md. Details: GitHub issue 353 in xycu/10x-orchestrate. Run only the test files that cover the change.",
+  "host": "claude",
+  "providerMode": "claude",
+  "prComment": true,
+  "chain": "openspec",
+  "isolated": true,
+  "branch": "orchestrate/report-failed-final-commit",
+  "baseSha": "cceffa203e1336db65d25493c12bec3d77d525bd",
+  "provenance": {
+    "schemaVersion": 1,
+    "plugin": "2.0.0",
+    "sections": {
+      "advisor": "bf4f1ef3b52f0fe6",
+      "agentFiles": "a95dd37df679a9d8",
+      "agents": "a07a2bf7dab0bce2",
+      "archive": "cea6b29e39cfe6c0",
+      "claudeCapture": "378bea4d4ab463c0",
+      "codex": "bf7fb87c06a249bf",
+      "complexity": "778438ef23e18ccd",
+      "escalation": "314af140a06aea30",
+      "hookFiles": "07fc95ad74f64c5c",
+      "isolation": "17d83760ef9a3a48",
+      "ladder": "00bd04bb00a5db6a",
+      "lessons": "92d849fccafd0527",
+      "limits": "420f4955ecee5072",
+      "prompts": "4a439301b4580756",
+      "rigor": "bc728be01c145085",
+      "risk": "4ef391c49151f196",
+      "ruleFiles": "b60ca4d376072dee",
+      "splitProviders": "19ecddcd150e5d7a",
+      "steps": "c2ebe802e7cf7403"
+    },
+    "flags": {
+      "providerMode": "claude",
+      "archive": false,
+      "chrome": true,
+      "score.minRigor": null,
+      "agents.restricted": false,
+      "advisor.enabled": false,
+      "chain": "openspec"
+    }
+  },
+  "startCommit": "2cd39de6474d755cb668e864e7ff5069be124988",
+  "rigor": {
+    "level": "standard",
+    "by": "goal plain"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "OpenSpec verify PASS",
+    "manualPending": []
+  }
+}

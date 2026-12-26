@@ -23,7 +23,7 @@ const PLACES = {
   "context/foundation/shape-notes.md": "notes of the discovery on 2026-10-29",
   "context/foundation/stack-assessment.md": "dated measurements with their links",
   "docs/ADR/": "the text of older decisions stays",
-  "openspec/changes/archive/": "closed changes, read-only",
+  "openspec/changes/": "dated records of changes, whose run logs hold the paths of the checkout",
   "shared/test/leftover-policy.test.mjs": "tests the halt on the old policy file",
   "shared/test/old-runs.test.mjs": "tests the halt on old runs and the readers of old archives",
 };
