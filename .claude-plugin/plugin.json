@@ -1,7 +1,7 @@
 {
   "name": "orchestrate",
   "displayName": "Orchestrate (development)",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "skills": "./skills/",
   "description": "Run 10xDevs and OpenSpec workflows through explicit slash commands, with each step in its own subagent and model and effort routing based on earlier results.",
   "author": {
