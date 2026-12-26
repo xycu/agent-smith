@@ -1301,3 +1301,144 @@ test("observed invocation survives delayed main source, launch and final counter
   f.write();
   assert.equal(transcript(f).usage.totalTokens, 151);
 });
+
+// The result of the second of two parallel calls arrives first, so the conversation continues from the first call.
+function parallelCall(rows, id) {
+  const call = rows.find(record => record.uuid === `${id}-answer-0`);
+  const next = rows.find(record => record.uuid === `${id}-tool-1`);
+  const add = (source, uuid, parentUuid, message) => {
+    const record = { ...structuredClone(source), uuid: `${id}-${uuid}`, parentUuid, message: { ...structuredClone(source.message), ...message } };
+    delete record.toolUseResult;
+    rows.push(record);
+    return record;
+  };
+  const addCall = (uuid, parentUuid) => add(call, uuid, parentUuid,
+    { content: [{ type: "tool_use", id: `${id}-${uuid}-tool`, name: "Read", input: {} }] });
+  const addResult = (uuid, parentUuid, callId) => add(next, uuid, parentUuid, { content: [{ type: "tool_result", tool_use_id: callId, content: "ok" }] });
+  const sibling = addCall("parallel", call.uuid);
+  const result = addResult("parallel-result", sibling.uuid, `${id}-parallel-tool`);
+  const other = (uuid, parentUuid) => Object.assign(add(call, uuid, parentUuid,
+    { id: `${id}-other-message`, content: [{ type: "tool_use", id: `${id}-other-tool`, name: "Read", input: {} }] }), { requestId: `${id}-other-request` });
+  return { rows, call, sibling, result, addCall, addResult, other };
+}
+
+const parallelSources = [
+  ["native", () => {
+    const f = claudeUsageFixture();
+    return { rows: id => [...f.transcripts.values()].find(records => records[0].agentId === id), write: f.write, measure: () => collectClaudeUsage(f.descriptor), status: "verified", f };
+  }],
+  ["transcript", () => {
+    const f = transcriptFixture();
+    return { rows: id => f.records.get(id), write: f.write, measure: () => transcript(f), status: "transcript", f };
+  }],
+];
+for (const [source, make] of parallelSources) {
+  for (const id of ["step-agent", "leaf-agent"]) {
+    for (const [name, mutate] of [
+      ["one parallel call", () => {}],
+      ["three parallel calls", ({ sibling, addCall, addResult }) => {
+        const third = addCall("third", sibling.uuid);
+        addResult("third-result", third.uuid, `${id}-third-tool`);
+      }],
+      ["a call linked through the result of an earlier call", ({ sibling, call, addResult }) => {
+        const early = addResult("early-result", call.uuid, `${id}-early-tool`);
+        sibling.parentUuid = early.uuid;
+      }],
+    ]) {
+      test(`parallel calls: ${source} counts ${id} once with ${name} off the final chain`, () => {
+        const fixture = make();
+        const before = fixture.measure();
+        mutate(parallelCall(fixture.rows(id), id));
+        fixture.write();
+        const measured = fixture.measure();
+        assert.equal(measured.usageEvidence.status, fixture.status);
+        assert.equal(measured.usage.totalTokens, 151);
+        assert.equal(measured.usageEvidence.requestCount, before.usageEvidence.requestCount);
+      });
+    }
+
+    for (const [name, mutate, reason = "ambiguous-history"] of [
+      ["the same response hanging from another node", ({ sibling, rows }) => { sibling.parentUuid = rows[0].uuid; }],
+      ["the same response hanging from a later response", ({ sibling }) => { sibling.parentUuid = `${id}-answer-1`; }],
+      ["a record with text", ({ sibling }) => { sibling.message.content.push({ type: "text", text: "private-prompt aside" }); }],
+      ["a record without a tool call", ({ sibling }) => { sibling.message.content = []; }],
+      ["a missing parent", ({ sibling }) => { sibling.parentUuid = "unknown-parent"; }],
+      ["a cycle", ({ sibling, result }) => { sibling.parentUuid = result.uuid; }],
+      ["a user prompt behind the parallel call", ({ result }) => { result.message.content = "private-prompt fork"; }],
+      ["a user prompt before the parallel call", ({ sibling, call, addResult }) => {
+        const prompt = addResult("side-prompt", call.uuid, "unused");
+        prompt.message.content = "private-prompt fork";
+        sibling.parentUuid = prompt.uuid;
+      }],
+      ["another request for the same message", ({ sibling }) => { sibling.requestId = `${id}-another-request`; }, "conflicting-duplicate"],
+      ["other counters for the same message", ({ sibling }) => { sibling.message.usage.output_tokens = 0; }, "conflicting-duplicate"],
+    ]) {
+      test(`parallel calls: ${source} refuses ${name} in ${id}`, () => {
+        const fixture = make();
+        mutate(parallelCall(fixture.rows(id), id));
+        fixture.write();
+        unavailable(fixture.measure(), reason);
+      });
+    }
+
+    for (const [name, parent] of [["the chain", ({ call }) => call.uuid], ["an accepted parallel call", ({ result }) => result.uuid]]) {
+      test(`parallel calls: ${source} refuses another response hanging from ${name} in ${id}`, () => {
+        const fixture = make();
+        const parts = parallelCall(fixture.rows(id), id);
+        const other = parts.other("other", parent(parts));
+        if (source === "native") {
+          // Give the fork its own telemetry, so only the chain check can refuse it.
+          const events = fixture.f.events;
+          const request = structuredClone(named(fixture.f, "api_request").find(event => key(event, "request_id") === `${id}-request-0`));
+          setEvent(request, "request_id", other.requestId);
+          events.splice(events.findIndex(event => key(event, "request_id") === `${id}-request-0`) + 1, 0, request);
+          resequence(fixture.f);
+        }
+        fixture.write();
+        unavailable(fixture.measure(), "ambiguous-history");
+      });
+    }
+  }
+}
+
+test("parallel calls: transcript counts a child whose Agent launch is off the final chain", () => {
+  const f = transcriptFixture();
+  const rows = f.records.get("step-agent");
+  const { call, sibling, result } = parallelCall(rows, "step-agent");
+  const next = rows.find(record => record.uuid === "step-agent-tool-1");
+  // Move the launch and its return to the off-chain call; the chain keeps an ordinary tool call.
+  [call.message.content, sibling.message.content] = [sibling.message.content, call.message.content];
+  [next.message.content, result.message.content] = [result.message.content, next.message.content];
+  result.toolUseResult = next.toolUseResult;
+  delete next.toolUseResult;
+  f.write();
+  const measured = transcript(f);
+  assert.equal(measured.usageEvidence.status, "transcript");
+  assert.equal(measured.usage.totalTokens, 151);
+  assert.equal(measured.usageEvidence.sessionCount, 2);
+  rows.splice(rows.indexOf(result), 1);
+  f.write();
+  unavailable(transcript(f), "incomplete-capture");
+});
+
+test("parallel calls: transcript refuses a final response with two ends", () => {
+  const f = transcriptFixture({ children: false });
+  const { other } = parallelCall(f.records.get("step-agent"), "step-agent");
+  other("second-end", "step-agent-tool-1");
+  f.write();
+  unavailable(transcript(f), "ambiguous-history");
+});
+
+test("parallel calls: transcript keeps a final response written as two records", () => {
+  const f = transcriptFixture({ children: false });
+  const rows = f.records.get("step-agent");
+  parallelCall(rows, "step-agent");
+  const last = rows.find(record => record.uuid === "step-agent-answer-1");
+  const first = { ...structuredClone(last), uuid: "step-agent-thinking", message: { ...structuredClone(last.message), content: [] } };
+  last.parentUuid = first.uuid;
+  rows.push(first);
+  f.write();
+  const measured = transcript(f);
+  assert.equal(measured.usageEvidence.status, "transcript");
+  assert.equal(measured.usage.totalTokens, 117);
+});

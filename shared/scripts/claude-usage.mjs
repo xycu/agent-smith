@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 import { claudePathId, cleanInvocation, cleanUsage, normalizeAccounting, readBoundedLines, unavailableEvidence } from "./usage.mjs";
 import { nativeCaptureRoot, CAPTURE_LIMITS, CLAUDE_USAGE_LIMITS, counters, textContent, transcriptBuckets, assertCaptureAvailable, attributes, captureFile, captureStat, claudeCaptureSupported,
-  fail, hash, identifier, integer, launchLineage, numeric, object, projectNative, readCaptureBinding, scalar, tokenBuckets, validProcess } from "./claude-capture-data.mjs";
+  chainAnchor, fail, hash, identifier, integer, launchLineage, numeric, object, parallelCall, projectNative, readCaptureBinding, scalar, tokenBuckets, toolCallsOnly, validProcess } from "./claude-capture-data.mjs";
 
 import { measureClaudeTranscript } from "./claude-transcript.mjs";
 
@@ -355,6 +355,7 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
           if (!identifier(entry.request) || !identifier(entry.message)) fail("missing-identity");
           entry.counts = counters(record.message.usage, transcriptBuckets);
           entry.textHash = hash(textContent(record.message));
+          entry.toolCalls = toolCallsOnly(record.message);
           const content = record.message.content;
           const call = Array.isArray(content) && content.find(block => block?.type === "tool_use" && block.name === "SubagentHandback");
           if (identifier(call?.id)) entry.handback = call.id;
@@ -405,20 +406,14 @@ export function collectClaudeUsage(descriptor = {}, env = process.env, agentId) 
       // Attachments can be serialized late; membership follows UUID links, never file order.
       const { lineage, prefix, promptId } = launchLineage(entries, finalRequest.record.uuid, agent.promptHash, deadline);
       if (!prefix.isDisjointFrom(auxiliaryParents)) fail("ambiguous-history");
-      // Branches (attachments, side entries) may hang off the chain; an assistant response off it is unaccounted.
+      // Branches (attachments, side entries) may hang off the chain; an assistant response off it is unaccounted unless it is a parallel call of a response on it.
       for (const [id, entry] of entries) {
         if (lineage.has(id)) {
           if (entry.type === "user" && id !== promptId) fail("ambiguous-history");
           continue;
         }
-        if (entry.type === "assistant") fail("ambiguous-history");
-        const seen = new Set([id]);
-        let up = entry.parent;
-        while (!lineage.has(up)) {
-          if (up === null || seen.has(up) || !entries.has(up)) fail("ambiguous-history");
-          seen.add(up);
-          up = entries.get(up).parent;
-        }
+        const anchor = chainAnchor(entries, id, lineage, deadline);
+        if (entry.type === "assistant" && !parallelCall(entry, anchor)) fail("ambiguous-history");
       }
       if (ended.total !== finalRequest.observed.counts.total
           || (agent.response.totalTokens !== undefined && agent.response.totalTokens !== ended.total)) fail("snapshot-mismatch");

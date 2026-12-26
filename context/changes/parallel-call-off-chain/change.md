@@ -1,7 +1,7 @@
 ---
 change_id: parallel-call-off-chain
 title: Verify usage when a parallel tool call record is off the final chain
-status: new
+status: plan_reviewed
 created: 2026-12-26
 updated: 2026-12-26
 archived_at: null
@@ -26,7 +26,7 @@ Accept an off-chain parallel tool call record of a response that is already on t
 
 ### How common
 
-599 local subagent transcripts of this project: 125 have an assistant record off the chain of the last response. In 108 of them every such record is a `tool_use` record of a response that is also on the chain. In 17 at least one off-chain record belongs to a different response. Those 17 are real forks and must stay refused.
+599 local subagent transcripts of this project: 125 have an assistant record off the chain of the last response. In 108 of them every such record is a `tool_use` record of a response that is also on the chain. In 17 at least one off-chain record belongs to a different response. In all 17 the final chain starts at a `compact_boundary` record, so the earlier responses are cut off by context compaction. They must stay refused, because the chain no longer reaches the launch prompt.
 
 Most off-chain records (159 of 174) are linked to the chain only through records of the same response. The other 15 pass through the result of an earlier call of the same response, and sometimes its hook attachment, so a rule that follows assistant parents only would miss them.
 
@@ -36,8 +36,8 @@ A scratch copy of the native collector that accepts an off-chain assistant entry
 
 ### Wanted
 
-- Both collectors accept an off-chain assistant record only when it holds a tool call of a response that is on the final chain (same request, same message) and it hangs from that response. Its own results and attachments may hang from it.
-- An off-chain record of any other response stays `ambiguous-history`, also when it hangs from an accepted record. So do a second countable tip, a broken or cyclic parent, and an off-chain user prompt.
+- Both collectors accept an off-chain assistant record only when it holds a tool call of a response that is on the final chain (same message, which both collectors bind to one request) and it hangs from that response. Its own results and attachments may hang from it.
+- An off-chain record of any other response stays `ambiguous-history`, also when it hangs from an accepted record. So do a second countable tip, a broken or cyclic parent, and a user prompt on the same branch as an off-chain call. The native collector keeps accepting an unanswered side prompt that no off-chain call shares a branch with, as existing tests require.
 - Totals, request counts and all other reasons stay as they are. `compare` is not loosened.
 - Regression tests for each collector: results out of order, three parallel calls, and each refused case.
 
