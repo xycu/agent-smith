@@ -41,5 +41,10 @@
       "advisor.enabled": false,
       "chain": "openspec"
     }
+  },
+  "startCommit": "2cd39de6474d755cb668e864e7ff5069be124988",
+  "rigor": {
+    "level": "standard",
+    "by": "goal plain"
   }
 }
