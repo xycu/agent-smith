@@ -9,7 +9,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { promptText, checkPrompts } from "../../../shared/scripts/flow.mjs";
-import { pluginName } from "../../../shared/test/helpers.mjs";
 
 const OS_SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const skill = fs.readFileSync(process.env.OPENSPEC_SKILL_PATH || path.join(OS_SKILL_DIR, "SKILL.md"), "utf8");
@@ -72,7 +71,7 @@ test("frontmatter names the skill openspec-orchestrate with its argument hint", 
   assert.equal(fields.name, "openspec-orchestrate");
   assert.equal(fields["argument-hint"], "<change-name> [goal text] [--archive] [--rigor <level>] [--provider-mode <mode>] [--pr-comment]");
   assert.match(fields.description, /OpenSpec/);
-  assert.match(fields.description, new RegExp(`explicit.*/${pluginName}:openspec-orchestrate`));
+  assert.match(fields.description, new RegExp(`explicit.*/openspec-orchestrate`));
 });
 
 test("frontmatter requires explicit invocation and preserves user invocation", () => {

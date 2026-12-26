@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  cleanupAll, pluginName, run, init, next, seedRun, writeLog, entry, writeResult, readLogEntries, git, gitAvailable,
+  cleanupAll, run, init, next, seedRun, writeLog, entry, writeResult, readLogEntries, git, gitAvailable,
   gitEnv, gitInit, writeMetaFile, readReportFile,
 } from "../../../shared/test/helpers.mjs";
 import { stampAhead } from "../../../shared/test/ahead.mjs";
@@ -600,7 +600,7 @@ describe("plan review halt text", () => {
     const rel = "context/changes/demo/reviews/plan-review.md";
     assert.equal(
       res.json.reason,
-      `Plan review REVISE left 1 open critical and 0 open warnings (F1). Needs a human. Set each finding's Decision in ${rel} (APPLIED, FIXED, ACCEPTED, SKIPPED or DISMISSED) or triage with /10x-plan-review ${rel}, then run /${pluginName}:10x-orchestrate demo again.`,
+      `Plan review REVISE left 1 open critical and 0 open warnings (F1). Needs a human. Set each finding's Decision in ${rel} (APPLIED, FIXED, ACCEPTED, SKIPPED or DISMISSED) or triage with /10x-plan-review ${rel}, then run /10x-orchestrate demo again.`,
     );
   });
 
@@ -766,7 +766,7 @@ describe("implementation review routing on open findings", () => {
     const { res } = routeImpl(text);
     assert.equal(
       res.json.reason,
-      `Implementation review NEEDS ATTENTION left 1 open critical and 0 open warnings (F1). Needs a human. Set each finding's Decision in ${rel} (APPLIED, FIXED, ACCEPTED, SKIPPED or DISMISSED) or triage with /10x-impl-review ${rel}, then run /${pluginName}:10x-orchestrate demo again.`,
+      `Implementation review NEEDS ATTENTION left 1 open critical and 0 open warnings (F1). Needs a human. Set each finding's Decision in ${rel} (APPLIED, FIXED, ACCEPTED, SKIPPED or DISMISSED) or triage with /10x-impl-review ${rel}, then run /10x-orchestrate demo again.`,
     );
     const custom = routeImpl(text, { policy: { review: { openFindings: { closedDecisions: ["applied", "waived"] } } } });
     assert.match(custom.res.json.reason, /\(APPLIED or WAIVED\)/);

@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanupAll, pluginName, run, writeResult, readLogEntries, readMetaFile, readReportFile, ruleTail } from "../../../shared/test/helpers.mjs";
+import { cleanupAll, run, writeResult, readLogEntries, readMetaFile, readReportFile, ruleTail } from "../../../shared/test/helpers.mjs";
 import { makeOpenspecProject, writeArtifacts, writeVerify, initOpenspec } from "./openspec-helpers.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import { loadChains } from "../../../shared/scripts/chains.mjs";
@@ -29,7 +29,7 @@ const TICKED = { proposal: true, specs: 1, tasks: { done: 2, open: 0 } };
 const VERIFY_FILE = "openspec/changes/demo/orchestrate/verify.md";
 const CAP_HALT = `OpenSpec verify FAIL after 2 fix loops. Needs a human. Fix the issues, set the first lines of ${VERIFY_FILE} ` +
   'to "Verdict: PASS" and "Critical: 0", and remove the `- ` lines under `## Critical`. ' +
-  `Then run /${pluginName}:openspec-orchestrate demo again.`;
+  `Then run /openspec-orchestrate demo again.`;
 const CRITICAL_PLACEHOLDERS = ["None", "(NoNe).\t ", "n/A. "];
 
 // A verify.md as the os-verify guide writes it. The counts default to the number of lines.

@@ -45,7 +45,7 @@
     "maxPlanRevisions": 2
   },
   "agents": {
-    "steps": { "score": "agent-smith:score" }
+    "steps": { "score": "orchestrate:score" }
   },
   "advisor": {
     "templates": ["plan", "implement", "implement-segment"]

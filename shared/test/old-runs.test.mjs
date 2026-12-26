@@ -102,8 +102,8 @@ for (const fixture of chains) {
         assert.equal(res.status, 1, res.stdout);
         assert.deepEqual(res.json, { action: "halt", reason: HALT(place) }, args.join(" "));
       }
-      for (const script of ["open-pr.mjs", "pr-comment.mjs"]) {
-        const res = spawnSync(process.execPath, [path.resolve(import.meta.dirname, "../scripts", script), "demo"], { cwd: p.root, encoding: "utf8" });
+      for (const [script, ...flags] of [["open-pr.mjs", "--chain", chain], ["pr-comment.mjs", "--report", `${fixture.liveRoot}/demo/orchestrate/report.md`]]) {
+        const res = spawnSync(process.execPath, [path.resolve(import.meta.dirname, "../scripts", script), "demo", ...flags], { cwd: p.root, encoding: "utf8" });
         assert.equal(JSON.parse(res.stdout).reason, HALT(place), script);
       }
       assert.deepEqual(projectState(p), before);

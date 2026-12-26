@@ -81,7 +81,6 @@ test("direct Git discard, hook bypass, unique-ref deletion and publication forms
     "gh pr create", "gh pr comment 1 --body hello", "gh pr merge 1", "gh repo delete",
     "node shared/scripts/open-pr.mjs demo",
     "node -- shared/scripts/pr-comment.mjs demo",
-    "node skills/10x-orchestrate/scripts/pr-comment.mjs demo",
     'node "/plugin with spaces/shared/scripts/open-pr.mjs" demo',
     "/plugin/shared/scripts/open-pr.mjs demo",
   ]) denied(command);
@@ -511,7 +510,7 @@ test("every shipped hook starts on Claude Code and Codex from a plugin path with
     fs.copyFileSync(path.join(root, file), path.join(plugin, file));
   }
   const env = { ...process.env, CLAUDE_PLUGIN_ROOT: plugin };
-  for (const name of Object.keys(env)) if (name.startsWith("AGENT_SMITH_")) delete env[name];
+  for (const name of Object.values(claudeEnv)) delete env[name];
   for (const [host, invocation] of Object.entries(hostInvocations)) {
     const start = (hook, input, bound = {}) => spawnSync(...invocation(hook, plugin),
       { cwd: p.root, env: { ...env, ...bound }, input: JSON.stringify(input), encoding: "utf8", timeout: 5000 });

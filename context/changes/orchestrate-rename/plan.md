@@ -618,17 +618,17 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [ ] 4.1 The tests of the changed files pass
-- [ ] 4.2 The version check passes
-- [ ] 4.3 The build passes and the tests pass from each built copy
-- [ ] 4.4 The first commit of the phase shows the moved files as renames
-- [ ] 4.5 `claude plugin validate` accepts both catalogs
-- [ ] 4.6 Routing equals the last 1.x release for the same inputs on both chains
+- [x] 4.1 The tests of the changed files pass
+- [x] 4.2 The version check passes
+- [x] 4.3 The build passes and the tests pass from each built copy
+- [x] 4.4 The first commit of the phase shows the moved files as renames
+- [x] 4.5 `claude plugin validate` accepts both catalogs
+- [x] 4.6 Routing equals the last 1.x release for the same inputs on both chains
 
 #### Manual
 
-- [ ] 4.7 A scratch Claude Code user of 1.x moves with one marketplace update and installs the second plugin
-- [ ] 4.8 The Codex upgrade commands install both plugins in a scratch home
+- [x] 4.7 A scratch Claude Code user of 1.x moves with one marketplace update and installs the second plugin
+- [x] 4.8 The Codex upgrade commands install both plugins in a scratch home
 - [ ] 4.9 Both bare commands start in a fresh signed-in session with the built plugins
 
 ### Phase 5: Each test runs once

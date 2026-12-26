@@ -63,7 +63,6 @@
   "skills/10x-orchestrate/test/executors.test.mjs": 31.4,
   "skills/10x-orchestrate/test/file-guard.test.mjs": 0.1,
   "skills/10x-orchestrate/test/firstattempt.test.mjs": 13.6,
-  "skills/10x-orchestrate/test/forwarders.test.mjs": 0.9,
   "skills/10x-orchestrate/test/host-integration.test.mjs": 7.5,
   "skills/10x-orchestrate/test/init-permissions.test.mjs": 13.6,
   "skills/10x-orchestrate/test/init-usage.test.mjs": 10.8,

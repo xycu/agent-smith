@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pluginName } from "../../../shared/test/helpers.mjs";
 
 const DEFAULT_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../SKILL.md");
 const skill = fs.readFileSync(process.env.SKILL_PATH || DEFAULT_PATH, "utf8");
@@ -24,7 +23,7 @@ test("frontmatter requires explicit invocation and preserves user invocation", (
   const description = block.match(/^description: >\n((?:[ \t]+[^\n]*\n?)+)/m)?.[1];
   assert.ok(description, "folded description exists");
   assert.match(description, /10xDevs/);
-  assert.match(description, new RegExp(`explicit.*/${pluginName}:10x-orchestrate`, "s"));
+  assert.match(description, new RegExp(`explicit.*/10x-orchestrate`, "s"));
 });
 
 const HEADING = "## Anti-stall rules";

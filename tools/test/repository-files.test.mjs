@@ -14,8 +14,6 @@ const readme = readRepo("README.md");
 
 test("plugin descriptions agree on the explicit pipeline entry point", () => {
   const plugin = JSON.parse(readRepo(".claude-plugin/plugin.json"));
-  const marketplace = JSON.parse(readRepo(".claude-plugin/marketplace.json"));
-  assert.equal(plugin.description, marketplace.plugins[0].description);
   for (const pattern of [/10xDevs/, /OpenSpec/, /explicit slash commands/, /model and effort/]) {
     assert.match(plugin.description, pattern);
   }
@@ -26,7 +24,7 @@ test("README records Claude Code invocation compatibility and acceptance limits"
   assert.ok(start >= 0, "invocation guidance exists");
   const guidance = readme.slice(start, readme.indexOf("\n## ", start));
   for (const text of [
-    "/agent-smith:10x-orchestrate", "/agent-smith:openspec-orchestrate",
+    "/10x-orchestrate", "/openspec-orchestrate",
     "disable-model-invocation: true", "pipeline this change", "claude -p", "/loop",
     "plain text", "Skill tool", "current user message", "after prose",
     "background work", "idle ceiling", "historical", "unverified", "pending",
@@ -49,11 +47,17 @@ test("the compatibility manifest declares the same shared skills and preserves v
   const marketplace = JSON.parse(readRepo(".claude-plugin/marketplace.json"));
   const manifest = JSON.parse(readRepo(".release-please-manifest.json"));
   assert.equal(plugin.skills, "./skills/");
-  assert.equal(marketplace.plugins[0].name, plugin.name);
-  assert.equal(marketplace.plugins[0].source, "./");
   assert.equal(plugin.version, marketplace.metadata.version);
-  assert.equal(Object.hasOwn(marketplace.plugins[0], "version"), false);
   assert.equal(plugin.version, manifest["."]);
+});
+
+test("the catalog offers the two released builds and moves the users of version 1", () => {
+  const marketplace = JSON.parse(readRepo(".claude-plugin/marketplace.json"));
+  // Installed users of version 1 depend on this entry, so it is never removed.
+  assert.deepEqual(marketplace.renames, { "agent-smith": "10x-orchestrate" });
+  assert.equal(marketplace.name, "10x-orchestrate");
+  assert.deepEqual(marketplace.plugins.map(({ name, source }) => [name, source]), ["10x-orchestrate", "openspec-orchestrate"].map((name) =>
+    [name, { source: "git-subdir", url: "https://github.com/xycu/10x-orchestrate.git", path: `plugins/${name}`, ref: "plugins" }]));
 });
 
 test("project settings cap Claude Code subagent depth at the string 2", () => {

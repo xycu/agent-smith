@@ -1,7 +1,7 @@
 ---
 name: 10x-orchestrate
 description: >
-  Run a 10xDevs change end to end by explicit /agent-smith:10x-orchestrate command.
+  Run a 10xDevs change end to end by explicit /10x-orchestrate command.
   Plan, review, implement and fix in separate subagents, with a bundled router
   selecting each step, model and effort from earlier results.
 disable-model-invocation: true
@@ -104,7 +104,7 @@ Suspension STOP: live or unresolved execution ownership suspends the run and arc
      Only then run `cd "<run root>" && node "$ROUTER" next <change-id> --agent-id "<observed-id>"` and loop. Use the saved native launch ID on recovery too. Omit the flag and its value when the ID is missing or the transport is external.
 - **`done`**: first follow "Late usage (before every end)".
   Run `cd "<run root>" && node "$ROUTER" status <change-id>` and follow "Final report" using the done action and status output.
-  Read `changeStatus` from the saved done action. When it is not `impl_reviewed`, print one line: `Change status: <changeStatus or missing>, expected impl_reviewed. The run did not set change.md to that status.` (`null` is printed as `missing`). Say the change stays open in `context/changes/`. `/10x-archive <change-id>` or `/agent-smith:10x-orchestrate <change-id> --archive` closes it with the existing log. For isolation, say both commands run from the run root. Main-checkout status stays old until merge. Never edit `change.md`.
+  Read `changeStatus` from the saved done action. When it is not `impl_reviewed`, print one line: `Change status: <changeStatus or missing>, expected impl_reviewed. The run did not set change.md to that status.` (`null` is printed as `missing`). Say the change stays open in `context/changes/`. `/10x-archive <change-id>` or `/10x-orchestrate <change-id> --archive` closes it with the existing log. For isolation, say both commands run from the run root. Main-checkout status stays old until merge. Never edit `change.md`.
   Then do the pull request step.
 - **`archive`** (requested `--archive`, run complete, change folder committed):
   1. First follow "Late usage (before every end)". A figure that arrives after step 3 has launched the archive subagent is dropped.
@@ -117,7 +117,7 @@ Suspension STOP: live or unresolved execution ownership suspends the run and arc
 
      On a no, launch no subagent and run no `verify-archive`. Print `Archive: skipped, <n> Manual check(s) pending or unproved.`. Count distinct ids across those three lists for `<n>`.
 
-     Then do the first bullet of step 5 with the default report path, without running `verify-archive`, and STOP with a final message. Say the change was not archived and its folder is committed on the run branch (`commit`, or already committed). Repeat the summary checklist and reasons. `/10x-archive <change-id>` archives it later. Running `/agent-smith:10x-orchestrate <change-id>` asks again. Include Start step 3 worktree notes. Identify stale `Archive: requested` in the report.
+     Then do the first bullet of step 5 with the default report path, without running `verify-archive`, and STOP with a final message. Say the change was not archived and its folder is committed on the run branch (`commit`, or already committed). Repeat the summary checklist and reasons. `/10x-archive <change-id>` archives it later. Running `/10x-orchestrate <change-id>` asks again. Include Start step 3 worktree notes. Identify stale `Archive: requested` in the report.
   2. Print one line: `Archive: /10x-archive on <provider>/<model>/<effort>.`
   3. Call the Agent tool with the same parameters as for `run` only for a `claude` action on the Claude host. For either external transport, feed the entire archive action unchanged to its runner command from `run` step 2 and wait for process and child closure. Check the suspension STOP before archive verification or publication. Keep the returned `reply` and external runner accounting for the final message. Inspect an uncertain process before proceeding and never relaunch it.
   4. Write no result file and do not call `next`. Archive has no `resultFile`. Write nothing into the moving folder. After the matched native archive report, send the archive action’s `collectorInput` verbatim on stdin to `cd "<run root>" && node "$CLAUDE_USAGE" --agent-id "<observed-id>"` once. Omit the flag and value if the launch ID is missing. Use its measured usage and evidence only in the final message.
@@ -201,4 +201,4 @@ For `done`, `archive` and `halt`, execute once before any STOP, with or without 
 - The router deep-merges `context/foundation/orchestrate-policy.json` over defaults. Arrays are replaced whole. Split role membership belongs to the chain policy.
 - The always-true step rules live in `${CLAUDE_SKILL_DIR}/rules/steps/<step>.md` for one step and `${CLAUDE_SKILL_DIR}/../../shared/rules/top.md` for every step (ADR-023). The router reads them by fixed path, and no override reaches them.
 
-- Routing behavior and policy thresholds are in the plugin's `docs/REFERENCE.md`, section `/agent-smith:10x-orchestrate`.
+- Routing behavior and policy thresholds are in the plugin's `docs/REFERENCE.md`, section `/10x-orchestrate`.

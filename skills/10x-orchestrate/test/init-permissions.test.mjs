@@ -115,7 +115,7 @@ function staleConfig(common, extra = "") {
     `${JSON.stringify(path.join(worktrees, "other-gone"))} = "write"`,
     `${JSON.stringify(path.join(path.dirname(common), "elsewhere/.git/worktrees/orchestrate-foreign"))} = "write"`,
     '[permissions."quoted".filesystem] # comment',
-    `${JSON.stringify(path.join(worktrees, "agent-smith-quoted"))} = "write"`,
+    `${JSON.stringify(path.join(worktrees, "orchestrate-quoted"))} = "write"`,
     `${JSON.stringify(path.join(worktrees, "orchestrate-read"))} = "read"`,
     "[profiles.other]",
     `${JSON.stringify(path.join(worktrees, "orchestrate-outside"))} = "write"`,
@@ -136,7 +136,7 @@ test("lists stale run worktree grants, those of version 1 included, of this repo
   assert.equal(STALE_WARNING.exec(stderr)?.[1], "2", stderr);
   const listed = path.join(common, "worktrees");
   assert.ok(stderr.includes(`${JSON.stringify(path.join(listed, "orchestrate-gone"))} = "write"`));
-  assert.ok(stderr.includes(`${JSON.stringify(path.join(listed, "agent-smith-quoted"))} = "write"`));
+  assert.ok(stderr.includes(`${JSON.stringify(path.join(listed, "orchestrate-quoted"))} = "write"`));
   for (const name of ["orchestrate-live", "other-gone", "orchestrate-foreign", "orchestrate-read", "orchestrate-outside"]) {
     assert.ok(!stderr.includes(name), name);
   }

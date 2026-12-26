@@ -173,14 +173,14 @@ test("2.2 a failed score attempt is retried with the agent, and after 3 the step
 });
 
 test("2.2 a step the map names gets its own agent, and a step with no usable mapping gets the guarded default", () => {
-  const project = makeProject({ policy: { ...SCORER, agents: { restricted: true, steps: { score: "", plan: "agent-smith:plan" } } } });
+  const project = makeProject({ policy: { ...SCORER, agents: { restricted: true, steps: { score: "", plan: "orchestrate:plan" } } } });
   const score = init(project, GOAL, ["--rigor", "standard"]);
   assert.equal(score.json.step, "score");
   assert.equal(score.json.agent, STEP_AGENT);
   const plan = respond(project, "score");
   assert.equal(plan.json.step, "plan");
-  assert.equal(plan.json.agent, "agent-smith:plan");
-  assert.deepEqual(readLogEntries(project).map((e) => [e.step, e.agent]), [["score", STEP_AGENT], ["plan", "agent-smith:plan"]]);
+  assert.equal(plan.json.agent, "orchestrate:plan");
+  assert.deepEqual(readLogEntries(project).map((e) => [e.step, e.agent]), [["score", STEP_AGENT], ["plan", "orchestrate:plan"]]);
 });
 
 // A finished run in a git repository with --archive, as in archive.test.mjs.
@@ -198,7 +198,7 @@ function archiveProject(policy) {
 
 test("2.2 the archive action carries the guarded agent, also when the restricted map names archive", { skip: !gitAvailable() }, () => {
   const plain = archiveProject({});
-  const restricted = archiveProject({ agents: { restricted: true, steps: { archive: "agent-smith:archive" } } });
+  const restricted = archiveProject({ agents: { restricted: true, steps: { archive: "orchestrate:archive" } } });
   for (const res of [plain, restricted]) {
     assert.equal(res.status, 0, res.stdout + res.stderr);
     assert.equal(res.json.action, "archive");

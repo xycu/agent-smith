@@ -38,7 +38,7 @@ test("two release builds have identical files, each with its own skill and guard
   }
   const version = JSON.parse(text(source, ".claude-plugin/plugin.json")).version;
   const market = JSON.parse(text(root, ".claude-plugin/marketplace.json"));
-  assert.equal(market.name, "agent-smith-plugins");
+  assert.equal(market.name, "10x-orchestrate");
   assert.equal(market.metadata.version, version);
   assert.deepEqual(market.plugins.map(entry => entry.name), ["10x-orchestrate", "openspec-orchestrate"]);
   for (const { name, source: dir, description, ...rest } of market.plugins) {
@@ -58,14 +58,13 @@ test("two release builds have identical files, each with its own skill and guard
     assert.ok(text(dest, "shared/rules/top.md").includes(name + ":step"));
     assert.equal(text(dest, "shared/scripts/route.mjs"), text(source, "shared/scripts/route.mjs"));
     const reference = text(dest, "docs/REFERENCE.md");
-    for (const literal of ["10x-orchestrate:score", "/10x-orchestrate:10x-orchestrate", "/openspec-orchestrate:openspec-orchestrate"]) {
-      assert.ok(reference.includes(literal), literal);
-    }
+    assert.ok(reference.includes("`10x-orchestrate:score`"));
+    assert.doesNotMatch(reference, /10x-10x-|openspec-10x-|10x-openspec-/);
     for (const folder of [dest, root]) {
       const readme = text(folder, "README.md");
-      assert.ok(readme.includes("/" + name + ":" + name + (name === "10x-orchestrate" ? " <change-id>" : " <change-name>")));
+      assert.ok(readme.includes("`/" + name + (name === "10x-orchestrate" ? " <change-id>" : " <change-name>")));
       assert.ok(readme.includes(name + "@" + market.name));
-      assert.match(readme, /Preview until stage 3/);
+      assert.doesNotMatch(readme, /Preview/);
     }
   }
 });
@@ -88,8 +87,8 @@ test("--with-tests copies the shared and own test files verbatim", () => {
 });
 
 for (const [label, damage, expected] of [
-  ["leftover agent-smith:step in a shipped script", root =>
-    fs.appendFileSync(path.join(root, "shared/scripts/route.mjs"), "// agent-smith:step"), /Unreplaced plugin name/],
+  ["a source agent name in a shipped script", root =>
+    fs.appendFileSync(path.join(root, "shared/scripts/route.mjs"), "// orchestrate:step"), /Unreplaced plugin name/],
   ["missing hook script", root => fs.unlinkSync(path.join(root, "shared/scripts/step-guard.mjs")), /Invalid plugin path/],
   ["wrong version", root => {
     const file = ".codex-plugin/plugin.json";
@@ -105,3 +104,11 @@ for (const [label, damage, expected] of [
     assert.throws(() => checkBuild(root), expected);
   });
 }
+
+test("build validation accepts agent names that are already final", () => {
+  const { root } = scratch();
+  buildPlugins(root);
+  fs.appendFileSync(path.join(root, "plugins/openspec-orchestrate/docs/REFERENCE.md"),
+    "\n`10x-orchestrate:step`, `openspec-orchestrate:step`, `10x-orchestrate:score`\n");
+  checkBuild(root);
+});

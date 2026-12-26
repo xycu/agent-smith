@@ -1,6 +1,6 @@
 # Rule levels
 
-The rules agent-smith hands to a step subagent come in three levels and two categories (ADR-023). Level 1 applies to every step of both chains, level 2 to one chain (10xDevs or OpenSpec), level 3 to one step, such as `research`. Each level holds **always-true** rules, which no lower level and no project override changes, and **default** rules, which a lower level or the project override (`context/foundation/agent-smith-policy.json`) can replace.
+The rules the router hands to a step subagent come in three levels and two categories (ADR-023). Level 1 applies to every step of both chains, level 2 to one chain (10xDevs or OpenSpec), level 3 to one step, such as `research`. Each level holds **always-true** rules, which no lower level and no project override changes, and **default** rules, which a lower level or the project override (`context/foundation/agent-smith-policy.json`) can replace.
 
 | Level | Always-true (no override) | Defaults (overridable) |
 | --- | --- | --- |

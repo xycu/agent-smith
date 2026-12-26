@@ -27,7 +27,6 @@ A test turns an opt-in policy block on with `policy: { ... }` in `makeProject`; 
 | `crlf-plan.test.mjs` | Reading plans with CRLF line endings |
 | `file-guard.test.mjs` | Plan file tokens and symlink protection for score and manual evidence files |
 | `fixture.mjs` | Project setup, first-step artifacts, step names and change paths for 10x |
-| `forwarders.test.mjs` | The three documented commands forward arguments and preserve stdout, stderr and exit status. |
 
 ## Pre-plan steps and loops
 

@@ -403,7 +403,7 @@ for (const { id: chain } of chains) {
     assert.match(source, /child notifications never complete the step/);
   });
   test(`${chain}: numbered native intake is owned by next`, () => {
-    assert.doesNotMatch(run, /CLAUDE_USAGE|collectorInput|checkpoint|AGENT_SMITH_CLAUDE_CAPTURE/);
+    assert.doesNotMatch(run, /CLAUDE_USAGE|collectorInput|checkpoint|_CLAUDE_CAPTURE/);
     assert.match(run, /strip step-authored `usage`, `usageEvidence` and handoff identity/);
     assert.match(run, /router measures the settled step tree at `next`/);
     assert.match(run, /Notification `subagent_tokens` covers the final request only/);

@@ -31,7 +31,7 @@ Needs Claude Code 2.1.292 or later: `${CLAUDE_SKILL_DIR}` in skill content needs
 
 Claude model aliases follow the installed Claude Code version. Opus 5.6 and Sonnet 5.6 require Claude Code 2.1.354 or later. [Model configuration](https://code.claude.com/docs/en/model-config)
 
-The scoped Bash guard requires Claude Code 2.1.295+ for fail-closed hook handling, enabled plugin hooks and subagent identity fields. New Claude steps use `agent-smith:step` by default, and Claude archive steps always use it. The guard covers common direct unsafe commands for that identity, also behind common shell shapes (assignment prefixes, subshells, substitutions, redirects) and simple wrappers such as `env`, `sudo` and `xargs`. A step mapped to another agent type relies on its host permissions and shared safety rules. Older supported hosts retain prompt rules and host permission controls, with runtime guard enforcement unverified. S-12 tracks the first fresh Claude delivery, including the guard. S-18 tracks effective protection across supported hosts. The guard plan identifies the live identity and enforcement checks still open. [S-12 `first-unattended-delivery`](context/foundation/roadmap.md#s-12-first-unattended-plan-based-delivery) · [S-18 `verified-step-protection`](context/foundation/roadmap.md#s-18-effective-step-protection-in-the-supported-environment) · [Guard plan, Manual row 2.6](context/archive/2026-11-13-step-subagent-git-guard/plan.md#progress) · [Step safety and coverage](docs/REFERENCE.md#step-safety-and-pre-publication-acceptance)
+The scoped Bash guard requires Claude Code 2.1.295+ for fail-closed hook handling, enabled plugin hooks and subagent identity fields. New Claude steps use `orchestrate:step` by default, and Claude archive steps always use it. The guard covers common direct unsafe commands for that identity, also behind common shell shapes (assignment prefixes, subshells, substitutions, redirects) and simple wrappers such as `env`, `sudo` and `xargs`. A step mapped to another agent type relies on its host permissions and shared safety rules. Older supported hosts retain prompt rules and host permission controls, with runtime guard enforcement unverified. S-12 tracks the first fresh Claude delivery, including the guard. S-18 tracks effective protection across supported hosts. The guard plan identifies the live identity and enforcement checks still open. [S-12 `first-unattended-delivery`](context/foundation/roadmap.md#s-12-first-unattended-plan-based-delivery) · [S-18 `verified-step-protection`](context/foundation/roadmap.md#s-18-effective-step-protection-in-the-supported-environment) · [Guard plan, Manual row 2.6](context/archive/2026-11-13-step-subagent-git-guard/plan.md#progress) · [Step safety and coverage](docs/REFERENCE.md#step-safety-and-pre-publication-acceptance)
 
 Fable compatibility checked 2026-11-14. Fable 5.2 requires Claude Code 2.1.321+. With `ANTHROPIC_DEFAULT_FABLE_MODEL` unset, `fable` resolves to Fable 5 in Claude apps gateway sessions and Fable 5.2 elsewhere. Before opting in, check the version requirement for the resolved model, environment/provider mapping, exposed Agent model alias and effort parameters, and account access. The router performs no version or capability detection. [Model configuration](https://code.claude.com/docs/en/model-config) · [Subagents](https://code.claude.com/docs/en/sub-agents)
 
@@ -40,8 +40,8 @@ Fable compatibility checked 2026-11-14. Fable 5.2 requires Claude Code 2.1.321+.
 Both pipelines default to their host’s provider for a fresh run. Add `--provider-mode claude` for Claude throughout, `--provider-mode codex` for OpenAI throughout or `--provider-mode split` to send 10x plan and implement, or OpenSpec propose and ordinary apply, to the other provider. Reviews, repairs and archive stay on the host provider in split mode. Init shows the assignment before launch. Each step shows the actual provider, model and effort.
 
 ```text
-/agent-smith:10x-orchestrate <change-id> "what you want built" --provider-mode split
-/agent-smith:openspec-orchestrate <change-name> "what you want built" --provider-mode=split
+/10x-orchestrate <change-id> "what you want built" --provider-mode split
+/openspec-orchestrate <change-name> "what you want built" --provider-mode=split
 ```
 
 Omit the flag to resume a run on its original host and mode. Historical mode-less runs retain their recorded ladder-driven semantics. Install the current router and both skills together.
@@ -66,7 +66,7 @@ For both chains, choose a change id or name of 1–100 characters using lowercas
 2. Run it:
 
 ```
-/agent-smith:openspec-orchestrate <change-name> "what you want built"
+/openspec-orchestrate <change-name> "what you want built"
 ```
 
 🔁 Propose, apply, verify, with up to two automatic fix loops. A lighter chain: no score, plan review or manual checks.
@@ -90,7 +90,7 @@ For an existing project, preserve customized generated instructions in Git and r
 2. Run it:
 
 ```
-/agent-smith:10x-orchestrate <change-id> "what you want built"
+/10x-orchestrate <change-id> "what you want built"
 ```
 
 🔁 Plan, plan review, implement, implementation review, fix. The report lands in `context/changes/<change-id>/agent-smith/report.md` relative to the run root. Default isolation puts that root in `.claude/worktrees/agent-smith-<change-id>/` on branch `agent-smith/<change-id>`, whose pull request carries the report. A successful 10x archive moves it to `context/archive/<created-date>-<change-id>/agent-smith/report.md` in that worktree.
@@ -101,14 +101,14 @@ Needs: the skills `10x-plan`, `10x-plan-review`, `10x-goal-implement` and `10x-i
 
 ### Claude Code invocation
 
-Start deliberately with `/agent-smith:10x-orchestrate <change-id>` or `/agent-smith:openspec-orchestrate <change-name>`. Both skills set `disable-model-invocation: true` so you control when the side-effecting run starts. Claude Code keeps their descriptions out of model context and disables automatic loading from plain-language requests such as `pipeline this change`. Direct user commands remain available. These invocation controls are Claude Code-specific. [Invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
+Start deliberately with `/10x-orchestrate <change-id>` or `/openspec-orchestrate <change-name>`. Both skills set `disable-model-invocation: true` so you control when the side-effecting run starts. Claude Code keeps their descriptions out of model context and disables automatic loading from plain-language requests such as `pipeline this change`. Direct user commands remain available. These invocation controls are Claude Code-specific. [Invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
 
 | Entry point for either pipeline | Documented behavior |
 | --- | --- |
 | Direct slash command | Loads the selected skill. |
 | Plain-language request | Automatic loading is disabled. |
-| `claude -p "/agent-smith:10x-orchestrate <change-id>"` or the OpenSpec equivalent | Expands the user-invoked skill command in print mode. |
-| `/loop 5m /agent-smith:10x-orchestrate <change-id>` or the OpenSpec equivalent | A scheduled fire delivers the prompt as plain text with automatic skill expansion disabled. |
+| `claude -p "/10x-orchestrate <change-id>"` or the OpenSpec equivalent | Expands the user-invoked skill command in print mode. |
+| `/loop 5m /10x-orchestrate <change-id>` or the OpenSpec equivalent | A scheduled fire delivers the prompt as plain text with automatic skill expansion disabled. |
 | Another skill using the Skill tool | Requires the matching slash command as a separate word in the current user message. |
 
 A matching command at the start of the message invokes the skill directly. A separate command word after prose authorizes Claude to call it through the Skill tool for that message. Integrations need that current-message authorization. [Command placement](https://code.claude.com/docs/en/skills#where-you-write-the-skills-name)
@@ -153,7 +153,7 @@ This repository permits the orchestrator → step → child layers. Plugin users
 }
 ```
 
-The cap affects every Claude session in that project, including workflows outside the pipeline. Commit the setting before creating run worktrees, then start a fresh Claude session from the intended project root. Use awaited foreground children with the guarded `agent-smith:step` identity. A Claude Code 2.1.311 headless probe collected its native child. The interactive attempt hit quota. S-14 carried rows 1.3 and 3.4 into S-20 for final-candidate qualification. [Native observations](context/archive/2026-11-16-nested-step-delegation/evidence/capabilities.md#top-level-native-probes) · [S-14 closeout](context/archive/2026-11-16-nested-step-delegation/evidence/acceptance.md#publication-verification-and-archive-closeout) · [S-20 `supported-host-acceptance`](context/foundation/roadmap.md#s-20-recorded-support-across-all-agreed-configurations) · [Subagent depth](docs/REFERENCE.md)
+The cap affects every Claude session in that project, including workflows outside the pipeline. Commit the setting before creating run worktrees, then start a fresh Claude session from the intended project root. Use awaited foreground children with the guarded `orchestrate:step` identity. A Claude Code 2.1.311 headless probe collected its native child. The interactive attempt hit quota. S-14 carried rows 1.3 and 3.4 into S-20 for final-candidate qualification. [Native observations](context/archive/2026-11-16-nested-step-delegation/evidence/capabilities.md#top-level-native-probes) · [S-14 closeout](context/archive/2026-11-16-nested-step-delegation/evidence/acceptance.md#publication-verification-and-archive-closeout) · [S-20 `supported-host-acceptance`](context/foundation/roadmap.md#s-20-recorded-support-across-all-agreed-configurations) · [Subagent depth](docs/REFERENCE.md)
 
 ## Observed token coverage
 

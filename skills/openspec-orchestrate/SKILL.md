@@ -1,7 +1,7 @@
 ---
 name: openspec-orchestrate
 description: >
-  Run an OpenSpec change end to end by explicit /agent-smith:openspec-orchestrate
+  Run an OpenSpec change end to end by explicit /openspec-orchestrate
   command. Propose, apply, verify and fix in separate subagents, with a shared
   router selecting each step from the change artifacts and verification results.
 disable-model-invocation: true
@@ -122,7 +122,7 @@ Suspension STOP: live or unresolved execution ownership suspends the run and arc
 
      On a no, launch no subagent and run no `verify-archive`. Print `Archive: skipped, <n> Manual check(s) pending or unproved.`. Count distinct ids across those three lists for `<n>`.
 
-     Then do the first bullet of step 5 with the default report path, without running `verify-archive`, and STOP with a final message. Say the change was not archived and its folder is committed on the run branch (`commit`, or already committed). Repeat the pending checklist. `openspec archive <change-name> --yes --json`, run by the user, archives it later, and running `/agent-smith:openspec-orchestrate <change-name>` again asks the question again; and, when the run root is not `<root>`, the worktree notes of Start step 3. Identify stale `Archive: requested` in the report. In this chain those three lists are always empty, so the gate is dormant.
+     Then do the first bullet of step 5 with the default report path, without running `verify-archive`, and STOP with a final message. Say the change was not archived and its folder is committed on the run branch (`commit`, or already committed). Repeat the pending checklist. `openspec archive <change-name> --yes --json`, run by the user, archives it later, and running `/openspec-orchestrate <change-name>` again asks the question again; and, when the run root is not `<root>`, the worktree notes of Start step 3. Identify stale `Archive: requested` in the report. In this chain those three lists are always empty, so the gate is dormant.
   2. Print one line: `Archive: openspec archive on <provider>/<model>/<effort>.`
   3. Call the Agent tool with the same parameters as for `run` only for a `claude` action on the Claude host. For either external transport, feed the entire archive action unchanged to its runner command from `run` step 2 and wait for process and child closure. Check the suspension STOP before archive verification or publication. Keep the returned `reply` and external runner accounting for the final message. Inspect an uncertain process before proceeding and never relaunch it. The subagent runs `openspec archive <change-name> --yes --json` once and commits the move as `chore(archive): close <change-name>`.
   4. Write no result file and do not call `next`. Archive has no `resultFile`. Write nothing into the moving folder. After the matched native archive report, send the archive action’s `collectorInput` verbatim on stdin to `cd "<run root>" && node "$CLAUDE_USAGE" --agent-id "<observed-id>"` once. Omit the flag and value if the launch ID is missing. Use its measured usage and evidence only in the final message.
@@ -206,4 +206,4 @@ Routing lives in data, not in this file:
 - `${CLAUDE_SKILL_DIR}/../../shared/policy.json` holds the defaults for both chains. The steps of this chain, `os-propose`, `os-apply`, `os-verify` and `os-archive` under `steps`, and their prompts under `prompts` live in `${CLAUDE_SKILL_DIR}/policy.json`. The router merges the installed chain policies over the shared defaults, including the `advisor.md` and `worktree.md` references under `shared/prompts/`.
 - The router deep-merges `openspec/orchestrate-policy.json` over defaults. Arrays are replaced whole. Split role membership belongs to the chain policy.
 - The always-true step rules live in `${CLAUDE_SKILL_DIR}/rules/chain.md` for this chain and in `${CLAUDE_SKILL_DIR}/../../shared/rules/top.md` for every step (ADR-023); the router reads them by fixed path, and no override reaches them.
-- The routing rules of this chain (step order, verdict, fix loop, archive, limits) are in the plugin's `docs/REFERENCE.md`, section `/agent-smith:openspec-orchestrate`.
+- The routing rules of this chain (step order, verdict, fix loop, archive, limits) are in the plugin's `docs/REFERENCE.md`, section `/openspec-orchestrate`.

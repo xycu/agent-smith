@@ -19,7 +19,7 @@ const sources = fs.globSync(["shared/scripts/**/*.mjs", "skills/*/scripts/**/*.m
 test("scripts derive agent, command and session variable names from the plugin manifest", () => {
   for (const file of sources) {
     const source = fs.readFileSync(path.join(root, file), "utf8");
-    assert.doesNotMatch(source, /agent-smith:(?:step|score)\b|\/agent-smith:|AGENT_SMITH_CLAUDE_/, file);
+    assert.doesNotMatch(source, /orchestrate:(?:step|score)\b|ORCHESTRATE_CLAUDE_/, file);
   }
 });
 
@@ -42,12 +42,9 @@ test("only the shared chain loader crosses the skill boundary", () => {
       if (relative[0] !== "skills") continue;
       assert.ok(!shared && file.startsWith("skills/" + relative[1] + "/"), file + " imports " + spec);
     }
-    // Computed imports are confined to the loader and the three legacy
-    // forwarders, whose literal URLs point back into shared/scripts/.
+    // Computed imports are confined to the loader.
     for (const [expression] of code.matchAll(/\bimport\s*\((?!\s*["'\x60])[^\n;]+/g)) {
-      if (file === loader && expression.startsWith("import(pathToFileURL(file))")) continue;
-      assert.ok(!shared && expression === "import(pathToFileURL(process.argv[1]))"
-        && code.includes('new URL("../../../shared/scripts/'), file + " has an unverified " + expression);
+      assert.ok(file === loader && expression.startsWith("import(pathToFileURL(file))"), file + " has an unverified " + expression);
     }
   }
 });
