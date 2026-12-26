@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1](https://github.com/xycu/10x-orchestrate/compare/v2.0.0...v2.0.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **open-pr-git-timeout:** Let open-pr.mjs use isolation.gitTimeoutMs for its commit and push ([#387](https://github.com/xycu/10x-orchestrate/issues/387)) ([cceffa2](https://github.com/xycu/10x-orchestrate/commit/cceffa203e1336db65d25493c12bec3d77d525bd)), closes [#354](https://github.com/xycu/10x-orchestrate/issues/354)
+* report a failed final commit at the end of a run ([#389](https://github.com/xycu/10x-orchestrate/issues/389)) ([0222321](https://github.com/xycu/10x-orchestrate/commit/022232158ca74867f5386598da0210d2661b4404)), closes [#353](https://github.com/xycu/10x-orchestrate/issues/353)
+
 ## [2.0.0](https://github.com/xycu/10x-orchestrate/compare/v1.21.1...v2.0.0) (2026-12-26)
 
 
