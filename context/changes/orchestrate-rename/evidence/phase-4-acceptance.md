@@ -16,6 +16,10 @@ Tools: Claude Code 2.1.352, codex-cli 0.180.0, Node 24, macOS. Every `claude` co
 
 `node tools/build-plugins.mjs <folder> --with-tests`, then all shared and skill tests from each copy. `10x-orchestrate`: 2076 tests, 2073 pass, 0 fail, 3 skipped (two need `GH_LIVE=1`, one needs `context/archive/`). `openspec-orchestrate`: 941 tests, 940 pass, 1 fail. The failure was in the test: it started `open-pr.mjs` without `--chain`, and this copy has no 10x chain. After the fix `shared/test/old-runs.test.mjs` passes in both copies.
 
+## Catalogs (row 4.5)
+
+`claude plugin validate` passes for `.claude-plugin/marketplace.json` and for the folder that `tools/build-plugins.mjs` writes. Repeated on the tree of phase 6 with the same result.
+
 ## Upgrade in Claude Code (row 4.7)
 
 A local bare repository first held v1.21.1 on `main`, then the tree of this phase, and the build on `plugins`. Git `insteadOf` settings in the environment sent the two GitHub addresses to it, so the real catalog with its real addresses was used.

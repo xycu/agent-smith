@@ -646,8 +646,8 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [x] 6.1 The tools tests pass, including the guard and the size of `AGENTS.md`
-- [x] 6.2 The rule and skill text tests pass from both built copies
+- [x] 6.1 The tools tests pass, including the guard and the size of `AGENTS.md` — 62e9fa4d
+- [x] 6.2 The rule and skill text tests pass from both built copies — 62e9fa4d
 
 #### Manual
 
