@@ -1,7 +1,7 @@
 ---
 change_id: parallel-call-off-chain
 title: Verify usage when a parallel tool call record is off the final chain
-status: plan_reviewed
+status: implemented
 created: 2026-12-26
 updated: 2026-12-26
 archived_at: null
