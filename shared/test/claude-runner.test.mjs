@@ -2,11 +2,43 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { once } from "node:events";
+import { spawn, spawnSync } from "node:child_process";
 import { cleanupAll, writeResult, readLogEntries, readReportFile } from "./helpers.mjs";
 import { chains } from "./chains.mjs";
-import { fixture, archiveFixture, failingSigner } from "./claude-runner-cases.mjs";
+import { fixture, archiveFixture, failingSigner, runner, shell } from "./claude-runner-cases.mjs";
 
 after(cleanupAll);
+
+test("cancelled preflight leaves its probe folder ignored", async () => {
+  // The probe folder does not depend on the chain. A built plugin holds only one, so take the first.
+  const chain = chains[0].id;
+  const w = fixture(chain);
+  const started = path.join(w.dir, "started");
+  // A claude that hangs until the runner cancels it, after it has started.
+  fs.writeFileSync(path.join(w.dir, "claude"), "#!/bin/sh\n: > " + shell(started) + "\nexec sleep 20\n", { mode: 0o755 });
+  const child = spawn(process.execPath, [runner, w.p.id, "--chain", chain], { cwd: w.p.root, env: w.env, stdio: ["pipe", "pipe", "pipe"] });
+  child.stderr.resume();
+  let stdout = "";
+  child.stdout.on("data", bytes => { stdout += bytes; });
+  const closed = once(child, "close");
+  child.stdin.end(JSON.stringify(w.action));
+  for (const end = Date.now() + 10000; !fs.existsSync(started);) {
+    assert.ok(Date.now() < end, "the fake claude never started");
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  child.kill("SIGTERM");
+  await closed;
+  const result = JSON.parse(stdout);
+  assert.equal(result.completed, false);
+  assert.match(result.reason, /^Execution suspended: /);
+  const probes = fs.readdirSync(w.p.changeDir).filter(name => name.startsWith(".agent-smith-probe-"));
+  assert.equal(probes.length, 1);
+  assert.equal(fs.readFileSync(path.join(w.p.changeDir, probes[0], ".gitignore"), "utf8"), "*\n");
+  const status = spawnSync("git", ["status", "--porcelain", "-uall"], { cwd: w.p.root, env: w.env, encoding: "utf8" });
+  assert.equal(status.status, 0, status.stderr);
+  assert.doesNotMatch(status.stdout, /agent-smith-probe-/);
+});
 
 for (const { id: chain } of chains) {
   for (const byFile of [false, true]) test(`${chain}: headless Claude exact ${byFile ? "file" : "inline"} action, foreground leaves and unavailable accounting`, () => {
