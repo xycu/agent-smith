@@ -1,17 +1,35 @@
 {
-  "name": "agent-smith",
+  "name": "10x-orchestrate",
   "owner": {
     "name": "xycu"
   },
   "metadata": {
-    "description": "Marketplace hosting the agent-smith plugin.",
+    "description": "Orchestration plugins for the 10xDevs and OpenSpec pipelines.",
     "version": "1.21.1"
+  },
+  "renames": {
+    "agent-smith": "10x-orchestrate"
   },
   "plugins": [
     {
-      "name": "agent-smith",
-      "source": "./",
-      "description": "Run 10xDevs and OpenSpec workflows through explicit slash commands, with each step in its own subagent and model and effort routing based on earlier results."
+      "name": "10x-orchestrate",
+      "description": "Run the 10xDevs pipeline with a dedicated subagent and model routing for each step.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/xycu/10x-orchestrate.git",
+        "path": "plugins/10x-orchestrate",
+        "ref": "plugins"
+      }
+    },
+    {
+      "name": "openspec-orchestrate",
+      "description": "Run the OpenSpec pipeline with a dedicated subagent and model routing for each step.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/xycu/10x-orchestrate.git",
+        "path": "plugins/openspec-orchestrate",
+        "ref": "plugins"
+      }
     }
   ]
 }

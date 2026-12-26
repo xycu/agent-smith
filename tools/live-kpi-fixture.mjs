@@ -70,9 +70,9 @@ export function seedFixture(directory) {
 
 export function fixtureRunRoot(directory) {
   const source = path.join(scratchRoot(directory), "source");
-  const root = path.join(source, ".claude/worktrees", `agent-smith-${fixtureId}`);
+  const root = path.join(source, ".claude/worktrees", `orchestrate-${fixtureId}`);
   const common = path.join(source, ".git");
-  const branch = `refs/heads/agent-smith/${fixtureId}`;
+  const branch = `refs/heads/orchestrate/${fixtureId}`;
   if (fs.realpathSync(root) !== root || fs.realpathSync(common) !== common) throw new Error("Unsafe fixture worktree path");
   const [top, gitDir, shared] = git(root, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir").split("\n");
   if (top !== root || shared !== common || path.dirname(gitDir) !== path.join(common, "worktrees")

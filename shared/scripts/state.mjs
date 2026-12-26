@@ -1,6 +1,7 @@
-import { SHARED_DIR, DEFAULT_CHAIN, chainInfo, chainModule, installedChains, pluginPolicyFiles } from "./chains.mjs";
+import { SHARED_DIR, DEFAULT_CHAIN, STATE_DIR, chainInfo, chainModule, installedChains, pluginPolicyFiles } from "./chains.mjs";
 import fs from "node:fs";
 import { liveRunDirectory, lockRunDirectory } from "./run-lock.mjs";
+import { projectPolicyFile } from "./run-identity.mjs";
 import path from "node:path";
 export { runLockPath } from "./run-lock.mjs";
 import { execFileSync } from "node:child_process";
@@ -60,12 +61,13 @@ export function pluginPolicy() {
   return policy;
 }
 
-// The plugin policy deep-merged with the project override. null when a plugin policy file is unreadable; each caller
+// The plugin policy deep-merged with the project override of the chain. null when a plugin policy file is unreadable; each caller
 // decides.
-function mergedPolicy(onError = halt) {
+function mergedPolicy(chain, onError) {
+  let file;
+  try { file = projectPolicyFile(ROOT, chain); } catch (e) { onError(e.message); }
   const base = pluginPolicy();
   if (!base) return null;
-  const file = path.join(ROOT, "context/foundation/agent-smith-policy.json");
   if (!fs.existsSync(file)) return base;
   let override;
   try { override = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) {
@@ -82,8 +84,8 @@ function mergedPolicy(onError = halt) {
   return deepMerge(base, override);
 }
 
-export function loadPolicy(onError = halt) {
-  const policy = mergedPolicy(onError);
+export function loadPolicy(chain, onError = halt) {
+  const policy = mergedPolicy(chain, onError);
   if (!policy) {
     const files = pluginPolicyFiles();
     const bad = files.filter((file) => !isObject(readJson(file, null)));
@@ -138,16 +140,17 @@ export function stepPolicy(policy, meta, step, template = step) {
 
 export function selectionProblem(policy, meta, checkBounds = true) {
   const host = hostOf(meta);
-  if (meta.providerMode === undefined) return policyProblems(policy) ?? hostProblem(policy, host);
+  const chain = meta.chain ?? DEFAULT_CHAIN;
+  if (meta.providerMode === undefined) return policyProblems(policy, true, chain) ?? hostProblem(policy, host, chain);
   if (!["claude", "codex", "split"].includes(meta.providerMode)) return "Invalid stored providerMode. Nothing was written.";
   if (!["claude", "codex"].includes(host)) return "Invalid stored host. Nothing was written.";
   if (!checkBounds) return null;
-  const rules = policy.splitProviders[meta.chain ?? DEFAULT_CHAIN];
+  const rules = policy.splitProviders[chain];
   const ladders = new Map();
   for (const [template, provider] of Object.entries(providersByStep(policy, meta))) {
     const step = rules.hostTemplates[template] ?? template;
     if (!ladders.has(provider)) ladders.set(provider, providerLadder(policy, provider));
-    const problem = policyProblems({ ...policy, ladder: ladders.get(provider), steps: { [step]: policy.steps[step] } });
+    const problem = policyProblems({ ...policy, ladder: ladders.get(provider), steps: { [step]: policy.steps[step] } }, true, chain);
     if (problem) return `Step ${template} uses ${provider}. Supply contiguous provider tiers or adjust the assigned step bounds. ${problem}`;
   }
   return null;
@@ -179,10 +182,10 @@ export function dispatchTarget(policy, tier, host) {
     ...(provider === "openai" && policy.codex?.permissions != null ? { permissions: policy.codex.permissions } : {}) };
 }
 
-export function hostProblem(policy, host) {
+export function hostProblem(policy, host, chain) {
   if (host !== "claude" && host !== "codex") return `Invalid host ${JSON.stringify(host)}. Use claude or codex. Nothing was written.`;
   if (host === "codex" && policy.ladder.some((rung) => providerOf(rung) !== "openai")) {
-    return "A Codex host requires an OpenAI-only ladder. Configure the codex-policy.json overlay in context/foundation/agent-smith-policy.json. Nothing was written.";
+    return `A Codex host requires an OpenAI-only ladder. Configure the codex-policy.json overlay in ${chainInfo(chain).policyFile}. Nothing was written.`;
   }
   return null;
 }
@@ -205,9 +208,10 @@ export function priceTable(policy) {
 }
 
 // The price table of the merged policy, read without halting: an unreadable policy.json reads as no prices. Used where
-// no policy is at hand (the report, status).
-export function loadPrices() {
-  try { return priceTable(mergedPolicy()); } catch { return null; }
+// no policy is at hand (the report, status). A missing chain is a bug of the caller, so it throws.
+export function loadPrices(chain) {
+  if (chain === undefined) throw new TypeError("loadPrices needs a chain");
+  try { return priceTable(mergedPolicy(chain, (message) => { throw new Error(message); })); } catch { return null; }
 }
 
 // ---- co-author trailer --------------------------------------------------------
@@ -228,11 +232,11 @@ export function coAuthorProblem(policy) {
   return null;
 }
 
-// The first fault in the keys that cap the spend of a run, as text that names the key and the override file, or null.
+// The first fault in the keys that cap the spend of a run, as text that names the key and the override file of the chain, or null.
 // Checked in a fixed order: blocks, limits, escalation, rigor.budgetDelta, ladder (model, effort in rigor.effortOrder), steps, claudeCapture. Never throws and never halts;
 // main() halts for init, next and usage and status reports it. A baseTier outside [minTier, maxTier] is allowed (tierFor clamps it).
-export function policyProblems(policy, checkBounds = true) {
-  const bad = (key, rule, v) => `policy.${key} must be ${rule} (got ${v === undefined ? "undefined" : JSON.stringify(v)}). Fix it in context/foundation/agent-smith-policy.json. Nothing was written.`;
+export function policyProblems(policy, checkBounds = true, chain = DEFAULT_CHAIN) {
+  const bad = (key, rule, v) => `policy.${key} must be ${rule} (got ${v === undefined ? "undefined" : JSON.stringify(v)}). Fix it in ${chainInfo(chain).policyFile}. Nothing was written.`;
   const p = policy ?? {};
   if (Object.hasOwn(p.prompts ?? {}, "byFile") && typeof p.prompts.byFile !== "boolean") {
     return bad("prompts.byFile", "a boolean", p.prompts.byFile);
@@ -693,7 +697,7 @@ export function ignoredProbePaths(id, opts = {}) {
   const { chain = DEFAULT_CHAIN, ...gitOpts } = opts;
   const base = `${chainInfo(chain).liveRoot}/${id}`;
   const own = `${base}/${chainModule(chain).identityFile}`;
-  return [`${base}/agent-smith/run.jsonl`, `${base}/agent-smith/meta.json`, `${base}/agent-smith/report.md`, own]
+  return [...["run.jsonl", "meta.json", "report.md"].map((name) => `${base}/${STATE_DIR}/${name}`), own]
     .filter((file) => runGit(["check-ignore", "-q", "--", file], gitOpts).status === 0);
 }
 

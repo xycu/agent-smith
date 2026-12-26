@@ -1,6 +1,6 @@
 # Shared tests and helpers
 
-These files cover the shared scripts and provide scratch fixtures for both pipeline suites. Run one file from the repository root with `node --test shared/test/<name>.test.mjs`. See the [10x and tooling tests](../../skills/10x-pipeline/test/README.md) and [OpenSpec tests](../../skills/openspec-pipeline/test/README.md) for chain-specific coverage.
+These files cover the shared scripts and provide scratch fixtures for both pipeline suites. Run one file from the repository root with `node --test shared/test/<name>.test.mjs`. See the [10x and tooling tests](../../skills/10x-orchestrate/test/README.md) and [OpenSpec tests](../../skills/openspec-orchestrate/test/README.md) for chain-specific coverage.
 
 | File | Scope |
 | --- | --- |
@@ -16,6 +16,8 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | `helpers-timeout.test.mjs` | the `run` and `git` helpers of `helpers.mjs` report timeouts and signals with the command that failed. Successful subprocess status and parsed JSON are covered by `route.test.mjs` and the explicit-script cases in `helpers-env.test.mjs` |
 | `helpers.mjs` | Scratch projects, chain-specific CLI calls, repositories, linked worktrees, override and run file fixtures, cleanup |
 | `isolation.test.mjs` | the isolation gate of `init` and `next`. Builds real linked worktrees with hermetic git; turn on with `isolation: { require: true }` |
+| `leftover-policy.test.mjs` | the halt on the policy file of version 1 in the router, setup, readiness gate, attached branch and publication, and the refusal of a missing chain |
+| `old-runs.test.mjs` | runs of version 1, whose run folder is `agent-smith/`: archives stay readable and own their change name; a live run stops the router, the setup and the publication in every place it can be |
 | `override-json.test.mjs` | a project override that does not parse, or is not an object, halts every command with the file name; a missing file is no override |
 | `policy-layers.test.mjs` | Each installed chain with only shared defaults, including missing and unreadable policy files |
 | `pr-common.test.mjs` | `pr-common.mjs`, the helpers shared by both PR scripts |
@@ -60,7 +62,7 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | `providers.test.mjs` | per-rung provider and fixed run host: legacy Claude defaults, GPT overlay/profile and `codex.permissions` validation, exact neutral retry, capability refusals, both archive actions, provenance and provider-aware report/comparison aggregates |
 | `result-persist-cases.mjs` | Common fixtures for result-persist.test.mjs across test folders |
 | `result-persist.test.mjs` | persist-before-unlink, both-chain inline/file crash recovery, cleanup errors, result ownership boundaries, isolated success commits and failure snapshots, pending neutral retry and late-usage preservation |
-| `rule-form.mjs` | Checks the required clause order and keywords on a rule line |
+| `rule-form.mjs` | Checks the required clause order and keywords on a rule line, and that prose carries no rule keyword |
 | `run-lock.test.mjs` | the per-run lock of execution, `status --report`, `init`, `next` and `usage`: live-owner refusal, legacy stale-lock recovery, native crash exclusion after group exit and surviving out-of-group child writes, unchanged staged/working edits and late results while blocked, uncertain-child refusal, cancellation retention through held-descendant collection, release on success and halt, read-only commands, both chains, stale-takeover exclusion across processes (guard held by a live or dead pid, native lock untouched, no overlapping holds over 120 stale locks). `TMPDIR` points the lock into a scratch directory |
 | `run-state-cases.mjs` | Common fixtures for run-state.test.mjs across test folders |
 | `run-state.test.mjs` | atomic log, metadata and report publication, failure and process-termination boundaries, permission preservation, exact owned-temp cleanup, strict log guards and read-only diagnostics, both-chain CLI smoke checks and byte-exact late-usage recovery |

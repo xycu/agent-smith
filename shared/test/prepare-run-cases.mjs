@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { run, git, gitEnv } from "./helpers.mjs";
+import { run, git, gitEnv, policyFile } from "./helpers.mjs";
 import { PREPARE_RUN, REAL_GIT, relChange, setup } from "./prepare-run-helpers.mjs";
 
 export const GOAL = "Add a retry counter to the status output so the report shows how often each step ran again";
@@ -19,20 +19,36 @@ export function success(p, expected, options) {
 export function effectiveIsolation(p, scripts = path.dirname(PREPARE_RUN)) {
   const code = `import {loadPolicy} from ${JSON.stringify(pathToFileURL(path.join(scripts, "state.mjs")).href)};
 import {isolationOn} from ${JSON.stringify(pathToFileURL(path.join(scripts, "isolation.mjs")).href)};
-console.log(JSON.stringify(isolationOn(loadPolicy())));`;
+console.log(JSON.stringify(isolationOn(loadPolicy(${JSON.stringify(p.chain)}))));`;
   const parity = spawnSync(process.execPath, ["--input-type=module", "-e", code], { cwd: p.root, env: gitEnv(p), encoding: "utf8", timeout: 120000 });
   assert.equal(parity.status, 0, parity.stderr);
   return JSON.parse(parity.stdout);
 }
 
-export function linked(p, branch = "agent-smith/demo", name = "custom checkout") {
+export function linked(p, branch = "orchestrate/demo", name = "custom checkout") {
   const top = path.join(p.base, name);
   git(p, ["worktree", "add", "-qb", branch, top]);
   return { ...p, root: path.join(top, path.relative(p.base, p.root)), top };
 }
 
 export function override(p, value) {
-  fs.writeFileSync(path.join(p.root, "context/foundation/agent-smith-policy.json"), JSON.stringify(value));
+  fs.writeFileSync(policyFile(p), JSON.stringify(value));
+}
+
+// Everything a halted command must leave alone: project files, refs, worktrees, exclude lines and setup files.
+export function projectState(p) {
+  const gitDir = path.join(p.base, ".git");
+  const files = fs.readdirSync(p.base, { recursive: true, withFileTypes: true })
+    .filter((item) => !item.isDirectory()).map((item) => path.join(item.parentPath, item.name))
+    .filter((file) => !file.startsWith(gitDir + path.sep)).sort();
+  return {
+    files: files.map((file) => [file, fs.readFileSync(file, "utf8")]),
+    ...(fs.existsSync(gitDir) ? {
+      refs: git(p, ["for-each-ref"]), worktrees: git(p, ["worktree", "list", "--porcelain"]),
+      exclude: fs.readFileSync(path.join(gitDir, "info/exclude"), "utf8"),
+      setup: fs.readdirSync(gitDir).filter((name) => name.includes("-setup-")),
+    } : {}),
+  };
 }
 
 export function snapshot(file) {
@@ -41,7 +57,7 @@ export function snapshot(file) {
 }
 
 export function setupRecord(p, suffix = "pending") {
-  return path.join(p.base, ".git", `agent-smith-setup-agent-smith%2Fdemo.${suffix}`);
+  return path.join(p.base, ".git", `orchestrate-setup-orchestrate%2Fdemo.${suffix}`);
 }
 
 export const dependencyManifest = { dependencies: { fixture: "1.0.0" } };
@@ -64,8 +80,8 @@ export function freshnessState(p) {
     registrations: git(p, ["worktree", "list", "--porcelain"]),
     exclude: fs.readFileSync(path.join(p.base, ".git/info/exclude")),
     fetchHead: fs.readFileSync(path.join(p.base, ".git/FETCH_HEAD")),
-    setupFiles: fs.readdirSync(path.join(p.base, ".git")).filter((name) => name.startsWith("agent-smith-setup-")),
-    targetExists: fs.existsSync(path.join(p.root, ".claude/worktrees/agent-smith-demo")),
+    setupFiles: fs.readdirSync(path.join(p.base, ".git")).filter((name) => name.startsWith("orchestrate-setup-")),
+    targetExists: fs.existsSync(path.join(p.root, ".claude/worktrees/orchestrate-demo")),
   };
 }
 
@@ -116,7 +132,7 @@ export function cleanSuccess(p, saved, options) {
 export function initialize(p, saved = success(p, "created"), flags = []) {
   const res = run({ ...p, root: saved.runRoot }, ["init", "demo", "--goal", GOAL, "--chain", p.chain, ...flags], { env: gitEnv(p) });
   assert.ok(["run", "done", "archive"].includes(res.json?.action), res.stdout + res.stderr);
-  const file = path.join(saved.runRoot, relChange(p.chain), "agent-smith/meta.json");
+  const file = path.join(saved.runRoot, relChange(p.chain), "orchestrate/meta.json");
   const meta = JSON.parse(fs.readFileSync(file));
   assert.match(meta.startCommit, /^[0-9a-f]{40,64}$/);
   return { saved, res, meta, file };
@@ -141,7 +157,7 @@ export function blob(p, meta, file) {
 }
 
 export function configurePrefix(p, prefix = "codex/", extras = {}) {
-  const file = path.join(p.root, "context/foundation/agent-smith-policy.json");
+  const file = policyFile(p);
   const policy = JSON.parse(fs.readFileSync(file));
   policy.isolation = { ...policy.isolation, branchPrefix: prefix, ...extras };
   fs.writeFileSync(file, JSON.stringify(policy));

@@ -79,12 +79,12 @@ export function linkedProject(chain = "10x", separateGitDir = false) {
   const main = make();
   const common = separateGitDir ? path.join(main.base, 'shared "Git" directory') : path.join(main.base, ".git");
   git(main, ["init", "-q", ...(separateGitDir ? ["--separate-git-dir", common] : [])]);
-  git(main, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
+  git(main, ["add", "--", chain === "openspec" ? "openspec" : "context"]);
   git(main, ["commit", "-m", "chore: seed init fixture"]);
   const root = path.join(main.base, "work tree");
   git(main, ["worktree", "add", "-b", "init-fixture", root]);
   const changeDir = path.join(root, path.relative(main.root, main.changeDir));
-  const worktree = { ...main, chain, root, changeDir, agentDir: path.join(changeDir, "agent-smith") };
+  const worktree = { ...main, chain, root, changeDir, agentDir: path.join(changeDir, "orchestrate") };
   return { main, worktree, common: fs.realpathSync(common) };
 }
 

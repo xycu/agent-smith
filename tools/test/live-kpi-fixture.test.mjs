@@ -78,7 +78,7 @@ for (const chain of ["10x", "openspec"]) {
   test(`${chain} prepare-run creates the registered linked worktree`, t => {
     const { directory, source, runRoot, git } = prepare(t, chain);
     assert.notEqual(runRoot, source);
-    assert.equal(git(runRoot, "symbolic-ref", "--short", "HEAD"), `agent-smith/${fixtureId}`);
+    assert.equal(git(runRoot, "symbolic-ref", "--short", "HEAD"), `orchestrate/${fixtureId}`);
     assert.equal(git(source, "symbolic-ref", "--short", "HEAD"), "main");
     assert.equal(git(runRoot, "rev-parse", "HEAD"), git(source, "rev-parse", "HEAD"));
     fs.renameSync(runRoot, runRoot + "-moved");
@@ -105,8 +105,8 @@ for (const chain of ["10x", "openspec"]) {
     assert.equal(published.pr.action, "skipped");
     assert.match(published.pr.reason, /not a github\.com repository/);
     assert.equal(fs.existsSync(sentinel), false);
-    const branch = `refs/heads/agent-smith/${fixtureId}`;
-    assert.deepEqual(git(origin, "for-each-ref", "--format=%(refname)").split("\n"), [branch, "refs/heads/main"]);
+    const branch = `refs/heads/orchestrate/${fixtureId}`;
+    assert.deepEqual(git(origin, "for-each-ref", "--format=%(refname)").split("\n"), ["refs/heads/main", branch]);
     assert.equal(git(origin, "rev-parse", branch), git(runRoot, "rev-parse", "HEAD"));
     assert.equal(git(origin, "rev-parse", "refs/heads/main"), main);
     assert.equal(git(source, "rev-parse", "HEAD"), main);

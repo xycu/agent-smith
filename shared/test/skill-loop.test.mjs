@@ -46,8 +46,8 @@ for (const { id: chain, skill } of chains) {
   const dispatch = text.slice(text.indexOf("  2. For `provider:"), text.indexOf("     For `provider:"));
   const rules = text.slice(text.indexOf(HEADING), text.indexOf("## PR comment")).split("\n").filter((l) => l.includes("**GIVEN**"));
   test(`${chain}: numbered description and archive override record separate retry invocations`, () => {
-    assert.ok(dispatch.includes(`description: "agent-smith <${id}> step <n> <step>"`));
-    assert.ok(dispatch.includes(`override the description with \`agent-smith <${id}> archive\``));
+    assert.ok(dispatch.includes(`description: "orchestrate <${id}> step <n> <step>"`));
+    assert.ok(dispatch.includes(`override the description with \`orchestrate <${id}> archive\``));
     for (const needle of ["Record each invocation separately", "exact description, router `change`, `n` and `step`", "Preserve prior launch records even when a neutral retry repeats the description"]) assert.ok(dispatch.includes(needle), needle);
   });
   test(`${chain}: background flag is selected from the exposed schema before calling`, () => {
@@ -121,16 +121,16 @@ for (const { id: chain, skill } of chains) {
     const scripts = path.join(scratch, "plugin cache", "shared/scripts");
     const runRoot = path.join(scratch, "run root");
     fs.mkdirSync(scripts, { recursive: true });
-    fs.mkdirSync(path.join(skillsDir, `${chain}-pipeline`), { recursive: true });
+    fs.mkdirSync(path.join(skillsDir, `${chain}-orchestrate`), { recursive: true });
     fs.mkdirSync(runRoot);
     const chainArgs = chain === "openspec" ? ["--chain", "openspec"] : [];
-    const report = `openspec/changes/<${id}>/agent-smith/report.md`;
+    const report = `openspec/changes/<${id}>/orchestrate/report.md`;
     const goal = "quote script paths";
     const commands = [
       ["ROUTER", "route.mjs", `init <${id}>${selector} --goal "<goal text>" --host <host> --pr-comment <true|false>`,
         ["init", "demo", ...chainArgs, "--goal", goal, "--host", "claude", "--pr-comment", "false"]],
       ["PR_COMMENT", "pr-comment.mjs", chain === "openspec" ? `<${id}> --report "${report}"` : `<${id}>`,
-        chain === "openspec" ? ["demo", "--report", "openspec/changes/demo/agent-smith/report.md"] : ["demo"]],
+        chain === "openspec" ? ["demo", "--report", "openspec/changes/demo/orchestrate/report.md"] : ["demo"]],
       ["OPEN_PR", "open-pr.mjs", `<${id}>${selector}`, ["demo", ...chainArgs]],
     ];
     const snippets = source.split("`");
@@ -145,14 +145,14 @@ for (const { id: chain, skill } of chains) {
         .replace("<goal text>", goal).replace("<host>", "claude").replace("<true|false>", "false");
       if (name === "OPEN_PR") {
         const line = source.split("\n").find(line => line.includes(snippet));
-        const reportOption = line.split("`").find(span => span === '--report "<archivePath>/agent-smith/report.md"');
+        const reportOption = line.split("`").find(span => span === '--report "<archivePath>/orchestrate/report.md"');
         assert.ok(reportOption, "archived pull requests forward the report path");
         command += " " + reportOption.replace("<archivePath>", "archived demo");
-        expected.push("--report", "archived demo/agent-smith/report.md");
+        expected.push("--report", "archived demo/orchestrate/report.md");
       }
       const result = spawnSync("/bin/sh", ["-c", `${assignment}\n${command}`], {
         cwd: scratch, timeout: 5000, encoding: "utf8",
-        env: { PATH: path.dirname(process.execPath), RUN_ROOT: runRoot, CLAUDE_SKILL_DIR: path.join(skillsDir, `${chain}-pipeline`) },
+        env: { PATH: path.dirname(process.execPath), RUN_ROOT: runRoot, CLAUDE_SKILL_DIR: path.join(skillsDir, `${chain}-orchestrate`) },
       });
       assert.ifError(result.error);
       assert.equal(result.status, 0, result.stderr);
@@ -184,8 +184,8 @@ for (const { id: chain, skill } of chains) {
     assert.match(probe, /sole orchestration ownership after setup unlocks/);
     assert.match(probe, /inspect the run lock and its `\.takeover` guard read-only in the original TMPDIR/i);
     assert.match(probe, /Confirm settlement of any possibly active native session even if no lock exists/);
-    assert.match(probe, /Stop on overlap, unresolved ownership, unreadable locks or `\.agent-smith-write-probe-\*` residue.*owner reconciliation/);
-    assert.match(probe, /Use `mkdtemp` with that prefix in the live change directory, even before `agent-smith\/` exists/);
+    assert.match(probe, /Stop on overlap, unresolved ownership, unreadable locks or `\.orchestrate-write-probe-\*` residue.*owner reconciliation/);
+    assert.match(probe, /Use `mkdtemp` with that prefix in the live change directory, even before `orchestrate\/` exists/);
     assert.match(probe, /native Write for a unique inert marker at its absent absolute `write\.txt` path.*tool success and exact readback from a regular file.*Shell only prepares, verifies and cleans up/);
     assert.match(probe, /finally step, recheck the scratch directory's identity and location.*List and check entries, unlink only its regular probe file.*`rmdir` the owned empty directory.*earlier probes untouched/);
     assert.match(probe, /Write \(including unavailable or unconfirmed\) or cleanup failure.*absolute path, residue and bounded reason/);
@@ -229,7 +229,7 @@ for (const { id: chain, skill } of chains) {
     assert.ok(publication.includes("(branch <branch>, pushed <true|false>)"));
     assert.ok(publication.includes("Pull request: NOT pushed, <reason>. Branch <branch> is local only: <manual>"));
     assert.match(publication, /On nonzero exit or no JSON object, print `Pull request: NOT pushed, script error\. Branch <branch> is local only/);
-    assert.doesNotMatch(setup + publication, /agent-smith\/<change-(?:id|name)>/);
+    assert.doesNotMatch(setup + publication, /orchestrate\/<change-(?:id|name)>/);
   });
   test(`${chain}: cleanup uses saved fresh setup after successful init and before each dispatch`, () => {
     for (const text of [
@@ -291,7 +291,7 @@ test("both numbered dispatch loops forward file handoffs without loading the tas
   }
 });
 
-for (const { id: chain, skill } of chains) {
+for (const { id: chain, skill, policyPath } of chains) {
   const source = skillText(chain, skill);
   test(`${chain}: Anti-stall rules retain STOP precedence and external runner completion`, () => {
     const antiStall = section(HEADING, source.split("\n"));
@@ -313,7 +313,7 @@ for (const { id: chain, skill } of chains) {
     const words = new Set([...policy.ladder.flatMap((rung) => [rung.model, rung.effort]), "fable", "tier", "tiers"]);
     for (const word of words) assert.doesNotMatch(source, new RegExp(`\\b${word}\\b`, "i"), word);
     const tuning = source.slice(source.indexOf("## Tuning"));
-    for (const text of ["policy.json", "context/foundation/agent-smith-policy.json", "deep-merges", "replaced whole", "rules/", "no override reaches them", "docs/REFERENCE.md"]) {
+    for (const text of ["policy.json", policyPath, "deep-merges", "replaced whole", "rules/", "no override reaches them", "docs/REFERENCE.md"]) {
       assert.ok(tuning.includes(text), text);
     }
   });
@@ -394,7 +394,7 @@ for (const { id: chain, skill } of chains) {
 }
 
 for (const { id: chain } of chains) {
-  const source = fs.readFileSync(path.join(REPO_ROOT, `skills/${chain}-pipeline/SKILL.md`), "utf8");
+  const source = fs.readFileSync(path.join(REPO_ROOT, `skills/${chain}-orchestrate/SKILL.md`), "utf8");
   const run = branch("run", source.split("\n"));
   const archive = branch("archive", source.split("\n"));
   const late = source.split("## Late usage (before every end)")[1].split("\n## ")[0];
@@ -403,7 +403,7 @@ for (const { id: chain } of chains) {
     assert.match(source, /child notifications never complete the step/);
   });
   test(`${chain}: numbered native intake is owned by next`, () => {
-    assert.doesNotMatch(run, /CLAUDE_USAGE|collectorInput|checkpoint|AGENT_SMITH_CLAUDE_CAPTURE/);
+    assert.doesNotMatch(run, /CLAUDE_USAGE|collectorInput|checkpoint|_CLAUDE_CAPTURE/);
     assert.match(run, /strip step-authored `usage`, `usageEvidence` and handoff identity/);
     assert.match(run, /router measures the settled step tree at `next`/);
     assert.match(run, /Notification `subagent_tokens` covers the final request only/);
@@ -432,7 +432,7 @@ for (const { id: chain } of chains) {
 
 for (const { id: chain } of chains) {
   test(`${chain}: unresolved native execution suspends before result intake and publication`, () => {
-    const source = fs.readFileSync(path.join(REPO_ROOT, `skills/${chain}-pipeline/SKILL.md`), "utf8");
+    const source = fs.readFileSync(path.join(REPO_ROOT, `skills/${chain}-orchestrate/SKILL.md`), "utf8");
     const stop = source.indexOf("Suspension STOP:");
     assert.ok(stop > 0 && stop < source.indexOf("- **`run`**"));
     for (const text of ["pending dispatch, saved prompt and existing result bytes", "read-only status",

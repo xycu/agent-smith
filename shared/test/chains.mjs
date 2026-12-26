@@ -2,7 +2,7 @@
 import fs from "node:fs";
 
 export const chains = [];
-for (const name of ["10x-pipeline", "openspec-pipeline"]) {
+for (const name of ["10x-orchestrate", "openspec-orchestrate"]) {
   const dir = new URL(`../../skills/${name}/`, import.meta.url);
   if (fs.existsSync(dir)) chains.push(await import(new URL("test/fixture.mjs", dir)));
 }

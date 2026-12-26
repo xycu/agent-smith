@@ -4,7 +4,7 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "package-name": "agent-smith",
+      "package-name": "10x-orchestrate",
       "include-component-in-tag": false,
       "bump-minor-pre-major": true,
       "extra-files": [

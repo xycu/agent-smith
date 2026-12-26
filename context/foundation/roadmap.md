@@ -1,5 +1,5 @@
 ---
-project: agent-smith
+project: orchestrate
 version: 1
 status: draft
 created: 2026-10-30
@@ -12,7 +12,7 @@ milestone_seq: 2
 milestone_status: open
 ---
 
-# Roadmap: agent-smith
+# Roadmap: Orchestrate
 
 > Derived from PRD v2, the owner's child-delegation requirement and the confirmed codebase baseline, with the stack assessment and health check as supporting evidence.
 > This successor milestone continues the existing roadmap in place.
@@ -73,11 +73,11 @@ These chains show logical dependencies. The prerequisites in the item records an
 The owner confirmed this baseline after parallel source probes on 2026-11-15. Source inspection used revision `8a3ba5929b891aa5fac9f79c2c339b43539d44a8`. Existing capability supplies the starting point for the slices below.
 
 - **Frontend:** absent. Host-provided commands and skill selection supply interaction for the product. [Entry points](../../README.md)
-- **Backend / API:** present as CLI execution. The deterministic router, both chains and provider dispatch are implemented. Complete live host acceptance is partial. [Router](../../skills/10x-pipeline/scripts/route.mjs) · [Host runner](../../skills/10x-pipeline/scripts/run-codex.mjs)
-- **Data:** present as file-based run state, reports, locking and recoverable result intake. Both-chain and both-transport crash regressions exist. Real-host recovery evidence is partial. [State](../../skills/10x-pipeline/scripts/state.mjs) · [Result recovery](../../skills/10x-pipeline/scripts/flow.mjs) · [Recovery tests](../../skills/10x-pipeline/test/result-persist.test.mjs)
+- **Backend / API:** present as CLI execution. The deterministic router, both chains and provider dispatch are implemented. Complete live host acceptance is partial. [Router](../../shared/scripts/route.mjs) · [Host runner](../../shared/scripts/run-codex.mjs)
+- **Data:** present as file-based run state, reports, locking and recoverable result intake. Both-chain and both-transport crash regressions exist. Real-host recovery evidence is partial. [State](../../skills/10x-orchestrate/scripts/state.mjs) · [Result recovery](../../skills/10x-orchestrate/scripts/flow.mjs) · [Recovery tests](../../skills/10x-orchestrate/test/result-persist.test.mjs)
 - **Auth:** partial as host-provided credentials, trust and permission controls. Application authentication is absent and outside the source scope. Selected real-host permission behavior and guarded-step delivery need live evidence. [Host requirements](../../docs/REFERENCE.md) · [Shipped hook](../../hooks/hooks.json)
 - **Deploy / infra:** present for plugin packaging, CI and releases, including recorded runner/release acceptance. Fresh installation/discovery is partial. CI and generated integration instructions still use the earlier specification-tool version. [Manifest](../../.claude-plugin/plugin.json) · [CI](../../.github/workflows/ci.yml) · [Runner acceptance](../archive/2026-11-11-ci-self-hosted-truenas/evidence/acceptance-2026-11-15.md) · [Release acceptance](../archive/2026-11-12-release-after-green-ci/evidence/acceptance-2026-11-15.md)
-- **Observability:** present as per-step logs, status, reports, usage coverage, diagnostics and automated contract tests. The six-configuration live support record remains incomplete. [Reports](../../skills/10x-pipeline/scripts/flow.mjs) · [Test index](../../skills/10x-pipeline/test/README.md) · [Current health evidence](health-check.md)
+- **Observability:** present as per-step logs, status, reports, usage coverage, diagnostics and automated contract tests. The six-configuration live support record remains incomplete. [Reports](../../skills/10x-orchestrate/scripts/flow.mjs) · [Test index](../../skills/10x-orchestrate/test/README.md) · [Current health evidence](health-check.md)
 
 The sequencing goal is quality, grounded in the PRD's three-out-of-three unattended-completion target. Host access and environment readiness are the owner-selected main constraint. Execution and live verification receive the deepest attention. Presentation and file-state work use the established product patterns. Recorded lessons guide cross-chain ownership, truthful verdicts, invocation attribution and synchronized behavior documentation. S-14 revisits the delivered flat-delegation restriction with new live evidence. [Lessons](lessons.md)
 

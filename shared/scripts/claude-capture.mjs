@@ -166,7 +166,7 @@ async function launch(args) {
   const version = installedVersion(executable);
   const configRoot = exists(config) ? fs.realpathSync(config) : config;
   const transcriptRoot = path.join(configRoot, "projects");
-  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "agent-smith-claude-capture-"));
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "orchestrate-claude-capture-"));
   let child, server, termination, interruption;
   const handlers = new Map(["SIGINT", "SIGTERM", "SIGHUP"].map(signal => [signal, () => {
     if (interruption) return;

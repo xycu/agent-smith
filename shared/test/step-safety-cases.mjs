@@ -4,7 +4,7 @@ import { pluginName } from "./helpers.mjs";
 export const invariants = [
   "git reset --hard", "git checkout -- <path>", "git restore", "git restore --staged", "git clean",
   "git stash drop", "git stash clear", "working-copy and staged-only", "preserve every affected version in a commit or ref",
-  "refs/agent-smith/", "run.jsonl", "meta.json", "force-push", "rewrite pushed history", "--no-verify",
+  "refs/orchestrate/", "run.jsonl", "meta.json", "force-push", "rewrite pushed history", "--no-verify",
   "branch, tag, ref or worktree", "reachable from nowhere else", "repository, release, tag, issue or comment",
   "repository settings or branch protection", "merge the run pull request", "push", "call `gh`",
   "create or edit a pull request", "post PR/report comments", "equivalent APIs", "open-pr.mjs", "pr-comment.mjs",

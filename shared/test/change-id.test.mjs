@@ -5,7 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { ID_RE } from "../scripts/state.mjs";
 import { ID_RE as PR_ID_RE } from "../scripts/pr-common.mjs";
-import { ROUTE, cleanupAll, run, entry, writeLog, writeMetaFile, writeResult, readLogEntries, scratch } from "./helpers.mjs";
+import { ROUTE, cleanupAll, run, entry, writeLog, writeMetaFile, writeResult, readLogEntries, scratch, policyFile } from "./helpers.mjs";
 import { chains, chainFixture } from "./chains.mjs";
 
 after(cleanupAll);
@@ -67,7 +67,7 @@ for (const { id: chain } of chains) {
     }
 
     const project = legacyProject(chain);
-    fs.writeFileSync(path.join(project.root, "context/foundation/agent-smith-policy.json"), "{malformed");
+    fs.writeFileSync(policyFile(project), "{malformed");
     const launcher = path.join(project.root, "trap.mjs");
     fs.writeFileSync(launcher, `
 import fs from "node:fs";

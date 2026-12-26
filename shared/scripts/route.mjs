@@ -6,16 +6,16 @@
 //   node route.mjs init   <change-id> [--goal "<text>"] [--rigor lean|standard|thorough] [--archive] [--chrome [false]] [--pr-comment [false]]   # Chrome is on unless --chrome false
 //   node route.mjs next   <change-id> [--agent-id <id>]   # consumes the pending result
 //   node route.mjs risk   <change-id>        # read-only: churn hot paths, plan hits, diff hits
-//   node route.mjs status <change-id> [--report]   # --report (re)writes agent-smith/report.md
+//   node route.mjs status <change-id> [--report]   # --report (re)writes orchestrate/report.md
 //   node route.mjs verify-archive <change-id> [--path <p>]   # read-only: is the change archived (files only, no git)
 //   node route.mjs compare <change-id> --baseline <dir> [--routed <dir>] [--format md] [--unpinned]   # read-only: usage of a routed run against a baseline run
 //                                      # --unpinned: the baseline is a routed run too (scorer off), for the scorer A/B
 //   node route.mjs usage  <change-id> <n> (--usage-file <path> | --tokens N [--tool-uses N] [--duration-ms N])   # late usage
-//   Every command takes --chain 10x|openspec. Without it, a run whose openspec/changes/<id>/agent-smith/meta.json
+//   Every command takes --chain 10x|openspec. Without it, a run whose openspec/changes/<id>/orchestrate/meta.json
 //   (or that of its archive folder) holds chain "openspec" is an OpenSpec run; any other run is 10x.
 //
 // Policy and rules are layered across shared/ and the installed skill folders.
-import { CHAINS, CHAIN_IDS, DEFAULT_CHAIN, chainInfo, chainModule, loadChains } from "./chains.mjs";
+import { CHAINS, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, OLD_STATE_DIR, chainInfo, chainModule, loadChains, oldRunHalt, runStateDir } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -37,6 +37,7 @@ import {
   isolationOn, isolationCheck, worktreeLine, startCommit, stepCommit, resumeTimes, rollback, undoRollback,
   archiveDone, lateUsagePrecheck, lateUsageCommit,
 } from "./isolation.mjs";
+import { oldRunAt } from "./run-identity.mjs";
 import { initPermissionWarnings } from "./init-permissions.mjs";
 import { initUsageWarning, claudeUsagePreflight } from "./init-usage.mjs";
 
@@ -283,7 +284,7 @@ function verifyArchive(id, flags, chain = DEFAULT_CHAIN) {
   const clean = typeof flags.path === "string" ? flags.path.replace(/^\.\//, "").replace(/\/$/, "") : null;
   const selected = found.find((name) => clean === `${root}/${name}`);
   const candidates = selected ? [selected] : found;
-  const dirs = [paths(id, null, chain).dir, ...candidates.map((name) => path.join(ROOT, root, name, "agent-smith"))];
+  const dirs = [paths(id, null, chain).dir, ...candidates.map((name) => runStateDir(path.join(ROOT, root, name)))];
   const logProblems = dirs.flatMap((dir) => readLog(path.join(dir, "run.jsonl"), { tolerant: true }).logProblems);
   const diagnostics = logProblems.length ? { logProblems } : {};
   const no = (reason, extra = {}) => out({ archived: false, reason, ...extra, ...diagnostics }, 1);
@@ -317,11 +318,11 @@ function floorDivBig(a, b) {
   return a % b !== 0n && (a < 0n) !== (b < 0n) ? q - 1n : q;
 }
 
-// Find the agent-smith folder of one side: the folder itself, the live change folder, then the archive. The chain picks
+// Find the run folder of one side: the folder itself, the live change folder, then the archive. The chain picks
 // the roots: context/changes and context/archive (10x), openspec/changes and openspec/changes/archive (OpenSpec).
 function locateSide(dirArg, id, side, chain = DEFAULT_CHAIN) {
   const base = path.resolve(ROOT, dirArg);
-  const live = path.join(base, chainInfo(chain).liveRoot, id, "agent-smith");
+  const live = runStateDir(path.join(base, chainInfo(chain).liveRoot, id));
   const archiveDir = path.join(base, archiveRoot(chain));
   let archived = [];
   try {
@@ -329,16 +330,14 @@ function locateSide(dirArg, id, side, chain = DEFAULT_CHAIN) {
       .filter((d) => d.isDirectory() && isArchiveName(d.name, id, chain)).map((d) => d.name).sort();
   } catch { /* no archive folder */ }
   const hasLog = (dir) => fs.existsSync(path.join(dir, "run.jsonl"));
-  const tried = [base, live, archived.length ? path.join(archiveDir, `${archived[0]}/agent-smith`) : path.join(archiveDir, `<date>-${id}/agent-smith`)];
+  const kept = runStateDir(path.join(archiveDir, archived[0] ?? `<date>-${id}`));
   if (hasLog(base)) return { source: "folder", dir: base, alsoArchived: false };
   if (hasLog(live)) return { source: "changes", dir: live, alsoArchived: archived.length > 0 };
   if (archived.length > 1) {
     halt(`${side}: more than one archive folder for ${id} under ${archiveDir}: ${archived.join(", ")}. Pass the exact folder.`);
   }
-  if (archived.length === 1 && hasLog(path.join(archiveDir, archived[0], "agent-smith"))) {
-    return { source: "archive", dir: path.join(archiveDir, archived[0], "agent-smith"), alsoArchived: false };
-  }
-  return halt(`${side}: no run.jsonl found for ${id}. Looked in: ${tried.map((t) => path.join(t, "run.jsonl")).join(", ")}.`);
+  if (archived.length === 1 && hasLog(kept)) return { source: "archive", dir: kept, alsoArchived: false };
+  return halt(`${side}: no run.jsonl found for ${id}. Looked in: ${[base, live, kept].map((t) => path.join(t, "run.jsonl")).join(", ")}.`);
 }
 
 // `prices` is the price table of that policy, so both sides are priced alike; null gives `cost: null`.
@@ -391,7 +390,7 @@ function readSide(dirArg, id, side, produced, chain = DEFAULT_CHAIN, prices = nu
       ...(coverage.verified || coverage.transcript ? { scope: "enclosing-dispatch-routing-rate" } : {}),
     };
   }
-  const changeDir = path.basename(found.dir) === "agent-smith" ? path.dirname(found.dir) : null;
+  const changeDir = [STATE_DIR, OLD_STATE_DIR].includes(path.basename(found.dir)) ? path.dirname(found.dir) : null;
   let plan = null;
   let inputFiles = null;
   if (changeDir) {
@@ -639,7 +638,7 @@ function status(id, flags, chain = DEFAULT_CHAIN, policy = null) {
   const recovery = problem ?? missingMetadataProblem(p, stored);
   const { entries: log, logProblems } = readLog(p.log, { tolerant: !flags.report });
   // The cost estimate, only when the merged policy prices a model; without prices status has no cost key.
-  const prices = loadPrices();
+  const prices = loadPrices(chain);
   const normalized = executed(log).map((entry) => ({ ...entry, ...accountingFor(entry) }));
   const coverage = usageCoverage(normalized);
   const cost = prices ? estimateCost(normalized, prices) : null;
@@ -682,7 +681,7 @@ function status(id, flags, chain = DEFAULT_CHAIN, policy = null) {
     })),
   };
   // status stays usable on a broken policy; the fault shows here, and init, next and usage halt on it.
-  const policyProblem = policyProblems(policy, false) ?? (recovery ? null : selectionProblem(policy, stored ?? {})) ?? promptProblem(policy);
+  const policyProblem = policyProblems(policy, false, chain) ?? (recovery ? null : selectionProblem(policy, stored ?? { chain })) ?? promptProblem(policy, chain);
   if (policyProblem) res.policyProblem = policyProblem;
   if (cost) {
     res.cost = {
@@ -848,7 +847,7 @@ function usageCommand(id, rest, flags, policy, chain, meta) {
 function storedChain(id, allowDamaged) {
   const local = chainInfo();
   const live = info => path.join(ROOT, info.liveRoot, id);
-  const meta = change => path.join(change, "agent-smith/meta.json");
+  const meta = change => path.join(change, STATE_DIR, "meta.json");
   const defaultRun = fs.existsSync(meta(live(local)));
   for (const info of CHAINS) {
     if (info.id === DEFAULT_CHAIN) continue;
@@ -857,7 +856,7 @@ function storedChain(id, allowDamaged) {
       return { chain: owns(meta(live(info))) ? info.id : null, live: true, defaultRun };
     }
     if (fs.existsSync(live(local)) || archiveDirs(id).length) continue;
-    if (archiveDirs(id, info.id).some(name => owns(meta(path.join(ROOT, info.archiveRoot, name))))) {
+    if (archiveDirs(id, info.id).some(name => owns(path.join(runStateDir(path.join(ROOT, info.archiveRoot, name)), "meta.json")))) {
       return { chain: info.id, live: false, defaultRun };
     }
   }
@@ -872,15 +871,15 @@ function resolveChain(cmd, id, flags) {
   const stored = storedChain(id, allowDamaged);
   if (flags.chain === undefined) {
     if (cmd === "init" && stored.chain !== null && stored.live) {
-      halt(`Change ${id} is an OpenSpec run: openspec/changes/${id}/agent-smith/meta.json holds chain "openspec". A 10x init does not apply; resume it with --chain openspec. Nothing was written.`);
+      halt(`Change ${id} is an OpenSpec run: openspec/changes/${id}/${STATE_DIR}/meta.json holds chain "openspec". A 10x init does not apply; resume it with --chain openspec. Nothing was written.`);
     }
     return stored.chain ?? DEFAULT_CHAIN;
   }
   if (stored.chain !== null && flags.chain !== stored.chain) {
-    halt(`Change ${id} is an OpenSpec run (its agent-smith/meta.json holds chain "openspec"), so --chain ${flags.chain} does not apply. Drop --chain or pass --chain openspec.`);
+    halt(`Change ${id} is an OpenSpec run (its ${STATE_DIR}/meta.json holds chain "openspec"), so --chain ${flags.chain} does not apply. Drop --chain or pass --chain openspec.`);
   }
   if (flags.chain !== DEFAULT_CHAIN && stored.chain === null && stored.defaultRun) {
-    halt(`Change ${id} is a 10x run (context/changes/${id}/agent-smith/meta.json exists), so --chain openspec does not apply. Drop --chain or pass --chain 10x. Nothing was written.`);
+    halt(`Change ${id} is a 10x run (context/changes/${id}/${STATE_DIR}/meta.json exists), so --chain openspec does not apply. Drop --chain or pass --chain 10x. Nothing was written.`);
   }
   return flags.chain;
 }
@@ -913,14 +912,20 @@ async function main() {
   if (requestedMode !== undefined && (cmd !== "init" || !["claude", "codex", "split"].includes(requestedMode))) {
     halt("--provider-mode is an init option and needs claude, codex or split. Nothing was written.");
   }
-  const policy = loadPolicy();
+  // A run of version 1 stops every command that works on a live run. The other two only read finished ones.
+  if (!["verify-archive", "compare"].includes(cmd)) {
+    const old = oldRunAt(ROOT, id);
+    if (old) halt(oldRunHalt(id, old));
+  }
+  // The chain owns the path of the project policy, so it is resolved first. verify-archive reads files only.
+  const chain = resolveChain(cmd, id, flags);
+  const policy = cmd === "verify-archive" ? null : loadPolicy(chain);
   try { await loadChains(flags.chain); } catch (error) { halt(error.message); }
   // A malformed cap, ladder or tier halts before the chain, the run lock or any write.
   if (["init", "next", "usage"].includes(cmd)) {
-    const bad = policyProblems(policy, false) ?? promptProblem(policy) ?? ruleProblem(policy);
+    const bad = policyProblems(policy, false, chain) ?? promptProblem(policy, chain) ?? ruleProblem(policy);
     if (bad) halt(bad);
   }
-  const chain = resolveChain(cmd, id, flags);
   let mod;
   try { mod = chainModule(chain); } catch (error) { halt(error.message); }
   const info = chainInfo(chain);

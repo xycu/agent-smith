@@ -2,11 +2,11 @@
 # AGENTS.md governs which Git/GitHub actions a task authorizes.
 approval_policy = "on-request"
 approvals_reviewer = "auto_review"
-default_permissions = "agent-smith"
+default_permissions = "orchestrate"
 
-[permissions.agent-smith]
+[permissions.orchestrate]
 extends = ":workspace"
 
-[permissions.agent-smith.network]
+[permissions.orchestrate.network]
 # GitHub API, Git remotes, and documentation access.
 enabled = true

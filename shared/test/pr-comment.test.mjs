@@ -42,8 +42,8 @@ for (const { id: chain } of chains) {
 
 const REPO = path.resolve(path.dirname(SCRIPT), "../..");
 const readRepo = (rel) => {
-  const override = rel === "skills/10x-pipeline/SKILL.md" ? process.env.SKILL_PATH
-    : rel === "skills/openspec-pipeline/SKILL.md" ? process.env.OPENSPEC_SKILL_PATH : null;
+  const override = rel === "skills/10x-orchestrate/SKILL.md" ? process.env.SKILL_PATH
+    : rel === "skills/openspec-orchestrate/SKILL.md" ? process.env.OPENSPEC_SKILL_PATH : null;
   return fs.readFileSync(override || path.join(REPO, rel), "utf8");
 };
 
@@ -61,7 +61,7 @@ const countOf = (text, needle) => text.split(needle).length - 1;
 
 test("SKILL.md: every terminal branch reaches the strict durable PR-comment owner through publication", () => {
   for (const { id: chain } of chains) {
-    const skill = readRepo(`skills/${chain}-pipeline/SKILL.md`);
+    const skill = readRepo(`skills/${chain}-orchestrate/SKILL.md`);
     for (const name of ["done", "archive", "halt"]) {
       const text = branch(skill, name);
       assert.equal(countOf(text, "do the pull request step"), 1, name);
@@ -86,7 +86,7 @@ test("SKILL.md: every terminal branch reaches the strict durable PR-comment owne
 
 test("SKILL.md: PR comment section retains strict authorization and script-error fallbacks", () => {
   for (const { id: chain } of chains) {
-    const skill = readRepo(`skills/${chain}-pipeline/SKILL.md`);
+    const skill = readRepo(`skills/${chain}-orchestrate/SKILL.md`);
     const section = skill.slice(skill.indexOf("## PR comment (opt-in)"), skill.indexOf("## Rules"));
     assert.match(section, /terminal router action has `prComment: true`/);
     assert.match(section, /Legacy or missing intent reads false/);
@@ -102,8 +102,8 @@ for (const { id: chain } of chains) {
   test(`${chain}: an archived comment respects the live lock through the final request`, { skip: win }, () => {
     const w = postWorld({ project: chainFixture(chain).makeProject() });
     const root = fs.realpathSync(w.project.root);
-    const live = path.join(root, chainFixture(chain).liveRoot, w.id, "agent-smith");
-    const archive = path.join(root, chainFixture(chain).archiveRoot, "2026-11-19-demo", "agent-smith");
+    const live = path.join(root, chainFixture(chain).liveRoot, w.id, "orchestrate");
+    const archive = path.join(root, chainFixture(chain).archiveRoot, "2026-11-19-demo", "orchestrate");
     fs.mkdirSync(path.dirname(archive), { recursive: true });
     fs.renameSync(w.project.agentDir, archive);
     const lock = path.join(w.fake, path.basename(runLockPath(live)));

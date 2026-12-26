@@ -17,10 +17,10 @@ function routerDescription(router) {
       || !CHAIN_IDS.includes(router.chain) || !/^[a-z0-9][a-z0-9-]*$/.test(router.step ?? "")) fail("missing-identity");
   if (router.step === chainModule(router.chain).archiveStep) {
     if (router.n != null) fail("missing-identity");
-    return `agent-smith ${router.change} archive`;
+    return `orchestrate ${router.change} archive`;
   }
   if (!Number.isSafeInteger(router.n) || router.n < 1) fail("missing-identity");
-  return `agent-smith ${router.change} step ${router.n} ${router.step}`;
+  return `orchestrate ${router.change} step ${router.n} ${router.step}`;
 }
 
 export function claudeCaptureCheckpoint(env = process.env) {

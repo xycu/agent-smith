@@ -13,6 +13,6 @@ test("AGENTS.md stays within its size limit", () => {
   assert.ok(
     size <= LIMIT,
     `AGENTS.md is ${size} bytes, over the limit of ${LIMIT}. Put new detail in the index of its folder ` +
-      "(skills/10x-pipeline/test/README.md, docs/ADR/README.md, skills/10x-pipeline/prompts/README.md), not in AGENTS.md.",
+      "(skills/10x-orchestrate/test/README.md, docs/ADR/README.md, skills/10x-orchestrate/prompts/README.md), not in AGENTS.md.",
   );
 });

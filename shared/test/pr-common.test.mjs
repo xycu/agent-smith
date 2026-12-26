@@ -49,9 +49,9 @@ test("ghFailure maps missing, timeout, auth and plain failures", () => {
   assert.equal(ghFailure(gh({ status: 3 }), "gh x"), "gh x failed: gh exited 3");
 });
 
-test("checkReportArg accepts agent-smith/report.md and rejects the rest", () => {
-  assert.doesNotThrow(() => checkReportArg("a/agent-smith/report.md"));
-  assert.throws(() => checkReportArg("a/agent-smith/other.md"), /--report must name a file report.md inside a directory agent-smith/);
+test("checkReportArg accepts orchestrate/report.md and rejects the rest", () => {
+  assert.doesNotThrow(() => checkReportArg("a/orchestrate/report.md"));
+  assert.throws(() => checkReportArg("a/orchestrate/other.md"), /--report must name a file report.md inside a directory orchestrate/);
   assert.throws(() => checkReportArg("a/b/report.md"), /--report must name/);
 });
 

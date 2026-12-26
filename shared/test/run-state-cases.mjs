@@ -61,9 +61,9 @@ export function isolatedProject(chain) {
   gitInit(main);
   commitAll(main);
   const root = path.join(main.base, "linked");
-  git(main, ["worktree", "add", "-q", "-b", "agent-smith/demo", root]);
+  git(main, ["worktree", "add", "-q", "-b", "orchestrate/demo", root]);
   const changeDir = path.join(root, path.relative(main.root, main.changeDir));
-  return { ...main, root, changeDir, agentDir: path.join(changeDir, "agent-smith"),
+  return { ...main, root, changeDir, agentDir: path.join(changeDir, "orchestrate"),
     planFile: chain === "openspec" ? null : path.join(changeDir, "plan.md") };
 }
 

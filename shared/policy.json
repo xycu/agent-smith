@@ -63,7 +63,7 @@
     "targetDropPercent": null
   },
   "prices": null,
-  "coAuthor": { "name": "Agent Smith", "email": "agent-smith@ksycki.pl" },
+  "coAuthor": { "name": "Orchestrate", "email": "orchestrate@ksycki.pl" },
   "provenance": {
     "ignore": ["compare", "provenance", "prices", "coAuthor"],
     "expected": { "pinned": ["ladder", "rigor", "score"], "unpinned": ["score"] }
@@ -86,11 +86,11 @@
   "isolation": {
     "require": true,
     "defaultBranches": ["main", "master"],
-    "branchPrefix": "agent-smith/",
+    "branchPrefix": "orchestrate/",
     "integrationBranch": null,
     "gitTimeoutMs": 120000,
     "commit": { "message": "chore({id}): step {n} {step}", "startMessage": "chore({id}): start run" },
-    "rollback": { "ref": "refs/agent-smith/{id}/{run}/failed-{n}" }
+    "rollback": { "ref": "refs/orchestrate/{id}/{run}/failed-{n}" }
   },
   "prompts": {
     "byFile": false,

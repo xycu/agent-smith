@@ -10,7 +10,7 @@ after(cleanupAll);
 const plugins = [
   { chain: "10x", name: "10x-orchestrate", prefix: "_10X_ORCHESTRATE" },
   { chain: "openspec", name: "openspec-orchestrate", prefix: "OPENSPEC_ORCHESTRATE" },
-].map(info => ({ ...info, ...pluginCopy({ name: info.name, skills: [info.chain + "-pipeline"] }) }));
+].map(info => ({ ...info, ...pluginCopy({ name: info.name, skills: [info.chain + "-orchestrate"] }) }));
 
 for (const own of plugins) {
   const other = plugins.find(plugin => plugin !== own);
@@ -42,11 +42,11 @@ for (const own of plugins) {
       const [receipt, ...passive] = runHooks(own.root, input, env);
       assert.equal(receipt.status, 0, receipt.stderr);
       if (event.tool_name === "Bash") {
-        assert.match(receipt.stderr, /^agent-smith-bash headless [0-9a-f]{64}\n$/);
+        assert.match(receipt.stderr, /^orchestrate-bash headless [0-9a-f]{64}\n$/);
         assert.equal(JSON.parse(receipt.stdout).hookSpecificOutput.permissionDecision, "deny");
       } else {
-        assert.match(receipt.stderr, /^agent-smith-hook /);
-        const record = JSON.parse(receipt.stderr.slice("agent-smith-hook ".length));
+        assert.match(receipt.stderr, /^orchestrate-hook /);
+        const record = JSON.parse(receipt.stderr.slice("orchestrate-hook ".length));
         assert.equal(record.event, event.hook_event_name);
         assert.equal(record.agent, agent);
         assert.equal(record.session, session);

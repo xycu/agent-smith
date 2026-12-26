@@ -15,7 +15,7 @@ const plugin = path.resolve(import.meta.dirname, "../..");
 const workflow = fs.readFileSync(path.join(plugin, ".github/workflows/live-kpi.yml"), "utf8");
 const tools = ["10x-plan", "10x-plan-review", "10x-goal-implement", "10x-impl-review"];
 
-test("only the default branch with explicit enablement can run both exact scheduled and dispatched matrices", () => {
+test("explicit enablement gates every job, and only the default branch writes history", () => {
   const on = workflow.split("\non:")[1].split("\npermissions:")[0];
   assert.deepEqual([...on.matchAll(/^  ([\w_-]+):/gm)].map(m => m[1]), ["schedule", "workflow_dispatch"]);
   assert.deepEqual([...on.matchAll(/cron: '([^']+)'/g)].map(m => selectCadence("schedule", m[1])), ["weekly", "monthly"]);
@@ -50,10 +50,10 @@ test("only the default branch with explicit enablement can run both exact schedu
   assert.throws(() => selectCadence("schedule", "bad", "weekly"));
   const jobs = workflow.split("\njobs:")[1].split(/\n  (?:select|measure|history):\n/).slice(1);
   assert.equal(jobs.length, 3);
-  for (const job of jobs) {
+  for (const [i, job] of jobs.entries()) {
     const condition = job.match(/^    if: (.*)$/m)[1];
     assert.ok(condition.includes("vars.KPI_RUNS_ENABLED == 'true'"));
-    assert.ok(condition.includes("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"));
+    assert.equal(condition.includes("&& github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&"), i === 2);
     assert.match(job, /^    runs-on: ubuntu-latest$/m);
   }
   const [select, model, history] = jobs;
@@ -112,7 +112,7 @@ function fakeClaude() {
   const name = chain + "-orchestrate";
   assert.equal(path.basename(plugin), name);
   assert.equal(JSON.parse(fs.readFileSync(path.join(plugin, ".claude-plugin/plugin.json"))).name, name);
-  assert.deepEqual(fs.readdirSync(path.join(plugin, "skills")), [chain + "-pipeline"]);
+  assert.deepEqual(fs.readdirSync(path.join(plugin, "skills")), [chain + "-orchestrate"]);
   assert.equal(args[args.indexOf("--permission-mode") + 1], "auto");
   assert.equal(args[args.indexOf("--output-format") + 1], "stream-json");
   assert.ok(args.includes("--verbose"));
@@ -121,7 +121,7 @@ function fakeClaude() {
   // Evidence the encrypted diagnostics bundle collects; the key value must be redacted before encryption.
   fs.mkdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "debug"), { recursive: true });
   fs.writeFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, "debug/session.txt"), "debug line " + process.env.ANTHROPIC_API_KEY);
-  assert.ok(prompt.startsWith("/" + name + ":" + chain + "-pipeline collapse-dashes "));
+  assert.ok(prompt.startsWith("/" + name + ":" + chain + "-orchestrate collapse-dashes "));
   if (chain === "openspec") assert.match(prompt, /--rigor lean --provider-mode claude --archive false --pr-comment false$/);
   else assert.match(prompt, /--rigor lean --provider-mode (?:claude|split) --archive false --pr-comment false --chrome false$/);
   const mode = prompt.includes("--provider-mode split") ? "split" : "claude";
@@ -135,7 +135,7 @@ function fakeClaude() {
     assert.equal(process.env[name], undefined);
   }
   const source = process.cwd(), id = "collapse-dashes";
-  const root = path.join(source, ".claude/worktrees/agent-smith-" + id);
+  const root = path.join(source, ".claude/worktrees/orchestrate-" + id);
   const expected = ["10x-goal-implement", "10x-impl-review", "10x-plan", "10x-plan-review"];
   if (chain === "10x") {
     assert.deepEqual(fs.readdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills")).sort(), expected);
@@ -149,8 +149,8 @@ function fakeClaude() {
     assert.ok(config.includes('approval_policy = "never"') && config.includes('extends = ":workspace"'));
     assert.ok(fs.existsSync(path.join(process.env.CODEX_HOME, "rules/project.rules")));
   }
-  execFileSync("git", ["worktree", "add", "-b", "agent-smith/" + id, root, "main"], { stdio: "ignore" });
-  const runDir = path.join(root, chain === "10x" ? "context/changes" : "openspec/changes", id, "agent-smith");
+  execFileSync("git", ["worktree", "add", "-b", "orchestrate/" + id, root, "main"], { stdio: "ignore" });
+  const runDir = path.join(root, chain === "10x" ? "context/changes" : "openspec/changes", id, "orchestrate");
   fs.mkdirSync(runDir);
   const meta = { id, chain, host: "claude", providerMode: mode, rigor: { requested: "lean", level: "lean" },
     outcome: { action: "done" }, goal: "synthetic run" };
@@ -234,7 +234,7 @@ esac
         const router = path.join(directory, "marketplace/plugins", chain + "-orchestrate", "shared/scripts/route.mjs");
         assert.ok(trace.some(entry => entry.args?.[0] === router && entry.args[1] === "status"));
         assert.ok(trace.some(entry => entry.executable === "claude" || entry.executable?.endsWith("/claude") || entry.args?.includes("--version")));
-        for (const name of ["result.json", "claude.jsonl", "manifest.json", "git/log.txt", "change/agent-smith/run.jsonl"]) assert.ok(files.has(name), name);
+        for (const name of ["result.json", "claude.jsonl", "manifest.json", "git/log.txt", "change/orchestrate/run.jsonl"]) assert.ok(files.has(name), name);
         for (const data of files.values()) assert.doesNotMatch(data.toString("latin1"), /fake-codex|fake-claude/);
       }
       const bytes = fs.readFileSync(output, "utf8");

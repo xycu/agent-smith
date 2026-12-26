@@ -64,7 +64,7 @@ export function publishHistory({ artifacts, cadence, chain, providerMode, runId,
   const bare = fs.mkdtempSync(path.join(os.tmpdir(), "kpi-history-"));
   const env = {
     PATH: process.env.PATH, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0",
-    GIT_AUTHOR_NAME: "Agent Smith KPI", GIT_COMMITTER_NAME: "Agent Smith KPI",
+    GIT_AUTHOR_NAME: "Orchestrate KPI", GIT_COMMITTER_NAME: "Orchestrate KPI",
     GIT_AUTHOR_EMAIL: "live-kpi@users.noreply.github.com", GIT_COMMITTER_EMAIL: "live-kpi@users.noreply.github.com",
   };
   if (token) {

@@ -82,7 +82,7 @@ for (const { id: chain } of chains) {
         git(p, ["add", "staged"]);
       }
       if (guard === "branch") {
-        writeMetaFile(p, { ...readMetaFile(p), isolated: true, branch: "agent-smith/other" });
+        writeMetaFile(p, { ...readMetaFile(p), isolated: true, branch: "orchestrate/other" });
         commitAll(p);
         addTemps(p);
       }
@@ -223,7 +223,7 @@ for (const { id: chain } of chains) {
     fs.mkdirSync(path.dirname(firstDir), { recursive: true });
     fs.renameSync(p.changeDir, firstDir);
     if (chain === "10x") fs.writeFileSync(path.join(firstDir, "change.md"), "---\nstatus: archived\narchived_at: 2026-01-01\n---\n");
-    const archivedFile = path.join(firstDir, "agent-smith/run.jsonl");
+    const archivedFile = path.join(firstDir, "orchestrate/run.jsonl");
     const archivedBefore = snapshot(firstDir);
     const moved = runIn(p, args);
     assert.equal(moved.status, 0, moved.stdout);
@@ -232,7 +232,7 @@ for (const { id: chain } of chains) {
     const second = `${root}/2026-01-02-${p.id}`;
     const secondDir = path.join(p.root, second);
     fs.cpSync(firstDir, secondDir, { recursive: true });
-    const secondFile = path.join(secondDir, "agent-smith/run.jsonl");
+    const secondFile = path.join(secondDir, "orchestrate/run.jsonl");
     const ambiguous = runIn(p, args);
     assert.equal(ambiguous.status, 1, ambiguous.stdout);
     assert.deepEqual(ambiguous.json.ambiguous, [first, second]);
@@ -435,14 +435,14 @@ for (const { id: chain } of chains) {
 for (const { id: chain } of chains) {
   test(`${chain}: wrong run branch refuses archive usage before temp cleanup`, () => {
     const p = isolatedProject(chain);
-    seed(p, chain, { isolated: true, branch: "agent-smith/other", archive: true, outcome: { action: "done" } });
+    seed(p, chain, { isolated: true, branch: "orchestrate/other", archive: true, outcome: { action: "done" } });
     git(p, ["-C", p.root, "add", "-A"]);
     git(p, ["-C", p.root, "commit", "-q", "-m", "test: ended isolated fixture"]);
     addTemps(p);
     const before = gitSnapshot(p);
     const res = runIn(p, ["usage", p.id, "1", "--tokens", "7", "--chain", chain]);
     assert.equal(res.status, 1, res.stdout);
-    assert.match(res.json.reason, /not on the run branch agent-smith\/other/);
+    assert.match(res.json.reason, /not on the run branch orchestrate\/other/);
     assert.deepEqual(gitSnapshot(p), before);
   });
 }

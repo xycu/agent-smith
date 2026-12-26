@@ -1,5 +1,5 @@
 // Failed-step rollback (worktree-step-commits, Phase 4): a failed step of an isolated run is snapshotted under
-// refs/agent-smith/<id>/<run token>/failed-<n> and the worktree is reset to its startSha before the next step is decided; a halt
+// refs/orchestrate/<id>/<run token>/failed-<n> and the worktree is reset to its startSha before the next step is decided; a halt
 // in the same call undoes the reset. Real linked worktrees in scratch repositories, hermetic git.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
   cleanupAll, chainRepo, GOAL, gitAvailable, gitEnv, writeResult, writeLog, writeMetaFile, readLogEntries,
-  readReportFile, entry,
+  readReportFile, entry, policyFile,
 } from "./helpers.mjs";
 import { chains } from "./chains.mjs";
 
@@ -16,14 +16,14 @@ after(cleanupAll);
 
 const ON = { isolation: { require: true } };
 const skip = !gitAvailable() && "git is not available";
-// The side ref of step n: refs/agent-smith/<id>/<run token>/failed-<n>, the token being the first 12 hex characters
+// The side ref of step n: refs/orchestrate/<id>/<run token>/failed-<n>, the token being the first 12 hex characters
 // of meta.startCommit, or of the first logged startSha when init staged nothing.
 const runToken = (project) => {
   const meta = JSON.parse(fs.readFileSync(path.join(project.agentDir, "meta.json"), "utf8"));
   const sha = typeof meta.startCommit === "string" ? meta.startCommit : readLogEntries(project).find((e) => e.startSha)?.startSha;
   return String(sha).slice(0, 12);
 };
-const REF = (project, n) => `refs/agent-smith/demo/${runToken(project)}/failed-${n}`;
+const REF = (project, n) => `refs/orchestrate/demo/${runToken(project)}/failed-${n}`;
 
 const refExists = (wt, ref) => spawnSync("git", ["-C", wt.top, "rev-parse", "-q", "--verify", ref], { env: gitEnv(wt) }).status === 0;
 const ancestor = (wt, a, b) => spawnSync("git", ["-C", wt.top, "merge-base", "--is-ancestor", a, b], { env: gitEnv(wt) }).status === 0;
@@ -41,7 +41,7 @@ for (const fixture of chains) {
   const showFile = (wt, rev, rel) => gw(wt, ["show", `${rev}:${rel}`]);
   const status = (wt) => gw(wt, ["status", "--porcelain", "--untracked-files=all"]).split("\n").filter(Boolean);
   // `git` output is trimmed, so the first line can lose the leading blank of its status code.
-  const routerFile = new RegExp(`^\\S{1,2} ${CHANGE}/agent-smith/`);
+  const routerFile = new RegExp(`^\\S{1,2} ${CHANGE}/orchestrate/`);
   const routerOnly = (wt) => status(wt).every((line) => routerFile.test(line));
   const codeNumber = tenx ? 3 : 2;
   const firstPath = (wt) => path.join(wt.changeDir, firstFile);
@@ -79,7 +79,7 @@ for (const fixture of chains) {
     assert.match(showFile(wt, REF(wt, 1), `${CHANGE}/${firstFile}`), tenx ? /## Progress/ : /## 1[.] Work/);
     assert.match(showFile(wt, REF(wt, 1), `${CHANGE}/${changeFile}`), /half-done edit/);
     assert.equal(gw(wt, ["rev-parse", `${REF(wt, 1)}^`]), start);
-    assert.equal(gw(wt, ["log", "-1", "--format=%s", REF(wt, 1)]), `agent-smith: failed step 1 (${firstStep})`);
+    assert.equal(gw(wt, ["log", "-1", "--format=%s", REF(wt, 1)]), `orchestrate: failed step 1 (${firstStep})`);
     // The worktree is at startSha.
     assert.equal(head(wt), start);
     assert.equal(fs.existsSync(path.join(wt.top, "src/new.js")), false);
@@ -104,7 +104,7 @@ for (const fixture of chains) {
     const meta = JSON.parse(fs.readFileSync(path.join(wt.agentDir, "meta.json"), "utf8"));
     assert.match(meta.startCommit, /^[0-9a-f]{40,64}$/);
     // A ref an earlier run of change `demo` left for its step 1, under its own token.
-    const earlier = "refs/agent-smith/demo/aaaaaaaaaaaa/failed-1";
+    const earlier = "refs/orchestrate/demo/aaaaaaaaaaaa/failed-1";
     const old = head(wt);
     gw(wt, ["update-ref", earlier, old]);
     fs.writeFileSync(path.join(wt.top, "partial.txt"), "half\n");
@@ -112,7 +112,7 @@ for (const fixture of chains) {
     const res = nextIn(wt);
     assert.equal(res.json.step, firstStep, res.stdout);
     const ref = readLogEntries(wt)[0].rolledBack;
-    assert.equal(ref, `refs/agent-smith/demo/${meta.startCommit.slice(0, 12)}/failed-1`);
+    assert.equal(ref, `refs/orchestrate/demo/${meta.startCommit.slice(0, 12)}/failed-1`);
     assert.equal(showFile(wt, ref, "partial.txt"), "half");
     assert.equal(gw(wt, ["rev-parse", earlier]), old, "the earlier run's ref is not overwritten");
   });
@@ -120,7 +120,7 @@ for (const fixture of chains) {
   test(`${chain}: 4.1 an isolated run that cannot read the start commit of a step halts before logging it`, { skip }, () => {
     // meta.isolated in a project that is not a git repository: rev-parse HEAD fails, so the step would have no startSha.
     const project = makeProject({ policy: ON });
-    writeMetaFile(project, { chain, id: "demo", goal: GOAL, isolated: true, branch: "agent-smith/demo", startCommit: null });
+    writeMetaFile(project, { chain, id: "demo", goal: GOAL, isolated: true, branch: "orchestrate/demo", startCommit: null });
     writeLog(project, [entry(1, firstStep, { commit: null, ok: true, verified: true, result: { status: "done", note: "ok" } })]);
     writeFirstStep(project);
     const res = nextIn(project);
@@ -156,7 +156,7 @@ for (const fixture of chains) {
     const index = gw(wt, ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
     const before = fs.readFileSync(index);
     const start = head(wt);
-    const refs = gw(wt, ["for-each-ref", "refs/agent-smith/"]);
+    const refs = gw(wt, ["for-each-ref", "refs/orchestrate/"]);
     writeResult(wt, { status: "failed", note: "left an unmerged index" });
     const res = nextIn(wt);
     assert.equal(res.json.action, "halt", res.stdout);
@@ -164,7 +164,7 @@ for (const fixture of chains) {
     assert.deepEqual(fs.readFileSync(index), before);
     assert.equal(head(wt), start);
     assert.equal(fs.readFileSync(file, "utf8"), content);
-    assert.equal(gw(wt, ["for-each-ref", "refs/agent-smith/"]), refs);
+    assert.equal(gw(wt, ["for-each-ref", "refs/orchestrate/"]), refs);
   });
 
   test(`${chain}: rollback retry retains an interrupted index snapshot in the recovery ancestry`, { skip }, () => {
@@ -271,7 +271,7 @@ for (const fixture of chains) {
     const start = head(wt);
     fs.writeFileSync(path.join(wt.top, "partial.txt"), "partial work\n");
     // A malformed complexity block makes the tier math throw after the rollback ran.
-    const override = path.join(wt.top, "context/foundation/agent-smith-policy.json");
+    const override = policyFile(wt);
     const current = JSON.parse(fs.readFileSync(override, "utf8"));
     fs.writeFileSync(override, JSON.stringify({ ...current, complexity: { appliesTo: null } }));
     writeResult(wt, { status: "failed", note: "boom" });
@@ -346,7 +346,7 @@ for (const fixture of chains) {
         fs.writeFileSync(trackedFile, tracked);
         fs.writeFileSync(path.join(wt.top, "partial.txt"), "partial untracked work\n");
         if (caller === "router-error") {
-          const override = path.join(wt.top, "context/foundation/agent-smith-policy.json");
+          const override = policyFile(wt);
           const current = JSON.parse(fs.readFileSync(override, "utf8"));
           fs.writeFileSync(override, JSON.stringify({ ...current, complexity: { appliesTo: null } }));
         }
@@ -382,7 +382,7 @@ for (const fixture of chains) {
     }
   }
 
-  test(`${chain}: 4.1 a rollback ref outside refs/agent-smith/ halts before any git write`, { skip }, () => {
+  test(`${chain}: 4.1 a rollback ref outside refs/orchestrate/ halts before any git write`, { skip }, () => {
     // refs/heads/* is shared by every worktree of the repository: such a ref would move or create another branch.
     const main = repo({ policy: { isolation: { require: true, rollback: { ref: "refs/heads/elsewhere" } } } });
     const wt = worktree(main);
@@ -392,7 +392,7 @@ for (const fixture of chains) {
     writeResult(wt, { status: "failed", note: "boom" });
     const res = nextIn(wt);
     assert.equal(res.json.action, "halt", res.stdout);
-    assert.match(res.json.reason, /must render to a ref under refs\/agent-smith\//);
+    assert.match(res.json.reason, /must render to a ref under refs\/orchestrate\//);
     assert.equal(refExists(wt, "refs/heads/elsewhere"), false);
     assert.equal(head(wt), start);
     assert.ok(status(wt).includes("?? partial.txt"), status(wt).join(", "));
@@ -401,7 +401,7 @@ for (const fixture of chains) {
   test(`${chain}: 4.1 the main checkout is refused: no reset there`, { skip }, () => {
     const main = repo();
     const start = head(main);
-    writeMetaFile(main, { chain, id: "demo", goal: GOAL, isolated: true, branch: "agent-smith/demo", startCommit: null });
+    writeMetaFile(main, { chain, id: "demo", goal: GOAL, isolated: true, branch: "orchestrate/demo", startCommit: null });
     writeLog(main, [entry(1, firstStep, { startSha: start, ok: false, verified: false, result: { status: "failed", note: "x" } })]);
     fs.writeFileSync(path.join(main.root, "partial.txt"), "keep me\n");
     const res = nextIn(main);
@@ -471,7 +471,7 @@ fs.renameSync = (from, to) => {
   if (to === log) {
     const last = fs.readFileSync(log, "utf8").trimEnd().split("\\n").map(JSON.parse).at(-1);
     if (last.${direction} && typeof last.timestamps === "object") {
-      if (JSON.parse(fs.readFileSync(meta)).branch !== "agent-smith/demo") process.exit(87);
+      if (JSON.parse(fs.readFileSync(meta)).branch !== "orchestrate/demo") process.exit(87);
       active = true;
       if (${fault === "before"}) process.exit(86);
     }
@@ -501,7 +501,7 @@ fs.futimesSync = (...args) => {
       const halted = injectTimestampFault(wt, direction, fault);
       if (fault === "error") {
         assert.equal(halted.json?.action, "halt", halted.stdout + halted.stderr);
-        assert.match(halted.json.reason, new RegExp(`Timestamp restoration .*${firstKey}[.]md.*refs/agent-smith/.*injected timestamp fault.*retry next`));
+        assert.match(halted.json.reason, new RegExp(`Timestamp restoration .*${firstKey}[.]md.*refs/orchestrate/.*injected timestamp fault.*retry next`));
         assert.match(readReportFile(wt), /injected timestamp fault/);
       } else {
         assert.equal(halted.status, 86, halted.stdout + halted.stderr);

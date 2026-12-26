@@ -265,7 +265,7 @@ for (const fixture of chains) {
 
     // A live folder and an archived folder for one side: the live one is read.
     const both = side({ totals: [600] });
-    const archived = path.join(both.root, `${archiveRoot}/2026-10-30-demo/agent-smith`);
+    const archived = path.join(both.root, `${archiveRoot}/2026-10-30-demo/orchestrate`);
     fs.mkdirSync(archived, { recursive: true });
     fs.writeFileSync(path.join(archived, "run.jsonl"), JSON.stringify(entry(1, firstStep, { usage: { totalTokens: 9999 } })) + "\n");
     const res2 = compare(both, side({ totals: [1000] }));
@@ -301,16 +301,16 @@ for (const fixture of chains) {
   function archivedProject(names, { log = null } = {}) {
     const project = makeProject({ id: "demo" });
     removeTree(project.changeDir);
-    for (const name of names) fs.mkdirSync(path.join(project.root, archiveRoot, name, "agent-smith"), { recursive: true });
+    for (const name of names) fs.mkdirSync(path.join(project.root, archiveRoot, name, "orchestrate"), { recursive: true });
     if (log) {
-      const agentDir = path.join(project.root, archiveRoot, names[0], "agent-smith");
+      const agentDir = path.join(project.root, archiveRoot, names[0], "orchestrate");
       writeLog({ agentDir }, log);
       writeMetaFile({ agentDir }, { chain, goal: "fix typo", baseSha: "a".repeat(40), outcome: { action: "done" } });
     }
     return project;
   }
 
-  test(`${chain}: 2.8 side lookup: archive, agent-smith folder, relative dir, ambiguity, near misses and a missing log`, () => {
+  test(`${chain}: 2.8 side lookup: archive, orchestrate folder, relative dir, ambiguity, near misses and a missing log`, () => {
     const baseline = side({ totals: [1000] });
 
     const arch = archivedProject(["2026-10-30-demo"], { log: [entry(1, firstStep, { usage: { totalTokens: 600 } })] });
@@ -320,7 +320,7 @@ for (const fixture of chains) {
     assert.equal(fromArchive.json.routed.tokens.total, 600);
     assert.equal(fromArchive.json.dropPercent, 40);
 
-    // The agent-smith folder itself, and a relative project dir.
+    // The orchestrate folder itself, and a relative project dir.
     const routed = side({ totals: [600] });
     const folder = run(routed, ["compare", "demo", "--baseline", baseline.agentDir, "--routed", routed.agentDir]);
     assert.equal(folder.status, 0, folder.stderr);
@@ -340,7 +340,7 @@ for (const fixture of chains) {
     // Near-miss archive names are not this change.
     const near = archivedProject(["2026-10-30-other-demo", "2026-10-30-demo-x"]);
     for (const d of ["2026-10-30-other-demo", "2026-10-30-demo-x"]) {
-      fs.writeFileSync(path.join(near.root, archiveRoot, d, "agent-smith/run.jsonl"), "{}\n");
+      fs.writeFileSync(path.join(near.root, archiveRoot, d, "orchestrate/run.jsonl"), "{}\n");
     }
     const nearRes = compare(routed, near);
     assert.equal(nearRes.status, 1);

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { cleanupAll } from "./helpers.mjs";
 import {
-  PROJECT_POLICY, commitProjectFiles, fixture, launchSetup, projectTools, relChange, setup, wrapper,
+  commitProjectFiles, fixture, launchSetup, projectTools, relChange, setup, wrapper,
 } from "./prepare-run-helpers.mjs";
 import { chains } from "./chains.mjs";
 
@@ -37,8 +37,8 @@ for (const signal of [null, "SIGINT", "SIGTERM"]) {
       const ready = path.join(prefix, "gate-ready");
       const terminated = path.join(prefix, "gate-terminated");
       const late = path.join(prefix, "gate-wrote-after-termination");
-      const record = path.join(prefix, "agent-smith-setup-agent-smith%2Fdemo.pending");
-      const lock = path.join(prefix, "agent-smith-setup-agent-smith%2Fdemo.lock");
+      const record = path.join(prefix, "orchestrate-setup-orchestrate%2Fdemo.pending");
+      const lock = path.join(prefix, "orchestrate-setup-orchestrate%2Fdemo.lock");
       const childCode = `
 import fs from "node:fs";
 process.on("SIGTERM", () => {
@@ -60,7 +60,7 @@ setTimeout(() => process.exit(2), 45000);
 `,
       });
       commitProjectFiles(p, signal
-        ? { [PROJECT_POLICY]: { isolation: { require: true }, readiness: toolName } }
+        ? { [p.policyFile]: { isolation: { require: true }, readiness: toolName } }
         : { "package.json": { dependencies: { fixture: "1" } }, "package-lock.json": "locked" });
       const env = { ...tools.env };
       if (!signal) {

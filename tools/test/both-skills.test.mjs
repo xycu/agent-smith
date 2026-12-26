@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chainFixture } from "../../shared/test/chains.mjs";
 import {
-  cleanupAll, copyShared, init, pluginCopy, readMetaFile, run,
+  cleanupAll, copyShared, init, pluginCopy, readMetaFile, run, writeOverride,
 } from "../../shared/test/helpers.mjs";
 import { fixture } from "../../shared/test/prepare-run-helpers.mjs";
 import { effectiveIsolation, override, success } from "../../shared/test/prepare-run-cases.mjs";
@@ -26,7 +26,7 @@ const exists = (project, rel) => fs.existsSync(path.join(project.root, rel));
 
 test("the anti-stall section and the Bash timeout line are equal in both SKILL.md files", () => {
   const read = (skill, override) => fs.readFileSync(override || path.join(REPO, "skills", skill, "SKILL.md"), "utf8");
-  const texts = [read("10x-pipeline", process.env.SKILL_PATH), read("openspec-pipeline", process.env.OPENSPEC_SKILL_PATH)];
+  const texts = [read("10x-orchestrate", process.env.SKILL_PATH), read("openspec-orchestrate", process.env.OPENSPEC_SKILL_PATH)];
   for (const pattern of [/^## Anti-stall rules\n[\s\S]*?(?=^## )/m, /^Bash timeout: .*$/m]) {
     const [a, b] = texts.map((text) => text.match(pattern)?.[0]);
     assert.ok(a, String(pattern));
@@ -35,7 +35,7 @@ test("the anti-stall section and the Bash timeout line are equal in both SKILL.m
 });
 
 test("the policy fragments of the two skills define no step or prompt twice", () => {
-  const [a, b] = ["10x-pipeline", "openspec-pipeline"]
+  const [a, b] = ["10x-orchestrate", "openspec-orchestrate"]
     .map((skill) => JSON.parse(fs.readFileSync(path.join(REPO, "skills", skill, "policy.json"), "utf8")));
   for (const block of ["steps", "prompts"]) {
     assert.deepEqual(Object.keys(a[block]).filter((key) => Object.hasOwn(b[block], key)), [], block);
@@ -44,22 +44,22 @@ test("the policy fragments of the two skills define no step or prompt twice", ()
 
 test("a prompt reference reaches the files of either skill", () => {
   const text = (part) => promptText({ prompts: { t: [part] } }, "t");
-  for (const [skill, file] of [["10x-pipeline", "plan-review-apply.md"], ["openspec-pipeline", "os-archive.md"]]) {
+  for (const [skill, file] of [["10x-orchestrate", "plan-review-apply.md"], ["openspec-orchestrate", "os-archive.md"]]) {
     assert.equal(text(`@${skill}/prompts/${file}`), fs.readFileSync(path.join(REPO, "skills", skill, "prompts", file), "utf8").trim());
   }
-  assert.equal(text("@10x-pipeline/prompts/advisor.md"), text("@prompts/advisor.md"));
+  assert.equal(text("@10x-orchestrate/prompts/advisor.md"), text("@prompts/advisor.md"));
 });
 
 test("an unreadable OpenSpec policy fragment halts init and names the file (ADR-013 Amendment 1)", () => {
   const copy = pluginCopy();
-  const fragment = path.join(copy.root, "skills/openspec-pipeline/policy.json");
+  const fragment = path.join(copy.root, "skills/openspec-orchestrate/policy.json");
   fs.writeFileSync(fragment, "{ not json");
   const project = tenx.makeProject();
   const res = run(project, ["init", project.id, "--goal", "fix typo"], { script: copy.route });
   assert.equal(res.status, 1, res.stdout);
   assert.equal(res.json.action, "halt");
   assert.equal(res.json.reason, `Cannot read ${fragment}`);
-  assert.equal(fs.existsSync(path.join(project.root, "context/changes", project.id, "agent-smith/run.jsonl")), false);
+  assert.equal(fs.existsSync(path.join(project.root, "context/changes", project.id, "orchestrate/run.jsonl")), false);
 });
 
 test("a change to the OpenSpec rules moves only the ruleFiles provenance section of a 10x run", () => {
@@ -71,7 +71,7 @@ test("a change to the OpenSpec rules moves only the ruleFiles provenance section
     return readMetaFile(project).provenance.sections;
   };
   const before = record();
-  fs.appendFileSync(path.join(copy.root, "skills/openspec-pipeline/rules/chain.md"), "Changed.\n");
+  fs.appendFileSync(path.join(copy.root, "skills/openspec-orchestrate/rules/chain.md"), "Changed.\n");
   const after = record();
   assert.notEqual(after.ruleFiles, before.ruleFiles);
   assert.deepEqual({ ...after, ruleFiles: null }, { ...before, ruleFiles: null });
@@ -90,7 +90,7 @@ test("policy projection follows changed shipped defaults and OpenSpec fragments"
   fs.cpSync(path.join(REPO, "skills"), path.join(plugin, "skills"), { recursive: true });
   const script = path.join(plugin, "shared/scripts/prepare-run.mjs");
   const base = path.join(plugin, "shared/policy.json");
-  const fragment = path.join(plugin, "skills/openspec-pipeline/policy.json");
+  const fragment = path.join(plugin, "skills/openspec-orchestrate/policy.json");
   fs.writeFileSync(base, JSON.stringify({ isolation: { require: false, branchPrefix: "base/" } }));
   fs.writeFileSync(fragment, JSON.stringify({ isolation: { require: true, branchPrefix: "fragment/" } }));
   override(p, { isolation: {} });
@@ -155,16 +155,16 @@ test("damaged OpenSpec metadata halts inference while explicit status and archiv
   const inferred = run(project, args);
   assert.equal(inferred.status, 1, inferred.stdout);
   assert.equal(inferred.json.action, "halt");
-  assert.ok(inferred.json.reason.includes(`${path.join(project.root, archive, "agent-smith/meta.json")}: Expected a JSON object`));
+  assert.ok(inferred.json.reason.includes(`${path.join(project.root, archive, "orchestrate/meta.json")}: Expected a JSON object`));
   const verified = run(project, [...args, "--chain", "openspec"]);
   assert.equal(verified.status, 0, verified.stdout);
   assert.equal(verified.json.archived, true);
   assert.equal(verified.json.path, archive);
 
   const tenxArchive = path.join(project.root, "context/archive/2026-02-04-demo");
-  fs.mkdirSync(path.join(tenxArchive, "agent-smith"), { recursive: true });
+  fs.mkdirSync(path.join(tenxArchive, "orchestrate"), { recursive: true });
   fs.writeFileSync(path.join(tenxArchive, "change.md"), "---\nstatus: archived\narchived_at: 2026-02-04\n---\n");
-  fs.writeFileSync(path.join(tenxArchive, "agent-smith/meta.json"), "[]");
+  fs.writeFileSync(path.join(tenxArchive, "orchestrate/meta.json"), "[]");
   const collision = run(project, args);
   assert.equal(collision.status, 0, collision.stdout);
   assert.equal(collision.json.archived, true);
@@ -177,17 +177,34 @@ test("a 10x change that reuses the name of an archived OpenSpec run is a 10x run
   moveToArchive(project, "2026-02-03");
   fs.mkdirSync(project.tenxChangeDir, { recursive: true });
   fs.writeFileSync(path.join(project.tenxChangeDir, "change.md"), "---\nchange_id: demo\nstatus: planned\n---\n");
+  writeOverride({ ...project, policyFile: chainFixture("10x").policyPath });
   const res = run(project, ["init", "demo", "--goal", "Add a thing"]);
   assert.equal(res.status, 0, res.stdout);
   assert.equal(res.json.action, "run");
   assert.equal(res.json.step, "plan");
-  const meta = JSON.parse(fs.readFileSync(path.join(project.tenxChangeDir, "agent-smith/meta.json"), "utf8"));
+  const meta = JSON.parse(fs.readFileSync(path.join(project.tenxChangeDir, "orchestrate/meta.json"), "utf8"));
   assert.equal(meta.chain, undefined);
   for (const args of [["status", "demo"], ["status", "demo", "--chain", "10x"]]) {
     const status = run(project, args);
     assert.equal(status.status, 0, status.stdout);
     assert.equal(status.json.openspec, undefined);
     assert.equal(status.json.steps[0].step, "plan");
+  }
+});
+
+test("a policy file of one chain does not reach a run of the other chain", () => {
+  for (const [chain, other] of [["10x", "openspec"], ["openspec", "10x"]]) {
+    const { makeProject, init: start, firstStep } = chainFixture(chain);
+    const plain = start(makeProject(), "fix typo").json;
+    const project = makeProject();
+    writeOverride({ root: project.root, policyFile: chainFixture(other).policyPath },
+      { ladder: [{ model: "other", effort: "low" }], limits: { maxTotalSteps: "broken" }, prices: { usdPerMillionTokens: { opus: 5 } } });
+    const first = start(project, "fix typo");
+    assert.equal(first.status, 0, first.stdout);
+    assert.deepEqual([first.json.step, first.json.model, first.json.effort], [firstStep, plain.model, plain.effort]);
+    const status = run(project, ["status", "demo", "--chain", chain]).json;
+    assert.equal(status.policyProblem, undefined);
+    assert.equal(status.cost, undefined);
   }
 });
 

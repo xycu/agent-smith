@@ -125,7 +125,7 @@ export function assertSkip(res, pattern) {
 // ---- Phase 2: create or update -----------------------------------------------------
 
 export const COMMENT_URL = `${PR_URL}#issuecomment-99`;
-export const markerOf = (id) => `<!-- agent-smith:pr-report change=${id} -->`;
+export const markerOf = (id) => `<!-- orchestrate:pr-report change=${id} -->`;
 export const postable = { "pr-view": { out: PR_OPEN }, user: { out: "bot\n" }, post: { out: `${COMMENT_URL}\n` }, patch: { out: `${COMMENT_URL}\n` } };
 
 export function postWorld({ id = "demo", project, report, comments = [], answers = {} } = {}) {

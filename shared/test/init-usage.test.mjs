@@ -2,7 +2,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { claudeEnv, cleanupAll, pluginName, readLogEntries, writeLog, writeOverride, writeResult } from "./helpers.mjs";
+import { claudeEnv, cleanupAll, readLogEntries, writeLog, writeOverride, writeResult } from "./helpers.mjs";
 import { chains } from "./chains.mjs";
 import {
   OFF, UNAVAILABLE, HEADLESS, TRANSCRIPT, TELEMETRY, WRONG_VERSION, PRIVATE, PIN, fakeCodex, init,
@@ -51,7 +51,7 @@ function nothingStored(project) {
   for (const name of ["run.jsonl", "meta.json"]) assert.ok(!fs.existsSync(path.join(project.agentDir, name)), name);
 }
 
-for (const { id: chain, makeProject: make, skill } of chains) {
+for (const { id: chain, makeProject: make, skill, policyPath } of chains) {
   test(chain + " defaults to the readable session transcript and replays its saved source after policy edits", () => {
     const project = { ...make({ policy: { claudeCapture: { require: true } } }), chain };
     const fake = fakeCodex(project);
@@ -103,8 +103,8 @@ for (const { id: chain, makeProject: make, skill } of chains) {
       assert.match(reason, wording, label);
       assert.match(reason, /node "\/[^"]+\/scripts\/claude-capture\.mjs"/, label);
       assert.match(reason, /outside Claude Code/, label);
-      assert.ok(reason.includes(`/${pluginName}:${skill} ${project.id} again in that session with the same flags`), label);
-      assert.ok(reason.includes('{ "claudeCapture": { "require": false } } in context/foundation/agent-smith-policy.json'), label);
+      assert.ok(reason.includes(`/${skill} ${project.id} again in that session with the same flags`), label);
+      assert.ok(reason.includes(`{ "claudeCapture": { "require": false } } in ${policyPath}`), label);
       assert.match(reason, /Nothing was written\.$/, label);
       nothingStored(project);
     }

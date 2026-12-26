@@ -1,6 +1,6 @@
 # ADR-015: Rerun a step unchanged after an orchestrator fault, with no failed attempt
 
-- **Status:** Accepted (implemented by the unattended `neutral-orchestrator-retry` run), as amended by ADR-022. Neutral retries replay the stored dispatch under the validated cap. [Router](../../skills/10x-pipeline/scripts/route.mjs) · [Retry tests](../../skills/10x-pipeline/test/neutral.test.mjs)
+- **Status:** Accepted (implemented by the unattended `neutral-orchestrator-retry` run), as amended by ADR-022. Neutral retries replay the stored dispatch under the validated cap. [Router](../../shared/scripts/route.mjs) · [Retry tests](../../skills/10x-orchestrate/test/neutral.test.mjs)
 - **Date:** 2026-11-09
 - **Deciders:** the repository owner (the request in `change.md`, 2026-11-09, which named this record ADR-015); unattended plan and implementation runs of change `neutral-orchestrator-retry` for the readings D1 to D8 below
 - **Origin:** change `neutral-orchestrator-retry` (`context/changes/neutral-orchestrator-retry/change.md`, `plan.md` and `reviews/plan-review.md`). It adds a result status next to the result intake of ADR-010 and ADR-013; no earlier decision is superseded.

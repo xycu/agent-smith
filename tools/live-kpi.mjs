@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import policy from "../shared/policy.json" with { type: "json" };
-import tenx from "../skills/10x-pipeline/policy.json" with { type: "json" };
+import tenx from "../skills/10x-orchestrate/policy.json" with { type: "json" };
 import codex from "../shared/codex-policy.json" with { type: "json" };
-import openspec from "../skills/openspec-pipeline/policy.json" with { type: "json" };
+import openspec from "../skills/openspec-orchestrate/policy.json" with { type: "json" };
 import { accountingFor, readBoundedFile } from "../shared/scripts/usage.mjs";
 
 const CHANGE = "collapse-dashes";
@@ -198,7 +198,7 @@ function readSource(root, file, maxBytes) {
 }
 
 function routerSources(runRoot, chain) {
-  const directory = path.join(runRoot ?? "", chain === "10x" ? "context" : "openspec", "changes", CHANGE, "agent-smith");
+  const directory = path.join(runRoot ?? "", chain === "10x" ? "context" : "openspec", "changes", CHANGE, "orchestrate");
   return {
     meta: readSource(runRoot, path.join(directory, "meta.json"), 1024 * 1024),
     log: readSource(runRoot, path.join(directory, "run.jsonl"), 16 * 1024 * 1024),

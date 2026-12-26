@@ -4,12 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  cleanupAll, run, writeOverride, writeResult, readLogEntries, writeLog, entry, gitInit, commitFiles, git,
+  cleanupAll, run, writeOverride, writeResult, readLogEntries, writeLog, entry, gitInit, commitFiles, git, policyFile,
 } from "./helpers.mjs";
 import {
   codexFixture, execute, calls, metadataCalls, discoveryCalls, setMode, startRunner, waitForFile,
   runnerLeftovers,
 } from "./codex-helpers.mjs";
+import { OLD_POLICY_FILE, OLD_POLICY_HALT } from "../scripts/chains.mjs";
 import { chains } from "./chains.mjs";
 import {
   PRESET, modelLadder, assertNativeSuspension, reply, failedRoot, failedTurn, archiveFixture,
@@ -114,7 +115,7 @@ for (const { id: chain } of chains) {
 
   test(`${chain}: malformed policy remains a structured pre-spawn failure`, () => {
     const w = codexFixture(chain);
-    fs.writeFileSync(path.join(w.project.root, "context/foundation/agent-smith-policy.json"), "broken");
+    fs.writeFileSync(policyFile(w.project), "broken");
     const result = execute(w);
     assert.equal(result.json.launched, false);
     assert.equal(result.json.completed, false);
@@ -124,10 +125,23 @@ for (const { id: chain } of chains) {
     assert.deepEqual(runnerLeftovers(w), []);
   });
 
+  test(`${chain}: a leftover policy of version 1 stops the runner before the launch`, () => {
+    const w = codexFixture(chain);
+    const old = path.join(w.project.root, OLD_POLICY_FILE);
+    fs.mkdirSync(path.dirname(old), { recursive: true });
+    fs.writeFileSync(old, "{}");
+    const before = snapshot(w.project.agentDir);
+    const result = execute(w);
+    assert.equal(result.json.launched, false);
+    assert.ok(result.json.reason.includes(OLD_POLICY_HALT), result.json.reason);
+    assert.deepEqual(calls(w.fixture), []);
+    assert.deepEqual(snapshot(w.project.agentDir), before);
+  });
+
   test(`${chain}: an archived name in another chain does not capture a live run`, () => {
     const w = codexFixture(chain);
     const other = chain === "10x" ? "openspec/changes/archive" : "context/archive";
-    const target = path.join(w.project.root, other, "2026-01-01-demo/agent-smith");
+    const target = path.join(w.project.root, other, "2026-01-01-demo/orchestrate");
     fs.mkdirSync(target, { recursive: true });
     fs.writeFileSync(path.join(target, "meta.json"), JSON.stringify({ id: "demo", chain: chain === "10x" ? "openspec" : "10x" }));
     assert.equal(execute(w).status, 0);
@@ -343,7 +357,7 @@ for (const { id: chain } of chains) {
     assert.equal(result.json.result.status, "done");
     assert.match(result.json.reply, /^RESULT:/);
     assert.equal(fs.existsSync(p.changeDir), false);
-    assert.deepEqual(snapshot(path.join(moved, "agent-smith")), before);
+    assert.deepEqual(snapshot(path.join(moved, "orchestrate")), before);
     assert.equal(git(p, ["rev-parse", "HEAD"]), oldHead, "runner does not commit or sweep child work");
     assert.equal(execute(w).json.launched, false, "moved archive cannot run twice");
     assert.deepEqual(runnerLeftovers(w), []);

@@ -79,7 +79,7 @@ for (const [chain, absent] of [["10x", "openspec"], ["openspec", "10x"]]) {
     const started = run(other, missing);
     assert.equal(started.json?.action, "run", started.stdout + started.stderr);
     fs.cpSync(p.changeDir, path.join(other.root, fixture.liveRoot, p.id), {
-      recursive: true, filter: file => path.basename(file) !== "agent-smith",
+      recursive: true, filter: file => path.basename(file) !== "orchestrate",
     });
     const existing = snapshot(other.root);
     const collision = run(other, init, { script });
@@ -91,17 +91,17 @@ for (const [chain, absent] of [["10x", "openspec"], ["openspec", "10x"]]) {
   test(chain + " alone prepares a linked worktree and starts an isolated run", () => {
     const p = fixture.makeProject({ policy: { isolation: { require: true } } });
     gitInit(p);
-    git(p, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
+    git(p, ["add", "--", chain === "openspec" ? "openspec" : "context"]);
     git(p, ["commit", "-qm", "test: seed isolated change"]);
     const env = gitEnv(p);
     const setup = run(p, [p.id, "--chain", chain], { env, script: path.join(scripts, "prepare-run.mjs") });
     assert.equal(setup.json?.reason, null, setup.stdout + setup.stderr);
     const root = setup.json.runRoot;
-    assert.equal(root, path.join(p.root, ".claude/worktrees/agent-smith-demo"));
+    assert.equal(root, path.join(p.root, ".claude/worktrees/orchestrate-demo"));
     const first = run({ root }, init, { env, script: path.join(scripts, "route.mjs") });
     assert.equal(first.json?.action, "run", first.stdout + first.stderr);
     assert.equal(first.json.step, fixture.firstStep);
-    assert.equal(readMetaFile({ agentDir: path.join(root, fixture.liveRoot, p.id, "agent-smith") }).isolated, true);
+    assert.equal(readMetaFile({ agentDir: path.join(root, fixture.liveRoot, p.id, "orchestrate") }).isolated, true);
     assert.equal(fs.existsSync(p.agentDir), false);
   });
 }

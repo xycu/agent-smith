@@ -65,8 +65,8 @@ export const ROUTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 
 // The shipped rule folders of ADR-023, read here without the router code.
 const RULE_DIRS = {
-  "10x": path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills/10x-pipeline/rules"),
-  openspec: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills/openspec-pipeline/rules"),
+  "10x": path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills/10x-orchestrate/rules"),
+  openspec: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills/openspec-orchestrate/rules"),
 };
 const readRule = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim() : "");
 
@@ -91,9 +91,12 @@ export function scratch({ id = "demo", nest = null } = {}) {
   return { base, root, id };
 }
 
+// The project policy of the chain that made the project.
+export const policyFile = (project) => path.join(project.root, project.policyFile ?? "context/foundation/orchestrate-policy.json");
+
 // A test can opt into the real isolation and capture gates by supplying its own settings.
 export function writeOverride(project, policy = {}) {
-  const file = path.join(project.root, "context/foundation/agent-smith-policy.json");
+  const file = policyFile(project);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify({
     isolation: { require: false }, claudeCapture: { require: false },
@@ -279,15 +282,15 @@ export function chainRepo(fixture) {
 
   // A linked worktree of `main` under .claude/worktrees/, on a new branch, as the orchestrator makes it.
   // The returned project object points at the run root inside the worktree.
-  function worktree(main, branch = `agent-smith/${main.id}`, name = `agent-smith-${main.id}`) {
+  function worktree(main, branch = `orchestrate/${main.id}`, name = `orchestrate-${main.id}`) {
     const top = path.join(main.base, ".claude/worktrees", name);
     git(main, ["worktree", "add", "-q", "-b", branch, top]);
     const prefix = path.relative(main.base, main.root);
     const root = prefix ? path.join(top, prefix) : top;
     const changeDir = path.join(root, fixture.liveRoot, main.id);
     return {
-      id: main.id, base: main.base, top, root, changeDir,
-      agentDir: path.join(changeDir, "agent-smith"), planFile: main.planFile ? path.join(changeDir, "plan.md") : null,
+      id: main.id, base: main.base, top, root, policyFile: main.policyFile, changeDir,
+      agentDir: path.join(changeDir, "orchestrate"), planFile: main.planFile ? path.join(changeDir, "plan.md") : null,
     };
   }
 

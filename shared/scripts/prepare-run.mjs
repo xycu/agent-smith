@@ -1,10 +1,10 @@
 // Shared pre-init setup. Router state and recovery remain owned by the router.
-import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, loadChains } from "./chains.mjs";
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, OLD_POLICY_FILE, OLD_POLICY_HALT, OLD_STATE_DIR, STATE_DIR, loadChains, oldRunHalt } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ID_RE, firstLine, spawn, isEntryPoint } from "./pr-common.mjs";
 import { prepareProjectGates } from "./prepare-run-gates.mjs";
-import { readPolicyObject, readIsolationPolicy, isolationEnabled, integrationBranch, runBranch, runBranchName, validateRunBranch, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
+import { readPolicyObject, readIsolationPolicy, isolationEnabled, integrationBranch, runBranch, runBranchName, validateRunBranch, oldRunAt, oldRunFiles, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
 
 const USAGE = "Usage: prepare-run.mjs <id> [--chain 10x|openspec] [--cleanup]";
 // The timeout regression test lowers the per-call limit to exercise subprocess termination quickly.
@@ -108,6 +108,12 @@ function branchExists(branch) {
   return checked(git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`]), "read run branch", [0, 1]).status === 0;
 }
 
+// `file` is relative to the top of the repository. Without --full-tree Git reads it relative to the current folder.
+function inTree(commit, ...files) {
+  const found = gitText(["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit, "--", ...files.map((file) => `:(literal)${file}`)]).split("\0");
+  return files.find((file) => found.includes(file)) ?? null;
+}
+
 function registeredWorktrees() {
   return gitText(["worktree", "list", "--porcelain", "-z"]).split("\0\0").filter(Boolean).map((record) => {
     const fields = record.split("\0");
@@ -138,6 +144,29 @@ function savedRunCandidates(opts, prefix, change, common, current) {
   return candidates;
 }
 
+function refuseOldRun(id, place) {
+  if (place) throw new Error(oldRunHalt(id, place));
+}
+
+function refuseOldRunOnBranch(id, prefix, branch) {
+  if (!branchExists(branch)) return;
+  const file = inTree(`refs/heads/${branch}`, ...oldRunFiles(id).map((name) => `${prefix}${name}`));
+  refuseOldRun(id, file && `branch ${branch}, ${file}`);
+}
+
+// Git keeps the registration of a worktree whose folder is gone, so the branches are always searched too.
+function refuseOldRunElsewhere(id, prefix) {
+  for (const { worktree } of registeredWorktrees()) refuseOldRun(id, oldRunAt(path.resolve(worktree, prefix), id));
+  for (const suffix of ["", "-baseline"]) refuseOldRunOnBranch(id, prefix, `${OLD_STATE_DIR}/${id}${suffix}`);
+}
+
+// With a custom prefix both versions use the same branch. The copy of an interrupted old setup may be incomplete.
+function refuseOldSetup(id, prefix, common, branch) {
+  refuseOldRunOnBranch(id, prefix, branch);
+  const marker = path.join(common, `${OLD_STATE_DIR}-setup-${encodeURIComponent(branch)}.pending`);
+  if (lstat(marker)) throw new Error(`An agent-smith setup of branch ${branch} is not complete, see ${marker}. Finish that setup with the last 1.x release. Nothing was written.`);
+}
+
 function outsidePaths(prefix, change) {
   const selected = `${prefix}${change}/`;
   const records = gitText(["status", "--porcelain=v1", "-z", "--untracked-files=all"]).split("\0");
@@ -155,7 +184,7 @@ function outsidePaths(prefix, change) {
 }
 
 function addExclude(prefix, id, result) {
-  const ignored = checked(git(["check-ignore", "-q", "--", `.claude/worktrees/agent-smith-${id}/x`]), "check local ignore", [0, 1]);
+  const ignored = checked(git(["check-ignore", "-q", "--", `.claude/worktrees/orchestrate-${id}/x`]), "check local ignore", [0, 1]);
   if (ignored.status === 0) return;
   const file = gitText(["rev-parse", "--path-format=absolute", "--git-path", "info/exclude"]);
   let text = "";
@@ -207,7 +236,7 @@ function copyChange(source, destination, worktree) {
 }
 
 function setupMarkerBase(common, branch) {
-  return path.join(common, `agent-smith-setup-${encodeURIComponent(branch)}`);
+  return path.join(common, `orchestrate-setup-${encodeURIComponent(branch)}`);
 }
 
 function acquireSetupLock(common, branch) {
@@ -295,7 +324,7 @@ function writePending(file, pending) {
 }
 
 function routerState(changeDir) {
-  const state = path.join(changeDir, "agent-smith");
+  const state = path.join(changeDir, STATE_DIR);
   return { meta: lstat(path.join(state, "meta.json")), log: lstat(path.join(state, "run.jsonl")) };
 }
 
@@ -326,6 +355,7 @@ function pendingOrigin(pending, file) {
 }
 
 async function prepare(opts, result, signal) {
+  refuseOldRun(opts.id, oldRunAt(result.root, opts.id));
   const inside = git(["rev-parse", "--is-inside-work-tree"]);
   if (inside.missing || (inside.status === 128 && /not a git repository/i.test(inside.stderr))) {
     result.case = "opt-out";
@@ -338,7 +368,9 @@ async function prepare(opts, result, signal) {
     result.runRoot = result.root;
     return;
   }
-  const config = readIsolationPolicy(result.root);
+  const prefix = gitText(["rev-parse", "--show-prefix"]);
+  refuseOldRunElsewhere(opts.id, prefix);
+  const config = readIsolationPolicy(result.root, opts.chain);
   const gitDir = gitText(["rev-parse", "--absolute-git-dir"]);
   const common = gitText(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
   const current = checked(git(["symbolic-ref", "--quiet", "--short", "HEAD"]), "read current branch", [0, 1]).stdout.replace(/\n$/, "");
@@ -355,8 +387,10 @@ async function prepare(opts, result, signal) {
     result.runRoot = result.root;
     return;
   }
+  if (gitDir !== common && current.startsWith(`${OLD_STATE_DIR}/`) && !current.startsWith(config.branchPrefix ?? "orchestrate/")) {
+    throw new Error(`Branch ${current} is a run branch of version 1. A run that starts here would publish its commits. Start from the original project root. Nothing was written.`);
+  }
   const baseBranch = integrationBranch(config, git);
-  const prefix = gitText(["rev-parse", "--show-prefix"]);
   const change = `${chainInfo(opts.chain).liveRoot}/${opts.id}`;
   let invocation = readRunIdentity(path.join(result.root, change));
   if (invocation && !Object.hasOwn(invocation, "isolated") && !Object.hasOwn(invocation, "branch")
@@ -372,14 +406,14 @@ async function prepare(opts, result, signal) {
     const runs = saved.map((record) => `${record.meta.branch ?? record.branch} at ${record.worktree}`).sort().join(", ");
     throw new Error(`${error.message}. Restore isolation.branchPrefix to match the recorded branch of the saved run (${runs}) and resume its original worktree`);
   }
-  const inRun = gitDir !== common && current.startsWith(config.branchPrefix ?? "agent-smith/");
+  const inRun = gitDir !== common && current.startsWith(config.branchPrefix ?? "orchestrate/");
   let branch = inRun ? current : invocation?.branch ?? generated;
   const validateSelected = (worktree, expected) => {
     const root = path.resolve(worktree, prefix);
     const meta = readRunIdentity(path.join(root, change));
     if (meta) {
       validateRunIdentity(meta, config, opts.id, opts.chain, expected, git);
-      const selectedConfig = readIsolationPolicy(root);
+      const selectedConfig = readIsolationPolicy(root, opts.chain);
       if (!isolationEnabled(selectedConfig)) throw new Error(`Restore isolation.require before resuming recorded branch ${meta.branch}`);
       validateRunIdentity(meta, selectedConfig, opts.id, opts.chain, expected, git);
     }
@@ -400,12 +434,13 @@ async function prepare(opts, result, signal) {
   // An incomplete checkout may carry a different isolation policy than its origin.
   if (!inRun && current !== branch) checkCurrentPending();
   validateRunBranch(config, opts.id, branch, git, savedBranch);
+  refuseOldSetup(opts.id, prefix, common, branch);
   await withSetupLock(common, branch, async (file) => {
     const registrations = registeredWorktrees();
     const registered = registrations.find((entry) => entry.branch === branch)?.worktree ?? null;
     const exists = branchExists(branch);
     const source = path.join(result.root, change);
-    const expectedWorktree = path.join(result.root, ".claude/worktrees", `agent-smith-${opts.id}`);
+    const expectedWorktree = path.join(result.root, ".claude/worktrees", `orchestrate-${opts.id}`);
     const isExpectedPath = (entry) => path.resolve(entry.worktree) === expectedWorktree;
     let pending = readPending(file);
     if (pending) {
@@ -435,7 +470,7 @@ async function prepare(opts, result, signal) {
       result.case = "in-run-worktree";
       result.worktree = gitText(["rev-parse", "--show-toplevel"]);
     } else if (!exists) {
-      if (fs.existsSync(path.join(source, "agent-smith/meta.json"))) {
+      if (fs.existsSync(path.join(source, STATE_DIR, "meta.json"))) {
         result.case = "in-flight-main";
         result.branch = null;
         result.runRoot = result.root;
@@ -446,6 +481,8 @@ async function prepare(opts, result, signal) {
       checkCopyParents(expectedWorktree, result.root);
       const startCommit = gitText(["rev-parse", "--verify", "HEAD^{commit}"]);
       if (!COMMIT_RE.test(startCommit)) throw new Error("Cannot verify the original HEAD commit");
+      // The readiness gate reads the committed policy only after the worktree exists, and a retry keeps this commit.
+      if (inTree(startCommit, `${prefix}${OLD_POLICY_FILE}`)) throw new Error(OLD_POLICY_HALT);
       checkFreshBase(startCommit, baseBranch, result);
       addExclude(prefix, opts.id, result);
       result.notInRun = outsidePaths(prefix, change);
@@ -464,15 +501,15 @@ async function prepare(opts, result, signal) {
         result.case = "reused";
       } else {
         const branchObject = (file) => {
-          const tree = gitText(["ls-tree", "-r", "--name-only", "-z", branch, "--", `:(literal)${file}`]);
-          if (!tree.split("\0").includes(file)) return null;
+          if (!inTree(branch, file)) return null;
           const value = JSON.parse(gitText(["show", `${branch}:${file}`]));
           if (!isObject(value)) throw new Error(`Saved ${file} must hold a JSON object`);
           return value;
         };
-        const projectPolicy = branchObject(`${prefix}context/foundation/agent-smith-policy.json`) ?? {};
-        const selectedConfig = readIsolationPolicy(result.root, undefined, projectPolicy);
-        const meta = branchObject(`${prefix}${change}/agent-smith/meta.json`);
+        if (inTree(branch, `${prefix}${OLD_POLICY_FILE}`)) throw new Error(OLD_POLICY_HALT);
+        const projectPolicy = branchObject(`${prefix}${chainInfo(opts.chain).policyFile}`) ?? {};
+        const selectedConfig = readIsolationPolicy(result.root, opts.chain, projectPolicy);
+        const meta = branchObject(`${prefix}${change}/${STATE_DIR}/meta.json`);
         if (meta && ["id", "chain", "isolated", "branch"].some((key) => Object.hasOwn(meta, key))) {
           validateRunIdentity(meta, config, opts.id, opts.chain, branch, git);
           if (!isolationEnabled(selectedConfig)) throw new Error("Restore isolation.require in the saved run before attachment");
@@ -480,7 +517,7 @@ async function prepare(opts, result, signal) {
         }
 
         result.case = "attached";
-        result.worktree = path.join(result.root, ".claude/worktrees", `agent-smith-${opts.id}`);
+        result.worktree = path.join(result.root, ".claude/worktrees", `orchestrate-${opts.id}`);
         checked(git(["worktree", "add", result.worktree, branch]), "attach run worktree");
       }
     }
@@ -519,7 +556,7 @@ async function prepare(opts, result, signal) {
         if (!meta?.isFile() || (log && !log.isFile()) || fs.realpathSync(runRoot) !== runRoot) {
           throw new Error(`Pending setup found ambiguous router state in ${destination}. Inspect ${file} and preserve worktree inputs before recovery`);
         }
-        checkAncestors(runRoot, path.join(destination, "agent-smith/meta.json"));
+        checkAncestors(runRoot, path.join(destination, STATE_DIR, "meta.json"));
         initialized = true;
       }
     }
@@ -532,7 +569,7 @@ async function prepare(opts, result, signal) {
       if (!initialized) {
         if (!pending.copyComplete) writePending(file, { ...pending, copyComplete: true });
         try {
-          await prepareProjectGates(result.worktree, runRoot, setupDeadline, signal, gitText);
+          await prepareProjectGates(result.worktree, runRoot, opts.chain, setupDeadline, signal, gitText);
         } catch (error) {
           throw new Error(`Retry setup from the original project root ${result.root}. ${error.message}`);
         }
@@ -617,13 +654,13 @@ function cleanup(opts, result) {
   if (fs.realpathSync(result.root) !== process.cwd()) throw new Error("Setup root differs from the invocation root");
   if (result.reason !== null || result.runRoot === null) throw new Error("Setup did not succeed");
   if (result.case !== "created" || result.copied !== true) return;
-  const config = readIsolationPolicy(result.root);
+  const config = readIsolationPolicy(result.root, opts.chain);
   if (!isolationEnabled(config)) throw new Error("Cleanup needs the original active isolation policy");
   const change = `${chainInfo(opts.chain).liveRoot}/${opts.id}`;
   const prefix = gitText(["rev-parse", "--show-prefix"]);
   const top = gitText(["rev-parse", "--show-toplevel"]);
   const common = gitText(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-  const expected = path.join(result.root, ".claude/worktrees", `agent-smith-${opts.id}`);
+  const expected = path.join(result.root, ".claude/worktrees", `orchestrate-${opts.id}`);
   const selectedRoot = path.resolve(expected, prefix);
   if (fs.realpathSync(selectedRoot) !== selectedRoot) throw new Error("Cleanup run root is not canonical");
   const original = readRunIdentity(path.join(selectedRoot, change));
@@ -646,9 +683,9 @@ function cleanup(opts, result) {
       || gitText(["-C", result.runRoot, "rev-parse", "--show-prefix"]) !== prefix) {
       throw new Error("Cleanup run is not the registered worktree of this repository and branch");
     }
-    const meta = readPolicyObject(path.join(result.runRoot, change, "agent-smith/meta.json"));
+    const meta = readPolicyObject(path.join(result.runRoot, change, STATE_DIR, "meta.json"));
     validateRunIdentity(meta, config, opts.id, opts.chain, branch, git);
-    const selectedConfig = readIsolationPolicy(result.runRoot);
+    const selectedConfig = readIsolationPolicy(result.runRoot, opts.chain);
     if (!isolationEnabled(selectedConfig)) throw new Error("Cleanup needs the original active isolation policy in the run");
     validateRunIdentity(meta, selectedConfig, opts.id, opts.chain, branch, git);
     const sha = meta.startCommit;

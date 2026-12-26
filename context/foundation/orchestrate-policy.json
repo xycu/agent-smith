@@ -1,0 +1,9 @@
+{
+  "compare": {
+    "targetDropPercent": 30
+  },
+  "limits": {
+    "maxNeutralRetries": 3,
+    "maxFixLoops": 3
+  }
+}

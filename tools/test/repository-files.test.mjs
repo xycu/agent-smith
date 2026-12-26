@@ -14,8 +14,6 @@ const readme = readRepo("README.md");
 
 test("plugin descriptions agree on the explicit pipeline entry point", () => {
   const plugin = JSON.parse(readRepo(".claude-plugin/plugin.json"));
-  const marketplace = JSON.parse(readRepo(".claude-plugin/marketplace.json"));
-  assert.equal(plugin.description, marketplace.plugins[0].description);
   for (const pattern of [/10xDevs/, /OpenSpec/, /explicit slash commands/, /model and effort/]) {
     assert.match(plugin.description, pattern);
   }
@@ -26,7 +24,7 @@ test("README records Claude Code invocation compatibility and acceptance limits"
   assert.ok(start >= 0, "invocation guidance exists");
   const guidance = readme.slice(start, readme.indexOf("\n## ", start));
   for (const text of [
-    "/agent-smith:10x-pipeline", "/agent-smith:openspec-pipeline",
+    "/10x-orchestrate", "/openspec-orchestrate",
     "disable-model-invocation: true", "pipeline this change", "claude -p", "/loop",
     "plain text", "Skill tool", "current user message", "after prose",
     "background work", "idle ceiling", "historical", "unverified", "pending",
@@ -39,7 +37,7 @@ test("README records Claude Code invocation compatibility and acceptance limits"
 
 test("AGENTS assigns routing documentation to the reference for both skills", () => {
   const agents = readRepo("AGENTS.md");
-  assert.match(agents, /Both `skills\/10x-pipeline\/SKILL.md` and `skills\/openspec-pipeline\/SKILL.md` name no literal models, effort levels or tiers/);
+  assert.match(agents, /Both `skills\/10x-orchestrate\/SKILL.md` and `skills\/openspec-orchestrate\/SKILL.md` name no literal models, effort levels or tiers/);
   assert.match(agents, /When you change tier logic[^\n]*update the routing bullets in `docs\/REFERENCE.md`/);
   assert.doesNotMatch(agents, /update the "How the tier moves"/);
 });
@@ -49,11 +47,17 @@ test("the compatibility manifest declares the same shared skills and preserves v
   const marketplace = JSON.parse(readRepo(".claude-plugin/marketplace.json"));
   const manifest = JSON.parse(readRepo(".release-please-manifest.json"));
   assert.equal(plugin.skills, "./skills/");
-  assert.equal(marketplace.plugins[0].name, plugin.name);
-  assert.equal(marketplace.plugins[0].source, "./");
   assert.equal(plugin.version, marketplace.metadata.version);
-  assert.equal(Object.hasOwn(marketplace.plugins[0], "version"), false);
   assert.equal(plugin.version, manifest["."]);
+});
+
+test("the catalog offers the two released builds and moves the users of version 1", () => {
+  const marketplace = JSON.parse(readRepo(".claude-plugin/marketplace.json"));
+  // Installed users of version 1 depend on this entry, so it is never removed.
+  assert.deepEqual(marketplace.renames, { "agent-smith": "10x-orchestrate" });
+  assert.equal(marketplace.name, "10x-orchestrate");
+  assert.deepEqual(marketplace.plugins.map(({ name, source }) => [name, source]), ["10x-orchestrate", "openspec-orchestrate"].map((name) =>
+    [name, { source: "git-subdir", url: "https://github.com/xycu/10x-orchestrate.git", path: `plugins/${name}`, ref: "plugins" }]));
 });
 
 test("project settings cap Claude Code subagent depth at the string 2", () => {
@@ -141,7 +145,7 @@ test("the advisor and contributor indexes point to the records", () => {
   const adrIndex = readRepo("docs/ADR/README.md");
   assert.ok(adrIndex.includes("ADR-009") && adrIndex.includes("advisor"));
   const agents = readRepo("AGENTS.md");
-  for (const part of ["skills/10x-pipeline/test/README.md", "docs/ADR/README.md"]) assert.ok(agents.includes(part), part);
+  for (const part of ["skills/10x-orchestrate/test/README.md", "docs/ADR/README.md"]) assert.ok(agents.includes(part), part);
 });
 
 test("the README documents the init limits and PR comment flag", () => {
@@ -179,7 +183,7 @@ test("AGENTS.md names the script in Hard Rules and Commands and the test index n
   const commands = agents.slice(commandsAt, agents.indexOf("\n## ", commandsAt + 1));
   assert.ok(rules.includes("pr-comment.mjs"));
   assert.ok(commands.includes("pr-comment.mjs"));
-  assert.ok(readRepo("skills/10x-pipeline/test/README.md").includes("pr-comment.test.mjs"));
+  assert.ok(readRepo("skills/10x-orchestrate/test/README.md").includes("pr-comment.test.mjs"));
 });
 
 // ADR prose may discuss the keywords, so ADRs check only rule lines outside fenced code.
@@ -201,7 +205,7 @@ test("ADR rule lines follow the rule form", () => {
 });
 
 test("the types of the commit rule are Conventional Commits types without chore", () => {
-  const policy = JSON.parse(readRepo("skills/10x-pipeline/policy.json"));
+  const policy = JSON.parse(readRepo("skills/10x-orchestrate/policy.json"));
   const COMMIT_RULE = policy.prompts.implement.split("\n").find(line => line.includes("Conventional Commits"));
   const listed = [...COMMIT_RULE.matchAll(/`(feat|fix|refactor|perf|test|docs|chore)`/g)].map((m) => m[1]);
   assert.deepEqual(listed.slice(0, 6), ["feat", "fix", "refactor", "perf", "test", "docs"]);

@@ -197,3 +197,7 @@ Evidence lives in `context/changes/openspec-pipeline/evidence/`.
 - The first Consequence above now reads: one router, one merged plugin policy from two files with disjoint keys, one report format and one override file for both chains.
 - The router stays in `skills/10x-pipeline/scripts/`, so the line "it carries no copy" in D1 stays true; `openspec.mjs` imports `state.mjs` from there.
 - A project override that names `@prompts/os-*.md` halts with "cannot be read"; the fix is `@openspec-pipeline/prompts/os-*.md`.
+
+## Note of 2026-12-26 — Skill name and policy file
+
+Since version 2 the skill is `openspec-orchestrate`, a plugin of its own, and its project policy is `openspec/orchestrate-policy.json`. The two chains no longer share one override file. [ADR-026, Amendment 4](ADR-026-shared-core-and-chain-interface.md#amendment-4--public-names-and-migration-2026-12-26)

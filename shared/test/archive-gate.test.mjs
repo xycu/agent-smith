@@ -86,7 +86,7 @@ for (const [chain, rel] of Object.entries(SKILLS)) {
     const publication = archive.indexOf("do the pull request step");
     assert.ok(verify >= 0 && publication > verify, "verify before publication");
     assert.ok(publication < archive.indexOf("On `archived: false`"));
-    assert.match(archive, /On `archived: true` both steps get `--report "<archivePath>\/agent-smith\/report.md"`/);
+    assert.match(archive, /On `archived: true` both steps get `--report "<archivePath>\/orchestrate\/report.md"`/);
     assert.match(archive, /on `archived: false` both use the default report path/);
     const owner = skill.split("## PR comment (opt-in)")[1].split("\n## ")[0];
     assert.equal(skill.split("`prComment: true`").length - 1, 1);

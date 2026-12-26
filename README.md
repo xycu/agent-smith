@@ -1,10 +1,8 @@
-<p align="center"><img src="assets/agent-smith.jpg.webp" alt="agent-smith header" width="100%"><br><sub>Photo: Warner Bros. Pictures</sub></p>
-
-# agent-smith
+# Orchestrate
 
 🚀 **Ship whole changes with AI, not one prompt at a time.**
 
-A Claude Code plugin that runs 10xDevs and OpenSpec workflows end to end through explicit slash commands. Each step runs in its own subagent, with model and effort routing based on earlier results. [10xDevs](https://10xdevs.pl) · [OpenSpec](https://github.com/Fission-AI/OpenSpec)
+Two plugins for Claude Code and Codex. `10x-orchestrate` runs the 10xDevs workflow and `openspec-orchestrate` runs the OpenSpec workflow, each end to end through one explicit slash command. Each step runs in its own subagent, with model and effort routing based on earlier results. [10xDevs](https://10xdevs.pl) · [OpenSpec](https://github.com/Fission-AI/OpenSpec)
 
 ## ✨ Why you'll love it
 
@@ -18,20 +16,35 @@ A Claude Code plugin that runs 10xDevs and OpenSpec workflows end to end through
 - 📊 **A report to share.** Model, tokens and result per step, posted to your PR with `--pr-comment`.
 - 📉 **Compare token usage.** Use `compare` to measure a routed run against a baseline. The first-attempt discount defaults to `0` while its experiment is pending. [First-attempt experiment](docs/ADR/ADR-010-run-worktree-step-commits-and-rollback.md#ab-result)
 - ⏯️ **Resume anytime.** Run the same command again and it picks up where it stopped.
-- 🔧 **Yours to tune.** Dependency-free Node.js router, every threshold in one policy file.
+- 🔧 **Yours to tune.** Dependency-free Node.js router, every threshold in a policy file.
 
 ## 📦 Install
 
+Install one plugin or both. Each one carries its own copy of the router.
+
+On Claude Code:
+
 ```
-/plugin marketplace add xycu/agent-smith
-/plugin install agent-smith@agent-smith
+/plugin marketplace add xycu/10x-orchestrate
+/plugin install 10x-orchestrate@10x-orchestrate
+/plugin install openspec-orchestrate@10x-orchestrate
 ```
+
+On Codex:
+
+```bash
+codex plugin marketplace add xycu/10x-orchestrate
+codex plugin add 10x-orchestrate@10x-orchestrate
+codex plugin add openspec-orchestrate@10x-orchestrate
+```
+
+If you used version 1, read [Upgrading from agent-smith](#upgrading-from-agent-smith) first.
 
 Needs Claude Code 2.1.292 or later: `${CLAUDE_SKILL_DIR}` in skill content needs 2.1.69 and the `effort` parameter of the Agent tool needs 2.1.292.
 
 Claude model aliases follow the installed Claude Code version. Opus 5.6 and Sonnet 5.6 require Claude Code 2.1.354 or later. [Model configuration](https://code.claude.com/docs/en/model-config)
 
-The scoped Bash guard requires Claude Code 2.1.295+ for fail-closed hook handling, enabled plugin hooks and subagent identity fields. New Claude steps use `agent-smith:step` by default, and Claude archive steps always use it. The guard covers common direct unsafe commands for that identity, also behind common shell shapes (assignment prefixes, subshells, substitutions, redirects) and simple wrappers such as `env`, `sudo` and `xargs`. A step mapped to another agent type relies on its host permissions and shared safety rules. Older supported hosts retain prompt rules and host permission controls, with runtime guard enforcement unverified. S-12 tracks the first fresh Claude delivery, including the guard. S-18 tracks effective protection across supported hosts. The guard plan identifies the live identity and enforcement checks still open. [S-12 `first-unattended-delivery`](context/foundation/roadmap.md#s-12-first-unattended-plan-based-delivery) · [S-18 `verified-step-protection`](context/foundation/roadmap.md#s-18-effective-step-protection-in-the-supported-environment) · [Guard plan, Manual row 2.6](context/archive/2026-11-13-step-subagent-git-guard/plan.md#progress) · [Step safety and coverage](docs/REFERENCE.md#step-safety-and-pre-publication-acceptance)
+The scoped Bash guard requires Claude Code 2.1.295+ for fail-closed hook handling, enabled plugin hooks and subagent identity fields. New Claude steps use the `step` agent of the plugin by default (`10x-orchestrate:step` or `openspec-orchestrate:step`), and Claude archive steps always use it. The guard covers common direct unsafe commands for that identity, also behind common shell shapes (assignment prefixes, subshells, substitutions, redirects) and simple wrappers such as `env`, `sudo` and `xargs`. A step mapped to another agent type relies on its host permissions and shared safety rules. Older supported hosts retain prompt rules and host permission controls, with runtime guard enforcement unverified. S-12 tracks the first fresh Claude delivery, including the guard. S-18 tracks effective protection across supported hosts. The guard plan identifies the live identity and enforcement checks still open. [S-12 `first-unattended-delivery`](context/foundation/roadmap.md#s-12-first-unattended-plan-based-delivery) · [S-18 `verified-step-protection`](context/foundation/roadmap.md#s-18-effective-step-protection-in-the-supported-environment) · [Guard plan, Manual row 2.6](context/archive/2026-11-13-step-subagent-git-guard/plan.md#progress) · [Step safety and coverage](docs/REFERENCE.md#step-safety-and-pre-publication-acceptance)
 
 Fable compatibility checked 2026-11-14. Fable 5.2 requires Claude Code 2.1.321+. With `ANTHROPIC_DEFAULT_FABLE_MODEL` unset, `fable` resolves to Fable 5 in Claude apps gateway sessions and Fable 5.2 elsewhere. Before opting in, check the version requirement for the resolved model, environment/provider mapping, exposed Agent model alias and effort parameters, and account access. The router performs no version or capability detection. [Model configuration](https://code.claude.com/docs/en/model-config) · [Subagents](https://code.claude.com/docs/en/sub-agents)
 
@@ -40,13 +53,13 @@ Fable compatibility checked 2026-11-14. Fable 5.2 requires Claude Code 2.1.321+.
 Both pipelines default to their host’s provider for a fresh run. Add `--provider-mode claude` for Claude throughout, `--provider-mode codex` for OpenAI throughout or `--provider-mode split` to send 10x plan and implement, or OpenSpec propose and ordinary apply, to the other provider. Reviews, repairs and archive stay on the host provider in split mode. Init shows the assignment before launch. Each step shows the actual provider, model and effort.
 
 ```text
-/agent-smith:10x-pipeline <change-id> "what you want built" --provider-mode split
-/agent-smith:openspec-pipeline <change-name> "what you want built" --provider-mode=split
+/10x-orchestrate <change-id> "what you want built" --provider-mode split
+/openspec-orchestrate <change-name> "what you want built" --provider-mode=split
 ```
 
-Omit the flag to resume a run on its original host and mode. Historical mode-less runs retain their recorded ladder-driven semantics. Install the current router and both skills together.
+Omit the flag to resume a run on its original host and mode. Historical mode-less runs retain their recorded ladder-driven semantics.
 
-Use the existing compatibility package for a Claude-plugin archive import into OpenAI, then select the installed pipeline skill through Codex's skill picker. Clean installation and live execution on both hosts remain acceptance checks. [Compatibility import guide](https://developers.openai.com/plugins/guides/submit-claude-plugin.md)
+On Codex, select the installed pipeline skill through the skill picker. Live execution on both hosts remains an acceptance check. To import a Claude plugin archive into OpenAI instead, use the compatibility package. [Compatibility import guide](https://developers.openai.com/plugins/guides/submit-claude-plugin.md)
 
 The shipped Claude policy and Codex preset provide the two default ladders automatically. A single-provider project ladder tunes that provider alone. In a mixed override, each rung tunes its declared provider at its original position. The other provider keeps its shipped rung there. The router validates the effective bounds for each routed role. [Custom ladders and split assignments](docs/REFERENCE.md#codex-and-provider-dispatch)
 
@@ -66,7 +79,7 @@ For both chains, choose a change id or name of 1–100 characters using lowercas
 2. Run it:
 
 ```
-/agent-smith:openspec-pipeline <change-name> "what you want built"
+/openspec-orchestrate <change-name> "what you want built"
 ```
 
 🔁 Propose, apply, verify, with up to two automatic fix loops. A lighter chain: no score, plan review or manual checks.
@@ -90,25 +103,25 @@ For an existing project, preserve customized generated instructions in Git and r
 2. Run it:
 
 ```
-/agent-smith:10x-pipeline <change-id> "what you want built"
+/10x-orchestrate <change-id> "what you want built"
 ```
 
-🔁 Plan, plan review, implement, implementation review, fix. The report lands in `context/changes/<change-id>/agent-smith/report.md` relative to the run root. Default isolation puts that root in `.claude/worktrees/agent-smith-<change-id>/` on branch `agent-smith/<change-id>`, whose pull request carries the report. A successful 10x archive moves it to `context/archive/<created-date>-<change-id>/agent-smith/report.md` in that worktree.
+🔁 Plan, plan review, implement, implementation review, fix. The report lands in `context/changes/<change-id>/orchestrate/report.md` relative to the run root. Default isolation puts that root in `.claude/worktrees/orchestrate-<change-id>/` on branch `orchestrate/<change-id>`, whose pull request carries the report. A successful 10x archive moves it to `context/archive/<created-date>-<change-id>/orchestrate/report.md` in that worktree.
 
 Needs: the skills `10x-plan`, `10x-plan-review`, `10x-goal-implement` and `10x-impl-review`, Node.js 24+ and `git`.
 
-💡 Each run works in its own worktree and ends with its branch pushed and a pull request open for human review. Branches use `isolation.branchPrefix` plus the change id, with `agent-smith/` as the default. agent-smith never merges the PR. A `github.com` remote and `gh` are required. The reference covers configured naming and the `isolation.require: false` opt-out. [Run isolation](docs/REFERENCE.md)
+💡 Each run works in its own worktree and ends with its branch pushed and a pull request open for human review. Branches use `isolation.branchPrefix` plus the change id, with `orchestrate/` as the default. The plugins never merge the PR. A `github.com` remote and `gh` are required. The reference covers configured naming and the `isolation.require: false` opt-out. [Run isolation](docs/REFERENCE.md)
 
 ### Claude Code invocation
 
-Start deliberately with `/agent-smith:10x-pipeline <change-id>` or `/agent-smith:openspec-pipeline <change-name>`. Both skills set `disable-model-invocation: true` so you control when the side-effecting run starts. Claude Code keeps their descriptions out of model context and disables automatic loading from plain-language requests such as `pipeline this change`. Direct user commands remain available. These invocation controls are Claude Code-specific. [Invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
+Start deliberately with `/10x-orchestrate <change-id>` or `/openspec-orchestrate <change-name>`. Both skills set `disable-model-invocation: true` so you control when the side-effecting run starts. Claude Code keeps their descriptions out of model context and disables automatic loading from plain-language requests such as `pipeline this change`. Direct user commands remain available. These invocation controls are Claude Code-specific. [Invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
 
 | Entry point for either pipeline | Documented behavior |
 | --- | --- |
 | Direct slash command | Loads the selected skill. |
 | Plain-language request | Automatic loading is disabled. |
-| `claude -p "/agent-smith:10x-pipeline <change-id>"` or the OpenSpec equivalent | Expands the user-invoked skill command in print mode. |
-| `/loop 5m /agent-smith:10x-pipeline <change-id>` or the OpenSpec equivalent | A scheduled fire delivers the prompt as plain text with automatic skill expansion disabled. |
+| `claude -p "/10x-orchestrate <change-id>"` or the OpenSpec equivalent | Expands the user-invoked skill command in print mode. |
+| `/loop 5m /10x-orchestrate <change-id>` or the OpenSpec equivalent | A scheduled fire delivers the prompt as plain text with automatic skill expansion disabled. |
 | Another skill using the Skill tool | Requires the matching slash command as a separate word in the current user message. |
 
 A matching command at the start of the message invokes the skill directly. A separate command word after prose authorizes Claude to call it through the Skill tool for that message. Integrations need that current-message authorization. [Command placement](https://code.claude.com/docs/en/skills#where-you-write-the-skills-name)
@@ -127,7 +140,7 @@ These compatibility statements follow Anthropic documentation reviewed on 2026-1
 
 ## ⚙️ Configure
 
-Override project-tunable policy keys in `context/foundation/agent-smith-policy.json`. The router loads `shared/policy.json`, then `skills/10x-pipeline/policy.json` and `skills/openspec-pipeline/policy.json` for installed skills, then the project override. The OpenAI ladder lives in `shared/codex-policy.json`. Both chains use `shared/prompts/advisor.md` and `shared/prompts/worktree.md`. No override reaches `shared/rules/top.md` or the rules under `skills/*/rules/` (ADR-023, `skills/10x-pipeline/rules/README.md`).
+Override project-tunable policy keys in one file per chain: `context/foundation/orchestrate-policy.json` for 10x and `openspec/orchestrate-policy.json` for OpenSpec. A run reads only the file of its own chain, so repeat a shared key in both files if you use both chains. The router loads `shared/policy.json`, then `skills/10x-orchestrate/policy.json` and `skills/openspec-orchestrate/policy.json` for installed skills, then the project override. The OpenAI ladder lives in `shared/codex-policy.json`. Both chains use `shared/prompts/advisor.md` and `shared/prompts/worktree.md`. No override reaches `shared/rules/top.md` or the rules under `skills/*/rules/` (ADR-023, `skills/10x-orchestrate/rules/README.md`).
 
 ```json
 { "prices": { "usdPerMillionTokens": { "opus": 30, "sonnet": 6, "haiku": 2, "fable": 12 } } }
@@ -153,16 +166,16 @@ This repository permits the orchestrator → step → child layers. Plugin users
 }
 ```
 
-The cap affects every Claude session in that project, including workflows outside the pipeline. Commit the setting before creating run worktrees, then start a fresh Claude session from the intended project root. Use awaited foreground children with the guarded `agent-smith:step` identity. A Claude Code 2.1.311 headless probe collected its native child. The interactive attempt hit quota. S-14 carried rows 1.3 and 3.4 into S-20 for final-candidate qualification. [Native observations](context/archive/2026-11-16-nested-step-delegation/evidence/capabilities.md#top-level-native-probes) · [S-14 closeout](context/archive/2026-11-16-nested-step-delegation/evidence/acceptance.md#publication-verification-and-archive-closeout) · [S-20 `supported-host-acceptance`](context/foundation/roadmap.md#s-20-recorded-support-across-all-agreed-configurations) · [Subagent depth](docs/REFERENCE.md)
+The cap affects every Claude session in that project, including workflows outside the pipeline. Commit the setting before creating run worktrees, then start a fresh Claude session from the intended project root. Use awaited foreground children with the guarded `step` agent of the plugin. A Claude Code 2.1.311 headless probe collected its native child. The interactive attempt hit quota. S-14 carried rows 1.3 and 3.4 into S-20 for final-candidate qualification. [Native observations](context/archive/2026-11-16-nested-step-delegation/evidence/capabilities.md#top-level-native-probes) · [S-14 closeout](context/archive/2026-11-16-nested-step-delegation/evidence/acceptance.md#publication-verification-and-archive-closeout) · [S-20 `supported-host-acceptance`](context/foundation/roadmap.md#s-20-recorded-support-across-all-agreed-configurations) · [Subagent depth](docs/REFERENCE.md)
 
 ## Observed token coverage
 
-Both pipelines default to the current Claude Code session transcript. Start ordinary Claude Code and run the pipeline. With the default `claudeCapture.require: true`, native Claude startup requires a readable current-session transcript. A missing or ambiguous session halts before run-state writes. For advisory-only startup, set `{ "claudeCapture": { "require": false } }` in `context/foundation/agent-smith-policy.json`. On both chains the router measures a settled native Claude step when `next` consumes its result. The orchestrator supplies the observed Agent ID with `--agent-id` when available. Missing or unfinished evidence records a reason and the pipeline advances. Plain `status` supplies collector input for an eligible late recheck. Native archive usage appears in the final message.
+Both pipelines default to the current Claude Code session transcript. Start ordinary Claude Code and run the pipeline. With the default `claudeCapture.require: true`, native Claude startup requires a readable current-session transcript. A missing or ambiguous session halts before run-state writes. For advisory-only startup, set `{ "claudeCapture": { "require": false } }` in the policy file of the chain. On both chains the router measures a settled native Claude step when `next` consumes its result. The orchestrator supplies the observed Agent ID with `--agent-id` when available. Missing or unfinished evidence records a reason and the pipeline advances. Plain `status` supplies collector input for an eligible late recheck. Native archive usage appears in the final message.
 
 A transcript figure counts distinct assistant messages in the fresh Agent invocation and its attributable children. Requests visible only in telemetry can make the figure an undercount. Status and reports distinguish transcript, verified, unavailable and legacy coverage. A transcript figure on either side of a comparison withholds the savings verdict. For verified request accounting, set `{ "claudeCapture": { "mode": "telemetry" } }` in the same policy file. On macOS or Linux with Node.js 24+, start the launcher from a terminal outside Claude Code in your project root, using your installed plugin’s absolute path.
 
 ```bash
-node "/absolute/path/to/agent-smith/shared/scripts/claude-capture.mjs"
+node "/absolute/path/to/plugin/shared/scripts/claude-capture.mjs"
 ```
 
 Run the script with `--versions` as its only argument to print the minimum supported Claude Code release. The launcher creates a private binding, hook file and OTLP file in local temporary storage and refuses conflicting export settings or managed policy. Run the pipeline in that launcher session. To resume after a halt, use the same change id and flags.
@@ -170,7 +183,7 @@ Run the script with `--versions` as its only argument to print the minimum suppo
 For an unattended run, the print mode starts `claude -p` under the same checks and accepts a few flags and one prompt. One live run has verified every step. Check the coverage of your own run before you compare ([print mode](docs/REFERENCE.md#print-mode)).
 
 ```bash
-node "/absolute/path/to/agent-smith/shared/scripts/claude-capture.mjs" -p --permission-mode auto "<prompt>" </dev/null
+node "/absolute/path/to/plugin/shared/scripts/claude-capture.mjs" -p --permission-mode auto "<prompt>" </dev/null
 ```
 
 Headless Claude on a Codex host records duration only. For OpenAI steps on either host, init checks the Codex CLI version and the collector verifies the invocation's rollout records after execution. [Capture setup, retention, late attachment and rollback](docs/REFERENCE.md#accounting-activation-and-rollback)
@@ -185,7 +198,7 @@ Before enabling the schedule, complete these steps on the default branch.
 
 1. Provision dedicated Anthropic and OpenAI credentials. Verify an **enforced USD 100 spend stop** on each credential or its isolated billing scope. A budget alert only sends a notification. Leave the workflow disabled if the provider cannot enforce the cap. Store the keys as Actions secrets `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
 2. Store the private toolkit's `owner/repo` and a fine-grained token with read-only Contents access to that repository alone as Actions secrets `KPI_10X_TOOLKIT_REPOSITORY` and `KPI_10X_TOOLKIT_TOKEN`. The toolkit keeps each skill under `.claude/skills/<name>` for Claude and `.ai/skills/<name>` for Codex. Each 10x job checks out the toolkit's `main`, so a toolkit push reaches the next measurement. Its `main` must provide the four required 10x skill directories under `skills/`, each with its own `SKILL.md` and support files. The launcher installs them in a disposable user home. The public KPI identifies the checked-out commit by its SHA-256 fingerprint.
-3. On the **Variables** tab, not Secrets, set the repository variable `KPI_RUNS_ENABLED` to `true`. In **Actions → Live KPI runs → Run workflow**, select the default branch and dispatch `weekly`, then `monthly`. A dispatch can narrow the matrix with `chain` (`both`, `10x` or `openspec`) and `provider_mode` (`cadence`, `all`, `claude`, `codex` or `split`). `cadence` keeps the set of the selected cadence. Tick `dry_run` to check setup at no model cost: each job installs the CLIs, checks out the toolkit, runs the fixture tests and checks that the API key secrets exist, then stops before it launches Claude. It uploads a record with `failureStage: "dry-run"` and writes nothing to `kpi-history`. Schedules always run their full set, never as a dry run. The outer `claude -p` session runs on Sonnet at medium effort, in schedules and by default in a dispatch. A dispatch can change it with `host_model` (`opus` or `sonnet`) and `host_effort` (`low` to `max`); `default` keeps the CLI default. The summary shows the orchestrator and the session's cost by model. To repeat a whole matrix, select **Re-run all jobs**. Each attempt has its own history keys. Each measurement job adds its row to the run's summary page, with the names of any tools the session was denied and the headers of any questions it asked (never their inputs or question text). The history job adds a table of the whole matrix that marks missing or rejected configurations. Both are built from the validated records only. The `codex` and `split` modes run only while the repository variable `KPI_CODEX_ENABLED` is `true`. Otherwise every set measures only `claude`, and a dispatch that asks for `codex` or `split` fails before anything is billed ([issue #314](https://github.com/xycu/agent-smith/issues/314)). Unset the variable to disable future measurements.
+3. On the **Variables** tab, not Secrets, set the repository variable `KPI_RUNS_ENABLED` to `true`. In **Actions → Live KPI runs → Run workflow**, select the default branch and dispatch `weekly`, then `monthly`. A dispatch can narrow the matrix with `chain` (`both`, `10x` or `openspec`) and `provider_mode` (`cadence`, `all`, `claude`, `codex` or `split`). `cadence` keeps the set of the selected cadence. Tick `dry_run` to check setup at no model cost: each job installs the CLIs, checks out the toolkit, runs the fixture tests and checks that the API key secrets exist, then stops before it launches Claude. It uploads a record with `failureStage: "dry-run"` and writes nothing to `kpi-history`. Schedules always run their full set, never as a dry run. The outer `claude -p` session runs on Sonnet at medium effort, in schedules and by default in a dispatch. A dispatch can change it with `host_model` (`opus` or `sonnet`) and `host_effort` (`low` to `max`); `default` keeps the CLI default. The summary shows the orchestrator and the session's cost by model. A dispatch can also select another branch to measure its plugins before the merge. Such a run executes the code of that branch with the provider key, keeps its records as workflow artifacts and writes nothing to `kpi-history`. To repeat a whole matrix, select **Re-run all jobs**. Each attempt has its own history keys. Each measurement job adds its row to the run's summary page, with the names of any tools the session was denied and the headers of any questions it asked (never their inputs or question text). The history job adds a table of the whole matrix that marks missing or rejected configurations. Both are built from the validated records only. The `codex` and `split` modes run only while the repository variable `KPI_CODEX_ENABLED` is `true`. Otherwise every set measures only `claude`, and a dispatch that asks for `codex` or `split` fails before anything is billed ([issue #314](https://github.com/xycu/10x-orchestrate/issues/314)). Unset the variable to disable future measurements.
 
 On a fresh GitHub-hosted runner the fixture must pass `node --test` before launch. The live change collapses repeated dashes, so the baseline's `slugify("a---b")` changes from `"a---b"` to `"a-b"`. The 150-minute host deadline leaves 30 minutes of job time for settlement and reporting. After settlement, the launcher runs the tests and the independent acceptance example in the linked worktree without provider credentials.
 
@@ -211,6 +224,42 @@ node tools/live-kpi-diagnostics.mjs decrypt diagnostics.json kpi-diagnostics.pem
 
 Without the variable, or with a key under 3072 bits, the job summary says so and the measurement runs as before.
 
+## Upgrading from agent-smith
+
+Version 2 replaces the plugin `agent-smith` with `10x-orchestrate` and `openspec-orchestrate`. It does not read the live runs or the policy file of version 1, and it stops with a message when it finds one.
+
+1. Finish or archive your open runs with the last 1.x release. Version 2 stops on them. A run that ended but was not archived also counts as open. Version 2 does not notice two kinds of old runs: one whose branch exists only on the remote, and one with a custom `isolation.branchPrefix` that the new policy file does not repeat and whose worktree is gone.
+2. On Claude Code, update the marketplace. It keeps its local name `agent-smith`, and the installed plugin becomes `10x-orchestrate` at the next start of Claude Code. If the new command is missing in that session, start Claude Code once more.
+
+   ```bash
+   claude plugin marketplace update agent-smith
+   ```
+
+   For the OpenSpec chain, install the second plugin too.
+
+   ```bash
+   claude plugin install openspec-orchestrate@agent-smith
+   ```
+
+3. On Codex, replace the marketplace and the plugin. In the last command, use the plugin you need, or run it once for each.
+
+   ```bash
+   codex plugin remove agent-smith@agent-smith
+   codex plugin marketplace remove agent-smith
+   codex plugin marketplace add xycu/10x-orchestrate
+   codex plugin add 10x-orchestrate@10x-orchestrate
+   ```
+
+4. Move the keys of `context/foundation/agent-smith-policy.json` to `context/foundation/orchestrate-policy.json` (10x), `openspec/orchestrate-policy.json` (OpenSpec) or both. Remove the old file and commit the change. In the moved keys, change `@10x-pipeline/…` to `@10x-orchestrate/…`, `@openspec-pipeline/…` to `@openspec-orchestrate/…`, and a custom `isolation.rollback.ref` under `refs/agent-smith/` to one under `refs/orchestrate/`. If `agents.steps` names `agent-smith:step` or `agent-smith:score`, use the agent of the new plugin, for example `10x-orchestrate:step`.
+5. In scripts and schedules, replace `/agent-smith:10x-pipeline` with `/10x-orchestrate` and `/agent-smith:openspec-pipeline` with `/openspec-orchestrate`.
+6. To finish an old run after the update, check out the tag of the last 1.x release in a separate folder and start Claude Code with it. On Codex, add the marketplace with `--ref <tag>`.
+
+   ```bash
+   claude --plugin-dir <checkout>
+   ```
+
+Archived runs need no change: `compare` and `verify-archive` still read them. [What version 2 checks](docs/REFERENCE.md#upgrading-from-agent-smith)
+
 ## 📚 More
 
 - [`docs/REFERENCE.md`](docs/REFERENCE.md): every rule, threshold and edge case.
@@ -219,12 +268,12 @@ Without the variable, or with a key under 3072 bits, the job summary says so and
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — participation standards and conduct reporting.
 - [`AGENTS.md`](AGENTS.md) — repository rules and architectural conventions.
 - [`SECURITY.md`](SECURITY.md): security policy and private reporting process.
-- [Releases](https://github.com/xycu/agent-smith/releases): changelog, [SemVer](https://semver.org) tags `vX.Y.Z`.
+- [Releases](https://github.com/xycu/10x-orchestrate/releases): changelog, [SemVer](https://semver.org) tags `vX.Y.Z`.
 
 ## 📄 License
 
 Copyright (c) 2026 Błażej Ksycki. Project-owned code, documentation and other material are licensed under Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0). You may share unadapted copies for noncommercial purposes with attribution. The license permits producing adaptations for noncommercial purposes, with sharing of adaptations requiring separate permission. Full terms appear in [LICENSE](LICENSE) and the [official license summary](https://creativecommons.org/licenses/by-nc-nd/4.0/).
 
-The additional contribution permission covers noncommercial sharing of project-owned adaptations through forks and pull requests to propose or review contributions to agent-smith. Incoming contribution terms cover the maintainer's revision, incorporation and distribution of future contributions under the project's licensing terms, with contributors retaining ownership. [Contribution permission](CONTRIBUTING.md#contribution-permission) · [Incoming contribution terms](CONTRIBUTING.md#incoming-contribution-terms)
+The additional contribution permission covers noncommercial sharing of project-owned adaptations through forks and pull requests to propose or review contributions to this project. Incoming contribution terms cover the maintainer's revision, incorporation and distribution of future contributions under the project's licensing terms, with contributors retaining ownership. [Contribution permission](CONTRIBUTING.md#contribution-permission) · [Incoming contribution terms](CONTRIBUTING.md#incoming-contribution-terms)
 
-Separately credited third-party material, including the header image and bundled OpenSpec skills with MIT notices, retains its own rights and terms. Earlier versions remain governed by the license supplied with them. For permissions beyond CC BY-NC-ND 4.0, contact Błażej Ksycki at [blazej@ksycki.pl](mailto:blazej@ksycki.pl).
+Separately credited third-party material, including bundled OpenSpec skills with MIT notices, retains its own rights and terms. Earlier versions remain governed by the license supplied with them. For permissions beyond CC BY-NC-ND 4.0, contact Błażej Ksycki at [blazej@ksycki.pl](mailto:blazej@ksycki.pl).
