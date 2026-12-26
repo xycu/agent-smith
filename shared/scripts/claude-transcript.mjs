@@ -322,7 +322,7 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
       inspectCalls(record, calls, id);
     });
 
-    // Mark the ancestors once across all messages. The final assistant must be the only countable tip.
+    // Mark the ancestors once across all messages. The final assistant must be the only tip of a response that no other message continued.
     const ancestors = new Set();
     const assistants = [...nodes].filter(([, node]) => node.message);
     for (const [, node] of assistants) {
@@ -361,9 +361,9 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
     for (const [uuid, node] of nodes) {
       if (node.type === "user" && uuid !== promptId) fail("ambiguous-history");
       if (lineage.has(uuid)) continue;
-      if (node.type === "assistant" ? !parallelCall(node, chainAnchor(nodes, uuid, lineage, budget.deadline))
-        : (node.type === "meta" && node.parent === null)
-          || (node.type === "result" && !lineage.has(node.parent) && nodes.get(node.parent)?.type !== "assistant")) fail("ambiguous-history");
+      if (node.type === "assistant" && !parallelCall(node, chainAnchor(nodes, uuid, lineage, budget.deadline))) fail("ambiguous-history");
+      if (node.type === "meta" && node.parent === null) fail("ambiguous-history");
+      if (node.type === "result" && !lineage.has(node.parent) && nodes.get(node.parent)?.type !== "assistant") fail("ambiguous-history");
     }
     if (parent && calls.launches.size) fail("ambiguous-history");
     if (!parent && children.size !== calls.launches.size) fail("incomplete-capture");

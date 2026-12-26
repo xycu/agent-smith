@@ -8,17 +8,17 @@ A paid headless run verified three of four steps. The fourth made two parallel t
 
 ## Starting Point
 
-Both collectors refuse every assistant record off the final chain. 108 of 599 local transcripts have only this harmless kind; 17 have a real fork.
+Both collectors refuse every assistant record off the final chain. 108 of 599 local transcripts have only this harmless kind; 17 have an off-chain record of another response, cut off by context compaction.
 
 ## Desired End State
 
-Such a step gets the same total as with in-order results, in telemetry and transcript mode. Real forks stay `ambiguous-history`.
+Such a step gets the same total as with in-order results, in telemetry and transcript mode. Every off-chain record of another response stays `ambiguous-history`.
 
 ## Key Decisions Made
 
 | Decision | Choice | Why (1 sentence) |
 | --- | --- | --- |
-| Proof of membership | Same message and request, only tool calls, and the first chain node above it is a record of that response | An ID match alone would accept a record that hangs from somewhere else. |
+| Proof of membership | Same message ID (which both collectors bind to one request), only tool calls, and the first chain node above it is a record of that response | An ID match alone would accept a record that hangs from somewhere else. |
 | Both collectors | Yes, through shared helpers | The transcript collector lost a figure for the same reason. |
 | Live proof | Replay only, Manual row pending | No paid run is approved. |
 
@@ -36,7 +36,7 @@ One helper walks from an off-chain entry to the chain. One predicate compares th
 
 | Phase | What it delivers | Key risk |
 | --- | --- | --- |
-| 1. Accept parallel calls of a counted response | Fix, tests, docs, replay | Accepting a real fork |
+| 1. Accept parallel calls of a counted response | Fix, tests, docs, replay | Accepting a fork |
 
 **Prerequisites:** PR #376 merged before this pull request opens.
 **Estimated effort:** one session.

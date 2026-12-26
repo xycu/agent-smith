@@ -107,7 +107,7 @@ export const toolCallsOnly = message => Array.isArray(message?.content) && messa
 // earlier call and leaves a later one off it. That response is on the chain, so its counters are already counted.
 // Both collectors refuse a message ID that has two requests or two sets of final counters.
 export const parallelCall = (entry, anchor) => entry.toolCalls === true && anchor.type === "assistant"
-  && identifier(entry.message) && entry.message === anchor.message;
+  && entry.message === anchor.message;
 
 export const sessionIdentifier = value => typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 export const validProcess = (value) => object(value) && integer(value.pid) && value.pid > 0

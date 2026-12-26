@@ -13,7 +13,7 @@ Input: the copied private capture of the paid run of 2026-12-26 (Claude Code 2.1
 | 3 implement | verified, 714,316 | verified, 714,316 |
 | 4 impl-review | verified, 351,328 | verified, 351,328 |
 
-In a clone of that project, `route.mjs usage` attached the step 1 figure. `compare`, with the run on both sides, then reported `comparable: true` and no reasons. In the live run it reported `usage-incomplete` on both sides.
+In a clone of that project, `route.mjs usage` attached the step 1 figure. `compare --unpinned`, with the run on both sides, then reported `comparable: true`, no reasons and the warning `baseline-unpinned`. Without `--unpinned` it reports `baseline-not-pinned`, because this run is no pinned baseline, and still no `usage-incomplete`. In the live run it reported `usage-incomplete` on both sides.
 
 ## Transcript collector: the steps of the `native-handback-ending` run
 

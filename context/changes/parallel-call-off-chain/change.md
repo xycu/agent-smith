@@ -1,7 +1,7 @@
 ---
 change_id: parallel-call-off-chain
 title: Verify usage when a parallel tool call record is off the final chain
-status: implemented
+status: impl_reviewed
 created: 2026-12-26
 updated: 2026-12-26
 archived_at: null
@@ -18,7 +18,7 @@ Accept an off-chain parallel tool call record of a response that is already on t
 
 ### Cause, observed in both transcripts
 
-- Claude Code writes one assistant record per tool call. In a response with parallel calls, the second record is a child of the first. All of them share `requestId` and `message.id`, and repeat the same usage counters.
+- Claude Code writes one assistant record per tool call. In a response with parallel calls, the second record is a child of the first, or of the first call's result. All of them share `requestId` and `message.id`, and repeat the same usage counters.
 - When the result of the second call arrives first, the conversation continues from the result of the first call. That result is a child of the first record, so the second record, its hook attachments and its `tool_result` hang off the final chain.
 - `shared/scripts/claude-usage.mjs` refuses every assistant entry off the lineage (`if (entry.type === "assistant") fail("ambiguous-history")`).
 - `shared/scripts/claude-transcript.mjs` has three checks that refuse it: exactly one assistant tip, no assistant record off the lineage, and every `tool_result` off the lineage has its parent on it.
@@ -38,7 +38,7 @@ A scratch copy of the native collector that accepts an off-chain assistant entry
 
 - Both collectors accept an off-chain assistant record only when it holds a tool call of a response that is on the final chain (same message, which both collectors bind to one request) and it hangs from that response. Its own results and attachments may hang from it.
 - An off-chain record of any other response stays `ambiguous-history`, also when it hangs from an accepted record. So do a second countable tip, a broken or cyclic parent, and a user prompt on the same branch as an off-chain call. The native collector keeps accepting an unanswered side prompt that no off-chain call shares a branch with, as existing tests require.
-- Totals, request counts and all other reasons stay as they are. `compare` is not loosened.
+- Totals, request counts and all other reasons stay as they are, with one exception: the transcript collector now refuses a history in which a response comes back after another response continued it. No local transcript holds that shape. `compare` is not loosened.
 - Regression tests for each collector: results out of order, three parallel calls, and each refused case.
 
 ### Limits

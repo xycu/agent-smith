@@ -1421,10 +1421,41 @@ test("parallel calls: transcript counts a child whose Agent launch is off the fi
   unavailable(transcript(f), "incomplete-capture");
 });
 
-test("parallel calls: transcript refuses a final response with two ends", () => {
+test("parallel calls: transcript counts two Agent launches of one response when the second returns first", () => {
+  const f = transcriptFixture();
+  const rows = f.records.get("step-agent");
+  const { call, sibling, result } = parallelCall(rows, "step-agent");
+  const next = rows.find(record => record.uuid === "step-agent-tool-1");
+  const second = value => JSON.parse(JSON.stringify(value).replaceAll("leaf-agent", "leaf-second").replaceAll("tool-leaf", "tool-second"));
+  sibling.message.content = second(call.message.content);
+  result.message.content = second(next.message.content);
+  result.toolUseResult = second(next.toolUseResult);
+  f.records.set("leaf-second", second(f.records.get("leaf-agent")));
+  f.metadata.set("leaf-second", second(f.metadata.get("leaf-agent")));
+  f.write();
+  const measured = transcript(f);
+  assert.equal(measured.usageEvidence.status, "transcript");
+  assert.equal(measured.usage.totalTokens, 185);
+  assert.equal(measured.usageEvidence.requestCount, 6);
+  assert.equal(measured.usageEvidence.sessionCount, 3);
+});
+
+test("parallel calls: transcript refuses two unfinished responses", () => {
   const f = transcriptFixture({ children: false });
   const { other } = parallelCall(f.records.get("step-agent"), "step-agent");
   other("second-end", "step-agent-tool-1");
+  f.write();
+  unavailable(transcript(f), "ambiguous-history");
+});
+
+test("parallel calls: transcript refuses a final response with two ends", () => {
+  const f = transcriptFixture({ children: false });
+  const rows = f.records.get("step-agent");
+  const last = rows.find(record => record.uuid === "step-agent-answer-1");
+  for (const end of ["one", "two"]) {
+    rows.push({ ...structuredClone(last), uuid: `step-agent-end-${end}`, parentUuid: last.uuid,
+      message: { ...structuredClone(last.message), content: [{ type: "tool_use", id: `step-agent-end-${end}-tool`, name: "Read", input: {} }] } });
+  }
   f.write();
   unavailable(transcript(f), "ambiguous-history");
 });
