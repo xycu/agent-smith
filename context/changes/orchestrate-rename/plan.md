@@ -657,9 +657,9 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Manual
 
-- [ ] 7.1 The owner has renamed the GitHub repository and the old URL redirects
-- [ ] 7.2 The owner has merged the pull request and the release pull request
-- [ ] 7.3 The branch `plugins` holds the 2.0.0 build of both plugins
-- [ ] 7.4 Both bare commands start with the released plugins
-- [ ] 7.5 A real 1.x installation upgrades from GitHub on Claude Code and Codex
-- [ ] 7.6 One real run of each chain reaches its pull request with the released plugins
+- [x] 7.1 The owner has renamed the GitHub repository and the old URL redirects
+- [x] 7.2 The owner has merged the pull request and the release pull request
+- [x] 7.3 The branch `plugins` holds the 2.0.0 build of both plugins
+- [x] 7.4 Both bare commands start with the released plugins
+- [x] 7.5 A real 1.x installation upgrades from GitHub on Claude Code and Codex
+- [x] 7.6 One real run of each chain reaches its pull request with the released plugins
