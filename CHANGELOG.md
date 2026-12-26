@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.21.1](https://github.com/xycu/agent-smith/compare/v1.21.0...v1.21.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **remove-tree:** protect folders whose names start with two dots ([#369](https://github.com/xycu/agent-smith/issues/369)) ([b797372](https://github.com/xycu/agent-smith/commit/b79737212c46973900913ecf0810b12df1133e2b))
+* **run-claude:** keep the probe folder of a cancelled preflight out of git ([#370](https://github.com/xycu/agent-smith/issues/370)) ([072c2f5](https://github.com/xycu/agent-smith/commit/072c2f51499693a7a24492793e7ebf788d3f8a63))
+
 ## [1.21.0](https://github.com/xycu/agent-smith/compare/v1.20.0...v1.21.0) (2026-12-26)
 
 
