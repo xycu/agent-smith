@@ -629,7 +629,7 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 - [x] 4.7 A scratch Claude Code user of 1.x moves with one marketplace update and installs the second plugin — a72e47dd
 - [x] 4.8 The Codex upgrade commands install both plugins in a scratch home — a72e47dd
-- [ ] 4.9 Both bare commands start in a fresh signed-in session with the built plugins
+- [x] 4.9 Both bare commands start in a fresh signed-in session with the built plugins — aa9a4b85
 
 ### Phase 5: Each test runs once
 
@@ -640,7 +640,7 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Manual
 
-- [ ] 5.3 The CI is green after the push and every job stays under 15 minutes
+- [x] 5.3 The CI is green after the push and every job stays under 15 minutes — aa9a4b85
 
 ### Phase 6: Documents, records and guard
 
@@ -651,7 +651,7 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Manual
 
-- [ ] 6.3 The CI of the pull request is green on its last commit
+- [x] 6.3 The CI of the pull request is green on its last commit — aa9a4b85
 
 ### Phase 7: Owner steps and release
 

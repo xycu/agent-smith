@@ -41,4 +41,17 @@ The installed files equal the build in all homes.
 
 ## Bare commands (row 4.9)
 
-A local HTTP server took the place of the Anthropic API and stored each request. `claude -p "/10x-orchestrate probe"` and `claude -p "/openspec-orchestrate probe"` ran with both plugins, once from `--plugin-dir` and once installed. The stored requests hold `<command-name>/10x-orchestrate:10x-orchestrate</command-name>`, or the OpenSpec one, with the full text of the skill and the argument. The control `/no-such-command-xyz` holds neither. So the client resolves both bare commands. The session was not signed in and no model answered, so row 4.9 stays open.
+A local HTTP server took the place of the Anthropic API and stored each request. `claude -p "/10x-orchestrate probe"` and `claude -p "/openspec-orchestrate probe"` ran with both plugins, once from `--plugin-dir` and once installed. The stored requests hold `<command-name>/10x-orchestrate:10x-orchestrate</command-name>`, or the OpenSpec one, with the full text of the skill and the argument. The control `/no-such-command-xyz` holds neither. So the client resolves both bare commands. The session was not signed in and no model answered, so this alone did not prove row 4.9.
+
+The owner then approved one paid run. Claude Code 2.1.352 ran signed in, with `claude-haiku-5-5`, `--setting-sources project`, `--strict-mcp-config` and `--plugin-dir` for each of the two built plugins, so no plugin of the user was loaded. The scratch project had no change named `probe`.
+
+| Prompt | What the model ran | Result |
+| --- | --- | --- |
+| `/10x-orchestrate probe` | `prepare-run.mjs probe`, then `route.mjs verify-archive probe`, both from the built `10x-orchestrate` | Stopped with "Change folder is missing: …/context/changes/probe" and named `/10x-new probe` |
+| `/openspec-orchestrate probe` | the same two scripts with `--chain openspec`, both from the built `openspec-orchestrate` | Stopped with "Change folder is missing: …/openspec/changes/probe" |
+
+Both skills started from the bare command and followed their start steps to the planned stop. Setup created no branch and no worktree. Together the two calls cost 0.014 USD. A full run of a chain is row 7.6.
+
+## CI of the pull request (rows 5.3 and 6.3)
+
+[Run 51941493684](https://github.com/xycu/agent-smith/actions/runs/51941493684) on `aa9a4b85`, the last commit that changes more than these records: all 9 jobs passed. The longest job, `Test 10x-orchestrate (3/4)`, took 3 minutes 50 seconds. The title check and the Semgrep scan passed too.
