@@ -20,7 +20,6 @@ import {
   refuseWithoutWrites,
 } from "../../../shared/test/open-pr-cases.mjs";
 
-const SCRIPTS = path.dirname(SCRIPT);
 
 after(() => {
   for (const d of dirs.splice(0)) removeTree(d);
@@ -717,16 +716,6 @@ test("usage errors exit 2 with no JSON on stdout", { skip }, () => {
 });
 
 // ---- guards -----------------------------------------------------------------------------
-
-test("guard: the router modules spawn no gh and make no git push (ADR-017)", () => {
-  const chainModules = fs.globSync("skills/*/scripts/*.mjs", { cwd: path.join(SCRIPTS, "../..") }).map((file) => `../../${file}`);
-  assert.ok(chainModules.includes("../../skills/10x-orchestrate/scripts/chain.mjs"));
-  for (const file of ["route.mjs", "chains.mjs", "state.mjs", "steps.mjs", "flow.mjs", "isolation.mjs", "git-operation.mjs", ...chainModules]) {
-    const source = fs.readFileSync(path.join(SCRIPTS, file), "utf8");
-    assert.equal(/["'`]gh["'`]/.test(source), false, `${file} must not call gh`);
-    assert.equal(/["'`]push["'`]/.test(source), false, `${file} must not call git push`);
-  }
-});
 
 test("guard: the script source names no merge, review, delete or force operation", () => {
   const source = fs.readFileSync(SCRIPT, "utf8");

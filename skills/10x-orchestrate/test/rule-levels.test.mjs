@@ -16,12 +16,10 @@ import {
 } from "../../../shared/test/helpers.mjs";
 import { ruleTail, checkPrompts } from "../../../shared/scripts/flow.mjs";
 import { pluginPolicy } from "../../../shared/scripts/state.mjs";
-import { PROMPT_PLACEHOLDERS } from "../../../shared/scripts/steps.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import { makeProject, planText, writeReview } from "./fixture.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPO = path.resolve(SKILL_DIR, "../..");
 const POLICY = pluginPolicy();
 const SUFFIX = POLICY.prompts.suffix;
 const TOP = fs.readFileSync(path.resolve(import.meta.dirname, "../../../shared/rules/top.md"), "utf8").trim();
@@ -168,23 +166,7 @@ test("(e) the archive prompt of the 10x chain ends with top.md", { skip: noGit }
 
 // ---- (f) placeholder limits -----------------------------------------------------
 
-test("(f) top.md uses no placeholder, chain files and archive step files only {id}, step files the router's names", () => {
-  // top.md is not rendered; the archive site renders the chain file and the archive step files with {id} only, so any
-  // other placeholder would render empty there; a run step renders its step file with the template's names.
-  const files = [];
-  for (const rel of fs.globSync(["shared/rules/**/*.md", "skills/*/rules/**/*.md"], { cwd: REPO })) {
-    if (path.basename(rel) !== "README.md") files.push(path.join(REPO, rel));
-  }
-  assert.ok(files.includes(path.join(REPO, "shared/rules/top.md")));
-  assert.ok(files.includes(path.join(SKILL_DIR, "rules/steps/research.md")));
-  for (const file of files) {
-    const names = [...fs.readFileSync(file, "utf8").matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-    const step = path.basename(file, ".md");
-    const known = file.endsWith(path.join("rules", "top.md")) ? []
-      : path.basename(path.dirname(file)) !== "steps" || ["archive", "os-archive"].includes(step) ? ["id"]
-        : PROMPT_PLACEHOLDERS;
-    assert.ok(names.every((n) => known.includes(n)), `${file}: ${names.join(",")}`);
-  }
+test("(f) a chain file prompt with a placeholder the router never fills halts", () => {
   const res = init(makeProject({ policy: { prompts: { "chain-10x": "Goal {goal}" } } }), "fix typo");
   assert.equal(res.json.action, "halt", res.stdout);
   assert.match(res.json.reason, /policy\.prompts\.chain-10x uses \{goal\}, which the router never fills\. Known placeholders: id\./);

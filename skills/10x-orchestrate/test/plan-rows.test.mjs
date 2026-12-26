@@ -1,10 +1,9 @@
-// The Progress reader ignores code fences, archived plans and reviews read as before, and a plan or plan-revise step
+// The Progress reader ignores code fences, reviews read as before, and a plan or plan-revise step
 // verifies only with a pending Automated row in the `- [ ] N.M title` form.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { cleanupAll, init, next, writeResult, readLogEntries, seedRun, entry } from "../../../shared/test/helpers.mjs";
 
 import { readPlan, readReview, openCounts } from "../scripts/state.mjs";
@@ -93,61 +92,6 @@ test("an unclosed fence reads as fenced to the end of the text", () => {
 
 test("a backtick line whose info string holds a backtick opens no fence", () => {
   assertReal(planIn(`# Plan\n\n\`\`\`not a \`fence\`\n\n${REAL}`));
-});
-
-// ---- archive equivalence ---------------------------------------------------
-
-// A copy of the reader before fences were tracked, kept to pin the archive.
-function oldReadPlan(text) {
-  const res = { hasProgress: false, phases: 0, rows: 0, autoDone: 0, autoPending: 0, manualPending: [], phaseNames: [] };
-  const idx = text.search(/^## Progress\s*$/m);
-  if (idx < 0) return res;
-  res.hasProgress = true;
-  let section = null;
-  for (const line of text.slice(idx).split(/\r?\n/)) {
-    if (/^## /.test(line) && !/^## Progress\s*$/.test(line)) break;
-    if (/^### Phase \d+/.test(line)) {
-      res.phases++;
-      section = null;
-      res.phaseNames.push(line.match(/^### Phase (\d+)\s*:?\s*(.*)$/)[2].trim());
-      continue;
-    }
-    if (/^#### Automated/.test(line)) { section = "auto"; continue; }
-    if (/^#### Manual/.test(line)) { section = "manual"; continue; }
-    const m = line.match(/^- \[( |x|X)\] (.*)$/);
-    if (!m) continue;
-    res.rows++;
-    const done = m[1] !== " ";
-    if (section === "manual") { if (!done) res.manualPending.push(m[2].trim()); }
-    else if (done) res.autoDone++;
-    else res.autoPending++;
-  }
-  return res;
-}
-
-const ARCHIVE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../context/archive");
-const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})/;
-
-test("archived plans read the same as with the old reader", { skip: fs.existsSync(ARCHIVE) ? false : "no context/archive here" }, () => {
-  let compared = 0;
-  for (const dir of fs.readdirSync(ARCHIVE)) {
-    const file = path.join(ARCHIVE, dir, "plan.md");
-    if (!fs.existsSync(file)) continue;
-    const text = fs.readFileSync(file, "utf8");
-    const lines = text.split(/\r?\n/);
-    const at = lines.findIndex((l) => /^## Progress\s*$/.test(l));
-    // A future archived plan that quotes a fence in or after its Progress section is out of scope here.
-    if (at >= 0 && lines.slice(at).some((l) => FENCE_LINE.test(l))) continue;
-    const now = readPlan(file);
-    const old = oldReadPlan(text);
-    const got = {
-      hasProgress: now.hasProgress, phases: now.phases, rows: now.rows, autoDone: now.autoDone,
-      autoPending: now.autoPending, manualPending: now.manualPending, phaseNames: now.phaseList.map((p) => p.name),
-    };
-    assert.deepEqual(got, old, file);
-    compared++;
-  }
-  assert.ok(compared > 0, "no archived plan was compared");
 });
 
 // ---- review findings -------------------------------------------------------

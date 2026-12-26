@@ -21,3 +21,23 @@ export function ruleProblems(line) {
   if (bare) problems.push(`unbolded keyword ${bare[1]}`);
   return problems;
 }
+
+const BARE_BANNED = /\b(SHALL|REQUIRED|RECOMMENDED|OPTIONAL)\b/;
+
+// Prose lines (no **GIVEN**) carry no bold keyword and no banned upper-case keyword.
+export function proseProblems(line) {
+  const problems = [];
+  if ([...line.matchAll(BOLD_KEYWORD)].length) problems.push("bold keyword outside a rule");
+  const banned = line.match(BARE_BANNED);
+  if (banned) problems.push(`banned keyword ${banned[1]}`);
+  return problems;
+}
+
+export function lineProblems(lines) {
+  const found = [];
+  lines.forEach((line, i) => {
+    const problems = line.includes("**GIVEN**") ? ruleProblems(line) : proseProblems(line);
+    if (problems.length) found.push(`line ${i + 1}: ${problems.join("; ")}: ${line.slice(0, 80)}`);
+  });
+  return found;
+}

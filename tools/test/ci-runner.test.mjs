@@ -41,15 +41,20 @@ const testJob = () => {
   return ci.slice(ci.indexOf("\n  test:"), ci.indexOf("\n  plugins:"));
 };
 
-const installStep = () => testJob().split(/\n(?= {6}- )/)
+const pluginsJob = () => {
+  const ci = read("ci.yml");
+  return ci.slice(ci.indexOf("\n  plugins:"), ci.indexOf("\n  commits:"));
+};
+
+const installStep = () => pluginsJob().split(/\n(?= {6}- )/)
   .find((step) => step.startsWith("      - name: Install OpenSpec contract CLI\n"));
 
 test("CI installs and selects the pinned contract CLI between Node setup and the suite", () => {
-  const job = testJob();
+  const job = pluginsJob();
   const step = installStep();
   assert.ok(step);
   assert.ok(job.indexOf("uses: actions/setup-node@") < job.indexOf("- name: Install OpenSpec contract CLI"));
-  assert.ok(job.indexOf("- name: Install OpenSpec contract CLI") < job.indexOf("- name: Test suite"));
+  assert.ok(job.indexOf("- name: Install OpenSpec contract CLI") < job.indexOf("- name: Test built plugin"));
   assert.match(step, /shell: bash/);
   assert.match(step, /OPENSPEC_TELEMETRY: "0"/);
   assert.match(step, /DO_NOT_TRACK: "1"/);
@@ -71,7 +76,7 @@ test("the CI install step propagates failures and exports its own verified execu
     fs.writeFileSync(cli, `#!/bin/sh\nprintf "%s\\n" "$STUB_VERSION"\nexit "$STUB_VERSION_EXIT"\n`, { mode: 0o755 });
     const ambient = `${scratch}/openspec`;
     fs.writeFileSync(ambient, `#!/bin/sh\necho ambient > "$AMBIENT_LOG"\necho 99.0.0\n`, { mode: 0o755 });
-    const command = installStep().split("        run: &install-openspec |\n")[1].split("\n")
+    const command = installStep().split("        run: |\n")[1].split("\n")
       .filter((line) => line.startsWith("          ")).map((line) => line.slice(10)).join("\n");
     const stubs = `
 git() { test "$*" = "--version"; return "$STUB_GIT_EXIT"; }
@@ -132,9 +137,9 @@ test("the suite step uses the runner temporary directory", () => {
   assert.match(suite, /^ {8}env:\n(?: {10}[^\n]*\n)*? {10}TMPDIR: \$\{\{ runner\.temp \}\}$/m);
 });
 
-test("CI runs the complete suite across six shards with bounded concurrency", () => {
+test("CI runs the repository tests in two shards", () => {
   const job = testJob();
-  assert.match(job, /^ {4}strategy:\n {6}fail-fast: false\n {6}matrix:\n {8}shard: \[1, 2, 3, 4, 5, 6\]$/m);
+  assert.match(job, /^ {4}strategy:\n {6}fail-fast: false\n {6}matrix:\n {8}shard: \[1, 2\]$/m);
   assert.match(job, /^ {4}name: Tests and version check \(\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}\)$/m);
   assert.ok(job.includes('          TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}'));
   assert.ok(job.includes('        run: node --experimental-test-coverage tools/test-shards.mjs "$TEST_SHARD"'));
@@ -282,16 +287,15 @@ for (const tool of ["git", "openspec"]) {
 }
 
 test("built plugin shards use the suite guard, pinned setup and isolated runner copies", () => {
-  const ci = read("ci.yml");
-  const job = ci.slice(ci.indexOf("\n  plugins:"), ci.indexOf("\n  commits:"));
-  assert.deepEqual(job.split("    steps:\n")[1].split("      - name: Install")[0].trim(),
-    testJob().split("    steps:\n")[1].split("      # Required contract")[0].trim());
+  const job = pluginsJob();
+  const setup = (text) => text.split("    steps:\n")[1].split("      # Expected Linux skips")[0].trim();
+  assert.match(setup(job), /setup-node/);
+  assert.equal(setup(job), setup(testJob()));
   assert.deepEqual([...job.matchAll(/- \{ plugin: ([\w-]+), shard: "([0-9/]+)" \}/g)].map(m => [m[1], m[2]]), [
     ...[1, 2, 3, 4].map(i => ["10x-orchestrate", i + "/4"]),
     ...[1, 2].map(i => ["openspec-orchestrate", i + "/2"]),
   ]);
-  assert.match(installStep(), /run: &install-openspec \|/);
-  assert.match(job, /if: matrix\.plugin == 'openspec-orchestrate'[^]*run: \*install-openspec/);
+  assert.match(installStep(), /^ {8}if: matrix\.plugin == 'openspec-orchestrate'$/m);
   for (const line of [
     'TMPDIR: ${{ runner.temp }}', 'PLUGIN: ${{ matrix.plugin }}', 'TEST_SHARD: ${{ matrix.shard }}',
     'build="$(mktemp -d "$RUNNER_TEMP/plugins.XXXXXX")"',

@@ -1,7 +1,6 @@
 // Tests for shared/scripts/pr-comment.mjs. A fake `gh` (a /bin/sh shim first on PATH) answers from canned files,
 // so no test needs the network. Opt-in live tests (GH_LIVE=1) are run by a human.
 // Plain node: built-ins only.
-import { pluginPolicy } from "../../../shared/scripts/state.mjs";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -521,20 +520,6 @@ test("mutation: without the author comparison a foreign marker comment would be 
   broken.script = mutant;
   runScript(broken, ["demo"]);
   assert.deepEqual(methodsOf(broken), ["PATCH"], "the mutant must behave differently");
-});
-
-test("guard: router scripts never call gh and policy.json has no prComment key", () => {
-  // The standalone hook classifies literal gh commands. step-guard.test.mjs pins its side-effect boundary.
-  const excluded = ["pr-comment.mjs", "open-pr.mjs", "pr-common.mjs", "step-guard.mjs"];
-  const scripts = fs.globSync(["shared/scripts/*.mjs", "skills/*/scripts/*.mjs"], { cwd: REPO })
-    .filter(file => !excluded.includes(path.basename(file)));
-  for (const file of ["shared/scripts/flow.mjs", "skills/10x-orchestrate/scripts/chain.mjs"]) assert.ok(scripts.includes(file), file);
-  for (const file of scripts) {
-    const source = fs.readFileSync(path.join(REPO, file), "utf8");
-    assert.equal(/["'`]gh["'`]/.test(source), false, `${file} must not call gh`);
-  }
-  const policy = pluginPolicy();
-  assert.equal("prComment" in policy, false);
 });
 
 test("COMMENT_JQ only projects and bounds", () => {

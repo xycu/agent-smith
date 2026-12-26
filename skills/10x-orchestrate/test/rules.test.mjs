@@ -1,4 +1,4 @@
-import { ruleProblems } from "../../../shared/test/rule-form.mjs";
+import { lineProblems, proseProblems, ruleProblems } from "../../../shared/test/rule-form.mjs";
 // Rule-form check (ADR-004): every behavior rule is one line,
 // **GIVEN** ... **WHEN** ... **THEN** ... with exactly one bold RFC 2119 keyword.
 import test, { after } from "node:test";
@@ -13,28 +13,6 @@ import { makeProject, planText, writeReview } from "./fixture.mjs";
 after(() => cleanupAll());
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPO = path.resolve(SKILL_DIR, "../..");
-
-const BOLD_KEYWORD = /\*\*(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\*/g;
-const BARE_BANNED = /\b(SHALL|REQUIRED|RECOMMENDED|OPTIONAL)\b/;
-
-// Prose lines (no **GIVEN**) carry no bold keyword and no banned upper-case keyword.
-function proseProblems(line) {
-  const problems = [];
-  if ([...line.matchAll(BOLD_KEYWORD)].length) problems.push("bold keyword outside a rule");
-  const banned = line.match(BARE_BANNED);
-  if (banned) problems.push(`banned keyword ${banned[1]}`);
-  return problems;
-}
-
-function lineProblems(lines) {
-  const found = [];
-  lines.forEach((line, i) => {
-    const problems = line.includes("**GIVEN**") ? ruleProblems(line) : proseProblems(line);
-    if (problems.length) found.push(`line ${i + 1}: ${problems.join("; ")}: ${line.slice(0, 80)}`);
-  });
-  return found;
-}
 
 test("ruleProblems accepts a valid rule", () => {
   const rule = "- **GIVEN** the skill would ask **WHEN** no human answers **THEN** you **MUST** decide from evidence.";
@@ -70,45 +48,6 @@ test("prose checker rejects stray keywords", () => {
   assert.ok(proseProblems("You **MUST** do it").length > 0);
   assert.ok(proseProblems("This is REQUIRED").length > 0);
   assert.deepEqual(proseProblems("The RESULT line says signals is optional."), []);
-});
-
-test("policy.json prompts of every installed skill follow the rule form", () => {
-  const policy = pluginPolicy();
-  // A prompt is a string or an array of strings; a part may be a @prompts/<file>.md reference (the files are checked below).
-  const lines = Object.values(policy.prompts).flatMap((s) => (Array.isArray(s) ? s : [s]).flatMap((part) => String(part).split("\n")));
-  assert.deepEqual(lineProblems(lines), []);
-});
-
-test("shared/prompts/*.md and skills/*/prompts/*.md follow the rule form", () => {
-  const dirs = fs.globSync(["shared/prompts", "skills/*/prompts"], { cwd: REPO }).map((dir) => path.join(REPO, dir));
-  assert.ok(dirs.includes(path.join(REPO, "shared/prompts")) && dirs.includes(path.join(SKILL_DIR, "prompts")));
-  for (const dir of dirs) {
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md");
-    assert.ok(files.length > 0, `no prompt files found in ${dir}`);
-    for (const f of files) {
-      const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n");
-      assert.deepEqual(lineProblems(lines), [], f);
-    }
-  }
-});
-
-test("skills/*/rules/*.md and skills/*/rules/steps/*.md follow the rule form (ADR-023)", () => {
-  const skills = path.join(REPO, "skills");
-  const found = [];
-  for (const skill of ["shared", ...fs.readdirSync(skills).map(name => `skills/${name}`)]) {
-    for (const sub of ["rules", "rules/steps"]) {
-      const dir = path.join(REPO, skill, sub);
-      if (!fs.existsSync(dir)) continue;
-      for (const f of fs.readdirSync(dir).filter((name) => name.endsWith(".md") && name !== "README.md")) {
-        found.push(`${skill}/${sub}/${f}`);
-        const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n");
-        assert.deepEqual(lineProblems(lines), [], `${skill}/${sub}/${f}`);
-      }
-    }
-  }
-  for (const f of ["shared/rules/top.md", "skills/10x-orchestrate/rules/steps/research.md", ...fs.globSync("skills/*/rules/chain.md", { cwd: REPO })]) {
-    assert.ok(found.includes(f), `the scan reaches ${f}`);
-  }
 });
 
 test("top.md carries the focused development test rule once", () => {

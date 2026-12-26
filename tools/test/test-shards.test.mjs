@@ -5,7 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { discoverTests, splitTests } from "../test-shards.mjs";
+import { discoverTests, selectTests, splitTests } from "../test-shards.mjs";
 import { removeTree } from "../../shared/scripts/remove-tree.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -21,6 +21,12 @@ test("every current file and a newly added file appear once across six determini
   assert.deepEqual(shards.flat().sort(), files.toSorted());
   assert.deepEqual(shards, splitTests(files.toReversed(), durations, 6));
   for (const shard of shards) assert.ok(shard.length > 0);
+});
+
+test("the repository shards run tools/test, a copy runs the shared and skill tests, and together they are the suite", () => {
+  const repository = selectTests();
+  assert.ok(repository.length > 0 && repository.every((file) => file.startsWith("tools/test/")));
+  assert.deepEqual([...repository, ...selectTests(ROOT)].toSorted(), discoverTests().toSorted());
 });
 
 test("the shard CLI refuses malformed or empty shards before running tests", () => {
@@ -73,7 +79,9 @@ test("the shard CLI discovers and runs only tests under --root with the copy as 
       import assert from "node:assert/strict";
       test("copy only", () => assert.equal(process.cwd(), ${JSON.stringify(fs.realpathSync(root))}));
     `);
-    assert.deepEqual(discoverTests(root), [file]);
+    fs.mkdirSync(path.join(root, "tools/test"), { recursive: true });
+    fs.writeFileSync(path.join(root, "tools/test/extra.test.mjs"), 'throw new Error("a copy runs no tools test");\n');
+    assert.deepEqual(selectTests(root), [file]);
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
     const result = spawnSync(process.execPath, ["--experimental-test-coverage", "tools/test-shards.mjs", "1/1", "--root", root], {

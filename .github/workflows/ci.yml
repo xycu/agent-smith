@@ -10,7 +10,8 @@ name: CI
 # fork PR, because a fork PR runs the workflow file of its own branch and its author can edit
 # `runs-on`. The boundary is the repository setting "Require approval for all external contributors".
 # The first step of `test` and `plugins` refuses uid 0, because ADR-020 D4 requires a non-root runner user.
-# Six repository shards and six built-plugin shards use the six TrueNAS runners, with two concurrent files per shard.
+# Two shards run the repository tests in tools/test/. Six shards run the shared and skill tests from the built plugins,
+# as users get them. Each shard runs two files at a time.
 # Each job stops after 15 minutes.
 on:
   pull_request:
@@ -32,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2]
     steps:
       - name: Refuse to run as root (ADR-020)
         run: test "$(id -u)" -ne 0 || { echo "::error::the runner runs this job as uid 0; ADR-020 requires a non-root service user"; exit 1; }
@@ -40,32 +41,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-      # Required contract tool, approved CI-only npm exception. Upgrade the pin in a deliberate
-      # commit after all real contract fixtures pass. Git and OpenSpec failures fail CI.
       # Expected Linux skips by identity and condition (counts alone cannot identify a regression).
-      # - live: a branch with no pull request is skipped — GH_LIVE != 1.
-      # - live: the real comment projection is one parseable object per line across pages — GH_LIVE != 1.
       # - CLAUDE.md has no @ imports — CLAUDE.md is absent.
-      # - real gh without a login is not authenticated — gh is absent from PATH.
-      # Three default skips with gh available, four with gh absent; a present CLAUDE.md reduces either by one.
-      # Both permission checks in no-recursive-delete.test.mjs run on the non-root Linux runner.
-      - name: Install OpenSpec contract CLI
-        shell: bash
-        env:
-          OPENSPEC_TELEMETRY: "0"
-          DO_NOT_TRACK: "1"
-          OPENSPEC_NO_UPDATE_CHECK: "1"
-        run: &install-openspec |
-          git --version
-          prefix="$(mktemp -d "$RUNNER_TEMP/openspec.XXXXXX")"
-          export npm_config_cache="$prefix/npm-cache"
-          export npm_config_userconfig="$prefix/npmrc"
-          npm install --prefix "$prefix" --no-save --package-lock=false --ignore-scripts @fission-ai/openspec@2.0.0
-          openspec="$prefix/node_modules/.bin/openspec"
-          version="$("$openspec" --version)"
-          test "$version" = "2.0.0" || { echo "::error::expected OpenSpec 2.0.0, got $version"; exit 1; }
-          echo "OpenSpec $version"
-          echo "OPENSPEC_BIN=$openspec" >> "$GITHUB_ENV"
+      # - codex execpolicy check agrees with the table when Codex is installed — codex is absent from PATH.
       - name: Test suite
         shell: bash
         env:
@@ -96,6 +74,13 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+      # Expected Linux skips, all in 10x-orchestrate.
+      # - live: a branch with no pull request is skipped — GH_LIVE != 1.
+      # - live: the real comment projection is one parseable object per line across pages — GH_LIVE != 1.
+      # - real gh without a login is not authenticated — gh is absent from PATH.
+      # Both permission checks in remove-tree.test.mjs run on the non-root Linux runner.
+      # Required contract tool, approved CI-only npm exception. Upgrade the pin in a deliberate
+      # commit after all real contract fixtures pass. Git and OpenSpec failures fail CI.
       - name: Install OpenSpec contract CLI
         if: matrix.plugin == 'openspec-orchestrate'
         shell: bash
@@ -103,7 +88,17 @@ jobs:
           OPENSPEC_TELEMETRY: "0"
           DO_NOT_TRACK: "1"
           OPENSPEC_NO_UPDATE_CHECK: "1"
-        run: *install-openspec
+        run: |
+          git --version
+          prefix="$(mktemp -d "$RUNNER_TEMP/openspec.XXXXXX")"
+          export npm_config_cache="$prefix/npm-cache"
+          export npm_config_userconfig="$prefix/npmrc"
+          npm install --prefix "$prefix" --no-save --package-lock=false --ignore-scripts @fission-ai/openspec@2.0.0
+          openspec="$prefix/node_modules/.bin/openspec"
+          version="$("$openspec" --version)"
+          test "$version" = "2.0.0" || { echo "::error::expected OpenSpec 2.0.0, got $version"; exit 1; }
+          echo "OpenSpec $version"
+          echo "OPENSPEC_BIN=$openspec" >> "$GITHUB_ENV"
       - name: Test built plugin
         shell: bash
         env:
