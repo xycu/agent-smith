@@ -237,3 +237,40 @@ test("secret files: templates, similar names, ignored files and files of the bas
   assert.deepEqual(json.swept, [".env.example", ".env.template", ".env.test", ".gitignore", "environment.js", "keyboard.keys", "src/env.js"]);
   assert.equal(remoteRef(w), head(w));
 });
+
+for (const { id: chain } of chains) {
+  const slowHook = (w, name) => fs.writeFileSync(path.join(w.repo, ".git/hooks", name), "#!/bin/sh\nsleep 1\n", { mode: 0o755 });
+  const policy = (w, gitTimeoutMs) => writePolicy(w, { isolation: { require: true, gitTimeoutMs } });
+  const args = ["demo", "--chain", chain];
+
+  test(`${chain}: a slow pre-push hook fails under a low isolation.gitTimeoutMs and passes under a higher one`, { skip }, () => {
+    const w = world({ chain });
+    slowHook(w, "pre-push");
+    policy(w, 300);
+    const low = runScript(w, args).json;
+    assert.notEqual(low.pushed, true);
+    assert.match(low.reason, /^push failed/);
+    policy(w, 10000);
+    assert.equal(runScript(w, args).json.pushed, true);
+  });
+
+  test(`${chain}: a slow pre-commit hook fails the leftover commit under a low limit and passes under a higher one`, { skip }, () => {
+    const w = world({ chain });
+    slowHook(w, "pre-commit");
+    fs.writeFileSync(path.join(w.root, "leftover.txt"), "x\n");
+    policy(w, 300);
+    const low = runScript(w, args).json;
+    assert.equal(low.committed, false);
+    assert.ok(low.commitError, JSON.stringify(low));
+    policy(w, 10000);
+    assert.equal(runScript(w, args).json.committed, true);
+  });
+
+  test(`${chain}: a non-integer isolation.gitTimeoutMs falls back to the default`, { skip }, () => {
+    const w = world({ chain });
+    slowHook(w, "pre-push");
+    policy(w, "fast");
+    const json = runScript(w, args).json;
+    assert.equal(json.pushed, true, JSON.stringify(json));
+  });
+}

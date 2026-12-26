@@ -93,8 +93,11 @@ function parseArgs(argv) {
   return opts;
 }
 
-function runGit(args, { input, encoding } = {}) {
-  return spawn("git", args, GIT_TIMEOUT_MS, { ...process.env, GIT_TERMINAL_PROMPT: "0" }, input, encoding);
+// The hook-running commit and push use isolation.gitTimeoutMs when it is a positive integer.
+const gitTimeoutOf = (config) => (Number.isInteger(config?.gitTimeoutMs) && config.gitTimeoutMs > 0 ? config.gitTimeoutMs : GIT_TIMEOUT_MS);
+
+function runGit(args, { input, encoding, timeout = GIT_TIMEOUT_MS } = {}) {
+  return spawn("git", args, timeout, { ...process.env, GIT_TERMINAL_PROMPT: "0" }, input, encoding);
 }
 
 const gitOut = (args) => {
@@ -338,7 +341,7 @@ function secretStop(remote, ref, leftovers = []) {
 
 // Commits what the worktree holds after the router's last write, unless a new file has a secret name.
 // On failure it unstages only what its own add staged.
-function commitLeftovers(id, chain) {
+function commitLeftovers(id, chain, timeout) {
   const operation = gitOperationProblem((args) => runGit(args, { encoding: "buffer" }));
   if (operation) return { committed: false, error: operation };
   const status = runGit(["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"]);
@@ -354,7 +357,7 @@ function commitLeftovers(id, chain) {
     return { committed: false, error: gitError(add, "git add") };
   }
   const trailer = readCoAuthor(chain);
-  const commit = runGit(["commit", "-q", "-m", COMMIT_MESSAGE(id), ...(trailer ? ["--trailer", trailer] : [])]);
+  const commit = runGit(["commit", "-q", "-m", COMMIT_MESSAGE(id), ...(trailer ? ["--trailer", trailer] : [])], { timeout });
   if (commit.status !== 0) {
     unstage(added);
     return { committed: false, error: gitError(commit, "git commit") };
@@ -519,14 +522,14 @@ function run(opts) {
     const reason = "no commits on the run branch";
     return result({ ...base0, base, reason, pr: prSkip(reason), manual: `nothing to push: no commit beyond ${base}` });
   }
-  const left = commitLeftovers(opts.id, opts.chain);
+  const left = commitLeftovers(opts.id, opts.chain, gitTimeoutOf(config));
   const committed = {
     committed: left.committed, commit: left.commit ?? null, commitError: left.error ?? null,
     swept: left.committed === true ? sweptOf(opts, top) : null,
   };
   const stop = secretStop(opts.remote, ahead.ref, left.secrets);
   if (stop) return result({ ...base0, ...committed, base, ...stop });
-  const push = runGit(["push", opts.remote, `refs/heads/${branch}:refs/heads/${branch}`]);
+  const push = runGit(["push", opts.remote, `refs/heads/${branch}:refs/heads/${branch}`], { timeout: gitTimeoutOf(config) });
   if (push.status !== 0) {
     const reason = `push failed: ${gitError(push, "git push")}`;
     return result({ ...base0, ...committed, base, reason, pr: prSkip("not pushed"), manual: manualFor(top, opts.remote, branch, base, repo) });
