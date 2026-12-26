@@ -1,10 +1,10 @@
 ---
 change_id: native-handback-ending
 title: Verify native usage for a step that ends with a SubagentHandback call
-status: impl_reviewed
+status: archived
 created: 2026-12-26
 updated: 2026-12-26
-archived_at: null
+archived_at: 2026-12-26T01:22:58Z
 ---
 
 ## Notes
