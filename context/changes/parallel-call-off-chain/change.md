@@ -44,5 +44,5 @@ A scratch copy of the native collector that accepts an off-chain assistant entry
 ### Limits
 
 - Keep the change small: the two collectors, their tests, and the telemetry and transcript text in `docs/REFERENCE.md`. No router file.
-- The print-mode sentence stays honest: print mode has not verified every step in a live run yet. A live proof is a paid run of about 2 US dollars and a Manual row: ask the owner before running it.
+- The print-mode sentence stays honest: print mode has not verified every step in a live run yet. A live proof is a paid run of about 2 US dollars and a Manual row: ask the owner before running it. Done on 2026-12-26 with the owner's approval: four of four steps verified, without exercising the new rule (`evidence/live-headless-run.md`).
 - Start only after PR #376 is merged, because it changes the same check and the same paragraph.

@@ -114,4 +114,4 @@ Fixtures in `shared/test/claude-usage.test.mjs` cover the rule. A replay of real
 
 #### Manual
 
-- [ ] 1.7 An owner-approved paid print-mode run records verified claude-native figures for every executed step and compare adds no usage-incomplete
+- [x] 1.7 An owner-approved paid print-mode run records verified claude-native figures for every executed step and compare adds no usage-incomplete — evidence: evidence/live-headless-run.md

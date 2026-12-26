@@ -167,7 +167,7 @@ node "/absolute/path/to/agent-smith/shared/scripts/claude-capture.mjs"
 
 Run the script with `--versions` as its only argument to print the minimum supported Claude Code release. The launcher creates a private binding, hook file and OTLP file in local temporary storage and refuses conflicting export settings or managed policy. Run the pipeline in that launcher session. To resume after a halt, use the same change id and flags.
 
-For an unattended run, the print mode starts `claude -p` under the same checks and accepts a few flags and one prompt. It has not verified every step in a live run yet ([print mode](docs/REFERENCE.md#print-mode)).
+For an unattended run, the print mode starts `claude -p` under the same checks and accepts a few flags and one prompt. One live run has verified every step. Check the coverage of your own run before you compare ([print mode](docs/REFERENCE.md#print-mode)).
 
 ```bash
 node "/absolute/path/to/agent-smith/shared/scripts/claude-capture.mjs" -p --permission-mode auto "<prompt>" </dev/null

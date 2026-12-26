@@ -35,4 +35,4 @@ No figure changed and none was lost.
 
 ## Not proved
 
-A replay shows that these records verify. It does not show that a new live print-mode run verifies every step. That is Manual row 1.7 and needs an owner-approved paid run of about 2 US dollars.
+A replay shows that these records verify. The live run of row 1.7 is in `live-headless-run.md`. It verified every step, but no parallel results arrived out of order in it, so no live run has exercised the new rule yet.
