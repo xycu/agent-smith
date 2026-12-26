@@ -79,10 +79,10 @@ export async function claudeUsagePreflight(policy, selection, neutralReplay, id,
   if (!policy.claudeCapture.require || process.env[claudeEnv.session]) return { warning };
   const recovery = transcript ? "Check CLAUDE_CODE_SESSION_ID and the projects directory under CLAUDE_CONFIG_DIR or ~/.claude"
     : `Run node "${path.join(PLUGIN_ROOT, "shared/scripts", "claude-capture.mjs")}" from a terminal outside Claude Code in the project root`;
-  const { skill } = chainInfo(chain);
+  const { skill, policyFile } = chainInfo(chain);
   return { stop: `${warning} ${recovery}, then run ${command(skill)} ${id} again in that session with the same flags. ` +
     "A run that already has steps resumes with its saved host and provider mode. " +
-    'To skip this check, set { "claudeCapture": { "require": false } } in context/foundation/agent-smith-policy.json. ' +
+    `To skip this check, set { "claudeCapture": { "require": false } } in ${policyFile}. ` +
     "Nothing was written." };
 }
 

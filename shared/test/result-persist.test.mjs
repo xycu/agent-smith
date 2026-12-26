@@ -124,7 +124,7 @@ for (const { id: chain } of chains) {
 function isolatedProject(chain) {
   const main = projectFor(chain, { isolation: { require: true } });
   gitInit(main);
-  git(main, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
+  git(main, ["add", "--", chain === "openspec" ? "openspec" : "context"]);
   git(main, ["commit", "-qm", "test: project"]);
   const root = path.join(main.base, ".claude/worktrees", "orchestrate-" + main.id);
   git(main, ["worktree", "add", "-qb", "orchestrate/" + main.id, root]);

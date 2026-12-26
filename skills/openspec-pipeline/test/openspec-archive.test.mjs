@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   claudeEnv, cleanupAll, run, git, gitAvailable, gitEnv, gitInit, commitFiles, writeLog, writeMetaFile, readMetaFile, readLogEntries,
-  readReportFile, entry, ruleTail, writeOverride,
+  readReportFile, entry, ruleTail, writeOverride, writeResult, preUpgradeDispatch,
 } from "../../../shared/test/helpers.mjs";
 import { boundClaudeFixture, collectInput } from "../../../shared/test/claude-helpers.mjs";
 import { DATED_CHANGE, makeOpenspecProject, writeArtifacts, writeVerify, moveToArchive } from "./openspec-helpers.mjs";
@@ -147,6 +147,36 @@ test("a date-prefixed id keeps its name as the archive folder", { skip: noGit },
   assert.equal(verified.json.archived, true, verified.stdout);
   const halted = nextIn(project);
   assert.equal(halted.json.reason, "Change 2026-01-02-dated is archived at openspec/changes/archive/2026-01-02-dated. Nothing was written.");
+});
+
+test("a run goes from init to the archive without context/, with the limit and the prices of openspec/orchestrate-policy.json", { skip: noGit }, () => {
+  const route = (project, args) => run(project, args, { env: gitEnv(project) });
+  const start = (policy) => {
+    const project = makeOpenspecProject({ policy });
+    gitInit(project);
+    commitFiles(project, ["README.md"]);
+    assert.equal(route(project, ["init", "demo", "--goal", "Add a thing", "--chain", "openspec", "--archive"]).json.step, "os-propose");
+    writeArtifacts(project, { proposal: true, specs: 1, tasks: { done: 0, open: 1 } });
+    preUpgradeDispatch(project);
+    writeResult(project, { status: "done", note: "proposed", usage: { totalTokens: 1_000_000 } });
+    return { project, second: route(project, ["next", "demo"]).json };
+  };
+  const capped = start({ limits: { maxTotalSteps: 1 } });
+  assert.equal(capped.second.action, "halt");
+  assert.equal(capped.second.reason, "Step budget 1 spent.");
+
+  const usdPerMillionTokens = Object.fromEntries(POLICY.ladder.map(({ model }) => [model, 2]));
+  const { project, second } = start({ prices: { usdPerMillionTokens } });
+  assert.equal(second.step, "os-apply");
+  writeArtifacts(project, { tasks: { done: 1, open: 0 } });
+  writeResult(project, { status: "done", note: "applied" });
+  assert.equal(route(project, ["next", "demo"]).json.step, "os-verify");
+  writeVerify(project, PASS);
+  writeResult(project, { status: "done", note: "verified" });
+  assert.equal(route(project, ["next", "demo"]).json.action, "archive");
+  assert.equal(route(project, ["status", "demo"]).json.cost.usd, 2);
+  assert.match(readReportFile(project), /\$2\.00/);
+  assert.equal(fs.existsSync(path.join(project.root, "context")), false);
 });
 
 test("init --chain openspec --archive halts when git ignores tasks.md", { skip: noGit }, () => {

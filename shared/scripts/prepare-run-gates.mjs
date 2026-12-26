@@ -2,8 +2,8 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { OLD_POLICY_FILE, OLD_POLICY_HALT, chainInfo } from "./chains.mjs";
 
-const POLICY = "context/foundation/agent-smith-policy.json";
 const LOCKS = new Map([
   ["package-lock.json", "npm"], ["npm-shrinkwrap.json", "npm"], ["pnpm-lock.yaml", "pnpm"],
   ["yarn.lock", "yarn"], ["bun.lock", "bun"], ["bun.lockb", "bun"],
@@ -43,10 +43,13 @@ function readJson(text, location) {
   return value;
 }
 
-function readReadiness(top, root, gitText) {
-  const relative = path.relative(top, path.join(root, POLICY)).split(path.sep).join("/");
+function readReadiness(top, root, chain, gitText) {
+  const inTree = (file) => path.relative(top, path.join(root, file)).split(path.sep).join("/");
+  const treeEntry = (file) => gitText(["-C", top, "ls-tree", "-z", "HEAD", "--", `:(literal)${file}`]);
+  if (treeEntry(inTree(OLD_POLICY_FILE))) throw new Error(OLD_POLICY_HALT);
+  const relative = inTree(chainInfo(chain).policyFile);
   const location = `HEAD:${relative} in ${root}`;
-  const entry = gitText(["-C", top, "ls-tree", "-z", "HEAD", "--", `:(literal)${relative}`]);
+  const entry = treeEntry(relative);
   if (!entry) return null;
   if (!/^100(?:644|755) blob [a-f0-9]+\t/.test(entry)) {
     throw new Error(`Expected a regular committed policy file at ${location}`);
@@ -261,10 +264,10 @@ function checkDependencies({ top, cwd, deadline, signal }, gitText, tracked) {
     : `Add ${path.join(top, file)} to the project's ignore rules before retrying`);
 }
 
-export async function prepareProjectGates(top, root, deadline, signal, gitText) {
+export async function prepareProjectGates(top, root, chain, deadline, signal, gitText) {
   canonicalDirectory(top, top);
   canonicalDirectory(top, root);
-  const readiness = readReadiness(top, root, gitText);
+  const readiness = readReadiness(top, root, chain, gitText);
   const install = installSelection(top, root);
   if (install) {
     const options = { top, cwd: install.cwd, deadline, signal };

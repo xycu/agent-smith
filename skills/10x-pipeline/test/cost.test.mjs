@@ -21,10 +21,10 @@ const DEFAULT = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "../../shared/po
 const STATE = pathToFileURL(path.join(SKILL_DIR, "../../shared/scripts/state.mjs")).href;
 const PRICES = { prices: { usdPerMillionTokens: { opus: 30, sonnet: 6, haiku: 2 } } };
 
-// loadPrices() run in the project root, as the router runs it.
+// loadPrices("10x") run in the project root, as the router runs it.
 function loadPricesIn(project) {
   const res = spawnSync(process.execPath, ["--input-type=module", "-e",
-    `import(${JSON.stringify(STATE)}).then((m) => process.stdout.write(JSON.stringify(m.loadPrices())));`],
+    `import(${JSON.stringify(STATE)}).then((m) => process.stdout.write(JSON.stringify(m.loadPrices("10x"))));`],
   { cwd: project.root, encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr);
   return JSON.parse(res.stdout);

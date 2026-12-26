@@ -485,7 +485,7 @@ test("fable: the published override preserves default pins and selectively merge
   const project = makeProject({ policy: FABLE });
   const probe = path.join(project.root, "policy-probe.mjs");
   const stateUrl = new URL("../../../shared/scripts/state.mjs", import.meta.url).href;
-  fs.writeFileSync(probe, `import { loadPolicy } from ${JSON.stringify(stateUrl)}; console.log(JSON.stringify(loadPolicy()));\n`);
+  fs.writeFileSync(probe, `import { loadPolicy } from ${JSON.stringify(stateUrl)}; console.log(JSON.stringify(loadPolicy("10x")));\n`);
   const merged = run(project, [], { script: probe });
   assert.equal(merged.status, 0, merged.stderr);
   assert.deepEqual(merged.json.ladder, FABLE.ladder);

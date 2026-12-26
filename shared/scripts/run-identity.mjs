@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { DEFAULT_CHAIN, STATE_DIR, pluginPolicyFiles } from "./chains.mjs";
+import { DEFAULT_CHAIN, OLD_POLICY_FILE, OLD_POLICY_HALT, STATE_DIR, chainInfo, pluginPolicyFiles } from "./chains.mjs";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -12,16 +12,20 @@ export function readPolicyObject(file) {
   return value;
 }
 
-export function readIsolationPolicy(root, files = pluginPolicyFiles(), projectPolicy) {
-  const policies = files.map(readPolicyObject);
-  const override = path.join(root, "context/foundation/agent-smith-policy.json");
-  let present = true;
-  try { fs.lstatSync(override); } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-    present = false;
-  }
+const present = (file) => fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
+
+// The policy file of the selected chain under `root`, which may be absent. The file of version 1 stops the caller.
+export function projectPolicyFile(root, chain) {
+  if (chain === undefined) throw new TypeError("projectPolicyFile needs a chain");
+  if (present(path.join(root, OLD_POLICY_FILE))) throw new Error(OLD_POLICY_HALT);
+  return path.join(root, chainInfo(chain).policyFile);
+}
+
+export function readIsolationPolicy(root, chain, projectPolicy) {
+  const override = projectPolicyFile(root, chain);
+  const policies = pluginPolicyFiles().map(readPolicyObject);
   if (projectPolicy !== undefined) policies.push(projectPolicy);
-  else if (present) policies.push(readPolicyObject(override));
+  else if (present(override)) policies.push(readPolicyObject(override));
   let isolation;
   for (const policy of policies) {
     if (!Object.hasOwn(policy, "isolation")) continue;

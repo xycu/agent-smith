@@ -46,14 +46,14 @@ test("policy projection agrees with real loadPolicy/isolationOn for all supporte
     success(p, effectiveIsolation(p) ? "created" : "opt-out");
   }
   const p = fixture();
-  fs.unlinkSync(path.join(p.root, "context/foundation/agent-smith-policy.json"));
+  fs.unlinkSync(path.join(p.root, "context/foundation/orchestrate-policy.json"));
   success(p, "created");
 });
 
 test("invalid and unreadable policy fail before any mutation, even with privileged tests", () => {
   for (const text of ["{", "null", "[]", "true", "1", '"bad"', null]) {
     const p = fixture();
-    const policy = path.join(p.root, "context/foundation/agent-smith-policy.json");
+    const policy = path.join(p.root, "context/foundation/orchestrate-policy.json");
     if (text === null) { fs.unlinkSync(policy); fs.mkdirSync(policy); } else fs.writeFileSync(policy, text);
     const refs = git(p, ["show-ref"]);
     const exclude = fs.readFileSync(path.join(p.base, ".git/info/exclude"));
@@ -725,7 +725,7 @@ test("pending setup without registration requires a fresh branch and readable in
 test("an incomplete worktree with a committed opt-out points back to the original project", () => {
   const p = fixture("10x", null, true);
   override(p, { isolation: { require: false }, claudeCapture: { require: false } });
-  git(p, ["add", "context/foundation/agent-smith-policy.json"]);
+  git(p, ["add", "context/foundation/orchestrate-policy.json"]);
   git(p, ["commit", "-qm", "opt-out policy"]);
   override(p, { isolation: { require: true } });
   const failure = copyConflict(p);

@@ -162,7 +162,7 @@ test("the third fault of one step halts with a report and meta.outcome and consu
     res.json.reason,
     "Step 1 (plan) hit its limit of 2 neutral reruns after orchestrator faults (limits.maxNeutralRetries). Needs a human. " +
       "Fix the harness, then either write a result file with the real status (the router verifies the step by its files), " +
-      "or raise limits.maxNeutralRetries in context/foundation/agent-smith-policy.json and write the orchestrator-error result file again, then run next.",
+      "or raise limits.maxNeutralRetries in context/foundation/orchestrate-policy.json and write the orchestrator-error result file again, then run next.",
   );
   assert.equal(fs.existsSync(resultPath(project)), false);
   assert.equal(fs.existsSync(reportPath(project)), true);
@@ -191,7 +191,7 @@ test("a raised cap lets the rerun go on after the halt", () => {
   fault(project);
   fault(project);
   assert.equal(fault(project).json.action, "halt");
-  const policyFile = path.join(project.root, "context/foundation/agent-smith-policy.json");
+  const policyFile = path.join(project.root, "context/foundation/orchestrate-policy.json");
   const policy = JSON.parse(fs.readFileSync(policyFile, "utf8"));
   fs.writeFileSync(policyFile, JSON.stringify({ ...policy, limits: { maxNeutralRetries: 3 } }));
   const res = fault(project);

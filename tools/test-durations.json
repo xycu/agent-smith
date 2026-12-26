@@ -20,6 +20,7 @@
   "shared/test/init-usage.test.mjs": 9.9,
   "shared/test/isolation.test.mjs": 47.7,
   "shared/test/late-usage.test.mjs": 13.8,
+  "shared/test/leftover-policy.test.mjs": 14,
   "shared/test/nested-subagents.test.mjs": 0.1,
   "shared/test/neutral.test.mjs": 1,
   "shared/test/old-runs.test.mjs": 1.5,

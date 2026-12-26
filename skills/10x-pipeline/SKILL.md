@@ -198,7 +198,7 @@ For `done`, `archive` and `halt`, execute once before any STOP, with or without 
 ## Tuning
 
 - `${CLAUDE_SKILL_DIR}/policy.json` holds the defaults for this chain. The router merges them over `${CLAUDE_SKILL_DIR}/../../shared/policy.json`, which supplies common limits and the `advisor.md` and `worktree.md` references under `shared/prompts/`.
-- The router deep-merges `context/foundation/agent-smith-policy.json` over defaults. Arrays are replaced whole. Split role membership belongs to the chain policy.
+- The router deep-merges `context/foundation/orchestrate-policy.json` over defaults. Arrays are replaced whole. Split role membership belongs to the chain policy.
 - The always-true step rules live in `${CLAUDE_SKILL_DIR}/rules/steps/<step>.md` for one step and `${CLAUDE_SKILL_DIR}/../../shared/rules/top.md` for every step (ADR-023). The router reads them by fixed path, and no override reaches them.
 
 - Routing behavior and policy thresholds are in the plugin's `docs/REFERENCE.md`, section `/agent-smith:10x-pipeline`.

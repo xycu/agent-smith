@@ -204,6 +204,6 @@ For `done`, `archive` and `halt`, execute once before any STOP, with or without 
 Routing lives in data, not in this file:
 
 - `${CLAUDE_SKILL_DIR}/../../shared/policy.json` holds the defaults for both chains. The steps of this chain, `os-propose`, `os-apply`, `os-verify` and `os-archive` under `steps`, and their prompts under `prompts` live in `${CLAUDE_SKILL_DIR}/policy.json`. The router merges the installed chain policies over the shared defaults, including the `advisor.md` and `worktree.md` references under `shared/prompts/`.
-- The router deep-merges `context/foundation/agent-smith-policy.json` over defaults. Arrays are replaced whole. Split role membership belongs to the chain policy.
+- The router deep-merges `openspec/orchestrate-policy.json` over defaults. Arrays are replaced whole. Split role membership belongs to the chain policy.
 - The always-true step rules live in `${CLAUDE_SKILL_DIR}/rules/chain.md` for this chain and in `${CLAUDE_SKILL_DIR}/../../shared/rules/top.md` for every step (ADR-023); the router reads them by fixed path, and no override reaches them.
 - The routing rules of this chain (step order, verdict, fix loop, archive, limits) are in the plugin's `docs/REFERENCE.md`, section `/agent-smith:openspec-pipeline`.

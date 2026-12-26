@@ -82,9 +82,7 @@ test("init stores meta.chain and writes run state only under openspec/changes/<i
   assert.equal(meta.chain, "openspec");
   assert.equal(meta.provenance.flags.chain, "openspec");
   assert.ok(fs.existsSync(path.join(project.agentDir, "run.jsonl")));
-  assert.equal(exists(project, "context/changes/demo"), false);
-  assert.deepEqual(fs.readdirSync(path.join(project.root, "context")).sort(), ["changes", "foundation"]);
-  assert.deepEqual(fs.readdirSync(path.join(project.root, "context/changes")), []);
+  assert.equal(exists(project, "context"), false);
   // A resume keeps the chain.
   const again = initOpenspec(project, "");
   assert.equal(again.status, 1, again.stdout); // the step has no result yet

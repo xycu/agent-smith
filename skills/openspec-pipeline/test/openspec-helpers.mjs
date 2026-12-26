@@ -9,6 +9,8 @@ import { stampAhead } from "../../../shared/test/ahead.mjs";
 // its name (openspecArchivePath).
 export const DATED_CHANGE = "2026-01-02-dated";
 
+export const policyPath = "openspec/orchestrate-policy.json";
+
 // A tasks.md with `done` ticked and `open` open rows, numbered 1.1, 1.2, ...
 export function tasksText({ done = 0, open = 0 } = {}) {
   const rows = [];
@@ -47,9 +49,8 @@ export function writeVerify(project, text, { fresh = true } = {}) {
 // `openspec new change <id>` leaves it (only .openspec.yaml). The returned project's changeDir and agentDir point
 // at openspec/changes/<id>/, so writeResult, writeLog, readLogEntries and readMetaFile of helpers.mjs work on it.
 export function makeOpenspecProject({ id = "demo", policy = null, change = true, nest = null, ...artifacts } = {}) {
-  const base = scratch({ id, nest });
+  const base = { ...scratch({ id, nest }), policyFile: policyPath };
   writeOverride(base, policy ?? {});
-  fs.mkdirSync(path.join(base.root, "context/changes"), { recursive: true });
   fs.mkdirSync(path.join(base.root, "openspec/specs"), { recursive: true });
   fs.mkdirSync(path.join(base.root, "openspec/changes/archive"), { recursive: true });
   fs.writeFileSync(path.join(base.root, "openspec/config.yaml"), "schema: spec-driven\n");

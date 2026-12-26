@@ -513,7 +513,7 @@ test("the leftover commit carries the Orchestrate trailer by default, none with 
   for (const [override, want] of cases) {
     const w = world();
     if (override !== undefined) {
-      const file = path.join(w.wt, "context/foundation/agent-smith-policy.json");
+      const file = path.join(w.wt, "context/foundation/orchestrate-policy.json");
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, JSON.stringify({ coAuthor: override }));
     }
@@ -754,7 +754,7 @@ test("configured publication validates active prefixes, policy parsing and defau
     writePolicy(w, { isolation: { require: false, branchPrefix: prefix } });
     assert.match(refuseWithoutWrites(w).reason, /isolation.require/);
   }
-  const policy = path.join(w.root, "context/foundation/agent-smith-policy.json");
+  const policy = path.join(w.root, "context/foundation/orchestrate-policy.json");
   fs.writeFileSync(policy, "{");
   assert.match(refuseWithoutWrites(w).reason, /JSON|Unexpected|Expected/);
   writePolicy(w, { isolation: { require: true, branchPrefix: "codex/", defaultBranches: [w.branch] } });

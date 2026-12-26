@@ -137,7 +137,7 @@ const PLAIN = "Add a retry counter to the status output so the report shows how 
 function copiedOverride(text) {
   const project = makeProject();
   const value = { ...JSON.parse(text), isolation: { require: false }, claudeCapture: { require: false } };
-  fs.writeFileSync(path.join(project.root, "context/foundation/agent-smith-policy.json"), JSON.stringify(value));
+  fs.writeFileSync(path.join(project.root, "context/foundation/orchestrate-policy.json"), JSON.stringify(value));
   return project;
 }
 

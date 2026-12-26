@@ -8,7 +8,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
   cleanupAll, chainRepo, GOAL, gitAvailable, gitEnv, writeResult, writeLog, writeMetaFile, readLogEntries,
-  readReportFile, entry,
+  readReportFile, entry, policyFile,
 } from "./helpers.mjs";
 import { chains } from "./chains.mjs";
 
@@ -271,7 +271,7 @@ for (const fixture of chains) {
     const start = head(wt);
     fs.writeFileSync(path.join(wt.top, "partial.txt"), "partial work\n");
     // A malformed complexity block makes the tier math throw after the rollback ran.
-    const override = path.join(wt.top, "context/foundation/agent-smith-policy.json");
+    const override = policyFile(wt);
     const current = JSON.parse(fs.readFileSync(override, "utf8"));
     fs.writeFileSync(override, JSON.stringify({ ...current, complexity: { appliesTo: null } }));
     writeResult(wt, { status: "failed", note: "boom" });
@@ -346,7 +346,7 @@ for (const fixture of chains) {
         fs.writeFileSync(trackedFile, tracked);
         fs.writeFileSync(path.join(wt.top, "partial.txt"), "partial untracked work\n");
         if (caller === "router-error") {
-          const override = path.join(wt.top, "context/foundation/agent-smith-policy.json");
+          const override = policyFile(wt);
           const current = JSON.parse(fs.readFileSync(override, "utf8"));
           fs.writeFileSync(override, JSON.stringify({ ...current, complexity: { appliesTo: null } }));
         }

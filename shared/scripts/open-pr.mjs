@@ -32,13 +32,13 @@ export function coAuthorLine(policy) {
   return ok(c.name) && ok(c.email) ? `Co-Authored-By: ${c.name.trim()} <${c.email.trim()}>` : null;
 }
 
-// coAuthor of the plugin policy.json and the project override, merged as the router's deepMerge does: an override
+// coAuthor of the plugin policy.json and the project override of the chain, merged as the router's deepMerge does: an override
 // object is merged into the default object, any other override value (null included) replaces it.
 // An unreadable file or bad JSON counts as no key.
-function readCoAuthor() {
+function readCoAuthor(chain) {
   const read = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
   const plugin = read(path.resolve(import.meta.dirname, "../policy.json"));
-  const override = read(path.join("context", "foundation", "agent-smith-policy.json"));
+  const override = read(chainInfo(chain).policyFile);
   const plain = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
   const has = (o) => plain(o) && Object.hasOwn(o, "coAuthor");
   const base = has(plugin) ? plugin.coAuthor : null;
@@ -141,7 +141,7 @@ function checkIsolated(opts) {
   let expected = null;
   let config;
   try {
-    config = readIsolationPolicy(process.cwd());
+    config = readIsolationPolicy(process.cwd(), opts.chain);
     if (!isolationEnabled(config)) return { skip: "run is not isolated: isolation.require is not true", branch };
     const meta = readRunIdentity(changeDir(opts));
     if (meta) {
@@ -338,7 +338,7 @@ function secretStop(remote, ref, leftovers = []) {
 
 // Commits what the worktree holds after the router's last write, unless a new file has a secret name.
 // On failure it unstages only what its own add staged.
-function commitLeftovers(id) {
+function commitLeftovers(id, chain) {
   const operation = gitOperationProblem((args) => runGit(args, { encoding: "buffer" }));
   if (operation) return { committed: false, error: operation };
   const status = runGit(["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"]);
@@ -353,7 +353,7 @@ function commitLeftovers(id) {
     unstage(added);
     return { committed: false, error: gitError(add, "git add") };
   }
-  const trailer = readCoAuthor();
+  const trailer = readCoAuthor(chain);
   const commit = runGit(["commit", "-q", "-m", COMMIT_MESSAGE(id), ...(trailer ? ["--trailer", trailer] : [])]);
   if (commit.status !== 0) {
     unstage(added);
@@ -519,7 +519,7 @@ function run(opts) {
     const reason = "no commits on the run branch";
     return result({ ...base0, base, reason, pr: prSkip(reason), manual: `nothing to push: no commit beyond ${base}` });
   }
-  const left = commitLeftovers(opts.id);
+  const left = commitLeftovers(opts.id, opts.chain);
   const committed = {
     committed: left.committed, commit: left.commit ?? null, commitError: left.error ?? null,
     swept: left.committed === true ? sweptOf(opts, top) : null,

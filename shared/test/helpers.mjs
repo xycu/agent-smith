@@ -91,9 +91,12 @@ export function scratch({ id = "demo", nest = null } = {}) {
   return { base, root, id };
 }
 
+// The project policy of the chain that made the project.
+export const policyFile = (project) => path.join(project.root, project.policyFile ?? "context/foundation/orchestrate-policy.json");
+
 // A test can opt into the real isolation and capture gates by supplying its own settings.
 export function writeOverride(project, policy = {}) {
-  const file = path.join(project.root, "context/foundation/agent-smith-policy.json");
+  const file = policyFile(project);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify({
     isolation: { require: false }, claudeCapture: { require: false },
@@ -286,7 +289,7 @@ export function chainRepo(fixture) {
     const root = prefix ? path.join(top, prefix) : top;
     const changeDir = path.join(root, fixture.liveRoot, main.id);
     return {
-      id: main.id, base: main.base, top, root, changeDir,
+      id: main.id, base: main.base, top, root, policyFile: main.policyFile, changeDir,
       agentDir: path.join(changeDir, "orchestrate"), planFile: main.planFile ? path.join(changeDir, "plan.md") : null,
     };
   }

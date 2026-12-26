@@ -5,12 +5,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { run, git, gitEnv, gitInit } from "./helpers.mjs";
+import { run, git, gitEnv, gitInit, policyFile } from "./helpers.mjs";
 
 export const PREPARE_RUN = fileURLToPath(new URL("../scripts/prepare-run.mjs", import.meta.url));
 export const REAL_GIT = spawnSync("which", ["git"], { encoding: "utf8" }).stdout.trim();
 export const relChange = (chain) => `${chainFixture(chain).liveRoot}/demo`;
-export const PROJECT_POLICY = "context/foundation/agent-smith-policy.json";
+export const PROJECT_POLICY = "context/foundation/orchestrate-policy.json";
 
 export function commitProjectFiles(p, files) {
   for (const [relative, contents] of Object.entries(files)) {
@@ -72,7 +72,7 @@ export function fixture(chain = chains[0].id, nest = null, committed = false) {
   fs.writeFileSync(path.join(p.changeDir, "change.md"), "---\nchange_id: demo\nstatus: planned\n---\n");
   fs.writeFileSync(path.join(p.root, "tracked.txt"), "original\n");
   gitInit(p);
-  git(p, ["add", "--", path.relative(p.base, path.join(p.root, "context/foundation")),
+  git(p, ["add", "--", path.relative(p.base, policyFile(p)),
     path.relative(p.base, path.join(p.root, "tracked.txt"))]);
   if (chain === "openspec") git(p, ["add", "--", path.relative(p.base, path.join(p.root, "openspec/config.yaml"))]);
   if (committed) git(p, ["add", "--", path.relative(p.base, p.changeDir)]);

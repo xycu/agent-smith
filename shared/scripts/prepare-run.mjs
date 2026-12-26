@@ -1,5 +1,5 @@
 // Shared pre-init setup. Router state and recovery remain owned by the router.
-import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, loadChains } from "./chains.mjs";
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, OLD_POLICY_FILE, OLD_POLICY_HALT, STATE_DIR, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ID_RE, firstLine, spawn, isEntryPoint } from "./pr-common.mjs";
@@ -106,6 +106,11 @@ function checkFreshBase(startCommit, branch, result) {
 
 function branchExists(branch) {
   return checked(git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`]), "read run branch", [0, 1]).status === 0;
+}
+
+// `file` is relative to the top of the repository. Without --full-tree Git reads it relative to the current folder.
+function inTree(commit, file) {
+  return gitText(["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit, "--", `:(literal)${file}`]).split("\0").includes(file);
 }
 
 function registeredWorktrees() {
@@ -338,7 +343,7 @@ async function prepare(opts, result, signal) {
     result.runRoot = result.root;
     return;
   }
-  const config = readIsolationPolicy(result.root);
+  const config = readIsolationPolicy(result.root, opts.chain);
   const gitDir = gitText(["rev-parse", "--absolute-git-dir"]);
   const common = gitText(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
   const current = checked(git(["symbolic-ref", "--quiet", "--short", "HEAD"]), "read current branch", [0, 1]).stdout.replace(/\n$/, "");
@@ -379,7 +384,7 @@ async function prepare(opts, result, signal) {
     const meta = readRunIdentity(path.join(root, change));
     if (meta) {
       validateRunIdentity(meta, config, opts.id, opts.chain, expected, git);
-      const selectedConfig = readIsolationPolicy(root);
+      const selectedConfig = readIsolationPolicy(root, opts.chain);
       if (!isolationEnabled(selectedConfig)) throw new Error(`Restore isolation.require before resuming recorded branch ${meta.branch}`);
       validateRunIdentity(meta, selectedConfig, opts.id, opts.chain, expected, git);
     }
@@ -446,6 +451,8 @@ async function prepare(opts, result, signal) {
       checkCopyParents(expectedWorktree, result.root);
       const startCommit = gitText(["rev-parse", "--verify", "HEAD^{commit}"]);
       if (!COMMIT_RE.test(startCommit)) throw new Error("Cannot verify the original HEAD commit");
+      // The readiness gate reads the committed policy only after the worktree exists, and a retry keeps this commit.
+      if (inTree(startCommit, `${prefix}${OLD_POLICY_FILE}`)) throw new Error(OLD_POLICY_HALT);
       checkFreshBase(startCommit, baseBranch, result);
       addExclude(prefix, opts.id, result);
       result.notInRun = outsidePaths(prefix, change);
@@ -464,14 +471,14 @@ async function prepare(opts, result, signal) {
         result.case = "reused";
       } else {
         const branchObject = (file) => {
-          const tree = gitText(["ls-tree", "-r", "--name-only", "-z", branch, "--", `:(literal)${file}`]);
-          if (!tree.split("\0").includes(file)) return null;
+          if (!inTree(branch, file)) return null;
           const value = JSON.parse(gitText(["show", `${branch}:${file}`]));
           if (!isObject(value)) throw new Error(`Saved ${file} must hold a JSON object`);
           return value;
         };
-        const projectPolicy = branchObject(`${prefix}context/foundation/agent-smith-policy.json`) ?? {};
-        const selectedConfig = readIsolationPolicy(result.root, undefined, projectPolicy);
+        if (inTree(branch, `${prefix}${OLD_POLICY_FILE}`)) throw new Error(OLD_POLICY_HALT);
+        const projectPolicy = branchObject(`${prefix}${chainInfo(opts.chain).policyFile}`) ?? {};
+        const selectedConfig = readIsolationPolicy(result.root, opts.chain, projectPolicy);
         const meta = branchObject(`${prefix}${change}/${STATE_DIR}/meta.json`);
         if (meta && ["id", "chain", "isolated", "branch"].some((key) => Object.hasOwn(meta, key))) {
           validateRunIdentity(meta, config, opts.id, opts.chain, branch, git);
@@ -532,7 +539,7 @@ async function prepare(opts, result, signal) {
       if (!initialized) {
         if (!pending.copyComplete) writePending(file, { ...pending, copyComplete: true });
         try {
-          await prepareProjectGates(result.worktree, runRoot, setupDeadline, signal, gitText);
+          await prepareProjectGates(result.worktree, runRoot, opts.chain, setupDeadline, signal, gitText);
         } catch (error) {
           throw new Error(`Retry setup from the original project root ${result.root}. ${error.message}`);
         }
@@ -617,7 +624,7 @@ function cleanup(opts, result) {
   if (fs.realpathSync(result.root) !== process.cwd()) throw new Error("Setup root differs from the invocation root");
   if (result.reason !== null || result.runRoot === null) throw new Error("Setup did not succeed");
   if (result.case !== "created" || result.copied !== true) return;
-  const config = readIsolationPolicy(result.root);
+  const config = readIsolationPolicy(result.root, opts.chain);
   if (!isolationEnabled(config)) throw new Error("Cleanup needs the original active isolation policy");
   const change = `${chainInfo(opts.chain).liveRoot}/${opts.id}`;
   const prefix = gitText(["rev-parse", "--show-prefix"]);
@@ -648,7 +655,7 @@ function cleanup(opts, result) {
     }
     const meta = readPolicyObject(path.join(result.runRoot, change, STATE_DIR, "meta.json"));
     validateRunIdentity(meta, config, opts.id, opts.chain, branch, git);
-    const selectedConfig = readIsolationPolicy(result.runRoot);
+    const selectedConfig = readIsolationPolicy(result.runRoot, opts.chain);
     if (!isolationEnabled(selectedConfig)) throw new Error("Cleanup needs the original active isolation policy in the run");
     validateRunIdentity(meta, selectedConfig, opts.id, opts.chain, branch, git);
     const sha = meta.startCommit;

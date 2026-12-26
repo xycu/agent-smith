@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { cleanupAll, run, git, gitEnv } from "./helpers.mjs";
 import {
-  PROJECT_POLICY, REAL_GIT, relChange, fixture, fixtureRemote, setup, wrapper, commitProjectFiles,
+  REAL_GIT, relChange, fixture, fixtureRemote, setup, wrapper, commitProjectFiles,
   projectTools, launchSetup,
 } from "./prepare-run-helpers.mjs";
 import { chains, chainFixture } from "./chains.mjs";
@@ -204,7 +204,7 @@ console.log("hook stdout"); console.error("hook stderr");`,
     commitProjectFiles(p, {
       "package.json": { ...dependencyManifest, ...(declared ? { packageManager: declared } : {}) },
       [lockfile]: "fixture lock",
-      [PROJECT_POLICY]: hookPolicy("verify-ready"),
+      [p.policyFile]: hookPolicy("verify-ready"),
       ".gitignore": dependencyIgnore,
     });
     // A different working-tree hook must not become the committed run command.
@@ -240,7 +240,7 @@ for (const { id: chain } of chains) test(`nested projects install at the nearest
     commitProjectFiles(p, {
       "package.json": dependencyManifest,
       ...(ownLock ? { "pnpm-lock.yaml": "local lock" } : {}),
-      [PROJECT_POLICY]: hookPolicy("verify-ready"),
+      [p.policyFile]: hookPolicy("verify-ready"),
     });
     const out = success(p, "created", { env: tools.env });
     assert.deepEqual(tools.calls(), [
@@ -258,7 +258,7 @@ for (const { id: chain } of chains) test(`setup checks dependency links both aft
   fs.mkdirSync(originalDependencies);
   fs.writeFileSync(path.join(originalDependencies, "keep"), "original dependencies");
   commitProjectFiles(p, {
-    "package.json": dependencyManifest, "package-lock.json": "locked", [PROJECT_POLICY]: hookPolicy("verify-ready"),
+    "package.json": dependencyManifest, "package-lock.json": "locked", [p.policyFile]: hookPolicy("verify-ready"),
   });
   const tools = projectTools(p, {
     npm: `fs.symlinkSync(${JSON.stringify(originalDependencies)}, "node_modules", "dir");`,

@@ -4,12 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  cleanupAll, run, writeOverride, writeResult, readLogEntries, writeLog, entry, gitInit, commitFiles, git,
+  cleanupAll, run, writeOverride, writeResult, readLogEntries, writeLog, entry, gitInit, commitFiles, git, policyFile,
 } from "./helpers.mjs";
 import {
   codexFixture, execute, calls, metadataCalls, discoveryCalls, setMode, startRunner, waitForFile,
   runnerLeftovers,
 } from "./codex-helpers.mjs";
+import { OLD_POLICY_FILE, OLD_POLICY_HALT } from "../scripts/chains.mjs";
 import { chains } from "./chains.mjs";
 import {
   PRESET, modelLadder, assertNativeSuspension, reply, failedRoot, failedTurn, archiveFixture,
@@ -114,7 +115,7 @@ for (const { id: chain } of chains) {
 
   test(`${chain}: malformed policy remains a structured pre-spawn failure`, () => {
     const w = codexFixture(chain);
-    fs.writeFileSync(path.join(w.project.root, "context/foundation/agent-smith-policy.json"), "broken");
+    fs.writeFileSync(policyFile(w.project), "broken");
     const result = execute(w);
     assert.equal(result.json.launched, false);
     assert.equal(result.json.completed, false);
@@ -122,6 +123,19 @@ for (const { id: chain } of chains) {
     assert.match(result.json.reason, /Cannot parse/);
     assert.deepEqual(calls(w.fixture), []);
     assert.deepEqual(runnerLeftovers(w), []);
+  });
+
+  test(`${chain}: a leftover policy of version 1 stops the runner before the launch`, () => {
+    const w = codexFixture(chain);
+    const old = path.join(w.project.root, OLD_POLICY_FILE);
+    fs.mkdirSync(path.dirname(old), { recursive: true });
+    fs.writeFileSync(old, "{}");
+    const before = snapshot(w.project.agentDir);
+    const result = execute(w);
+    assert.equal(result.json.launched, false);
+    assert.ok(result.json.reason.includes(OLD_POLICY_HALT), result.json.reason);
+    assert.deepEqual(calls(w.fixture), []);
+    assert.deepEqual(snapshot(w.project.agentDir), before);
   });
 
   test(`${chain}: an archived name in another chain does not capture a live run`, () => {

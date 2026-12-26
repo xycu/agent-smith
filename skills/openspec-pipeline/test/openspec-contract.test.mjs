@@ -154,7 +154,7 @@ test("OpenSpec 2.0.0 upgrades twelve legacy workflows, preserves inputs and trac
   const inputs = [
     "openspec/config.yaml", "openspec/changes/demo/.openspec.yaml", "openspec/changes/demo/proposal.md",
     "openspec/changes/demo/design.md", "openspec/changes/demo/tasks.md", "openspec/changes/demo/specs/cap-1/spec.md",
-    "openspec/specs/existing/spec.md", "context/foundation/agent-smith-policy.json",
+    "openspec/specs/existing/spec.md", "openspec/orchestrate-policy.json",
   ];
   fs.mkdirSync(path.join(project.root, "openspec/specs/existing"), { recursive: true });
   fs.writeFileSync(path.join(project.root, "openspec/specs/existing/spec.md"), "# Existing capability\n\n## Requirements\n\n### Requirement: Existing behavior\nThe system SHALL preserve existing behavior.\n");

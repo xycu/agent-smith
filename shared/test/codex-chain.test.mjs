@@ -21,7 +21,7 @@ function projectFor(chain, policy, isolated = false, id = "demo") {
   const main = chainFixture(chain).makeProject({ id, policy });
   if (chain === "10x") fs.writeFileSync(path.join(main.changeDir, "change.md"), "---\nchange_id: demo\nstatus: planned\ncreated: 2026-01-01\n---\n");
   gitInit(main);
-  git(main, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
+  git(main, ["add", "--", chain === "openspec" ? "openspec" : "context"]);
   git(main, ["commit", "-m", "chore: initialize matrix fixture"]);
   if (!isolated) return main;
   const root = path.join(main.base, ".claude/worktrees/orchestrate-demo");

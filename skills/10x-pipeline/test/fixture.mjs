@@ -8,6 +8,7 @@ export const id = "10x";
 export const firstStep = "plan";
 export const firstSkill = "10x-plan";
 export const liveRoot = "context/changes";
+export const policyPath = "context/foundation/orchestrate-policy.json";
 export const archiveRoot = "context/archive";
 export const archiveStep = "archive";
 export const skill = "10x-pipeline";
@@ -23,6 +24,7 @@ export function makeProject({ id = "demo", plan = null, policy = null, change = 
     id,
     base,
     root,
+    policyFile: policyPath,
     changeDir,
     defaults: { score: { minRigor: null }, manualVerify: { minRigor: null } },
     agentDir: path.join(changeDir, "orchestrate"),

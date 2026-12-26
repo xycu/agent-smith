@@ -124,7 +124,7 @@ test("Codex rechecks policy, skill, template and advisor after preflight", () =>
     const w = codexFixture();
     let changeAfterPreflight;
     if (drift === "policy") {
-      changeAfterPreflight = { file: path.join(w.project.root, "context/foundation/agent-smith-policy.json"), content: "[]" };
+      changeAfterPreflight = { file: path.join(w.project.root, "context/foundation/orchestrate-policy.json"), content: "[]" };
     } else {
       const log = readLogEntries(w.project);
       log.at(-1)[drift] = drift === "advisor" ? true : "changed-" + drift;

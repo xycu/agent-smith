@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   cleanupAll, chainRepo, GOAL, git, gitAvailable, writeResult, writeLog, writeMetaFile, readLogEntries,
-  readMetaFile, entry,
+  readMetaFile, entry, policyFile,
 } from "./helpers.mjs";
 import { chains } from "./chains.mjs";
 
@@ -247,7 +247,7 @@ for (const fixture of chains) {
         const wt = worktree(main, branch);
         if (executed) assert.equal(initIn(wt).json.action, "run");
         else writeMetaFile(wt, { chain, id: "demo", isolated: true, branch, goal: GOAL });
-        const policy = path.join(wt.root, "context/foundation/agent-smith-policy.json");
+        const policy = policyFile(wt);
         const original = fs.readFileSync(policy, "utf8");
         const before = fs.readFileSync(path.join(wt.agentDir, "meta.json"));
         const head = git(wt, ["-C", wt.root, "rev-parse", "HEAD"]);
@@ -273,7 +273,7 @@ for (const fixture of chains) {
       const main = repo({ policy: { isolation: { require: true, branchPrefix: prefix } } });
       const wt = worktree(main, "codex/demo");
       assertHalt(initIn(wt), /branchPrefix|Invalid run branch/, wt);
-      const policy = path.join(wt.root, "context/foundation/agent-smith-policy.json");
+      const policy = policyFile(wt);
       fs.writeFileSync(policy, JSON.stringify({ isolation: { require: false, branchPrefix: prefix }, claudeCapture: { require: false }, score: { minRigor: null } }));
       assert.equal(initIn(wt).json.action, "run");
     }

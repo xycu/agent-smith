@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { run, git, gitEnv } from "./helpers.mjs";
+import { run, git, gitEnv, policyFile } from "./helpers.mjs";
 import { PREPARE_RUN, REAL_GIT, relChange, setup } from "./prepare-run-helpers.mjs";
 
 export const GOAL = "Add a retry counter to the status output so the report shows how often each step ran again";
@@ -19,7 +19,7 @@ export function success(p, expected, options) {
 export function effectiveIsolation(p, scripts = path.dirname(PREPARE_RUN)) {
   const code = `import {loadPolicy} from ${JSON.stringify(pathToFileURL(path.join(scripts, "state.mjs")).href)};
 import {isolationOn} from ${JSON.stringify(pathToFileURL(path.join(scripts, "isolation.mjs")).href)};
-console.log(JSON.stringify(isolationOn(loadPolicy())));`;
+console.log(JSON.stringify(isolationOn(loadPolicy(${JSON.stringify(p.chain)}))));`;
   const parity = spawnSync(process.execPath, ["--input-type=module", "-e", code], { cwd: p.root, env: gitEnv(p), encoding: "utf8", timeout: 120000 });
   assert.equal(parity.status, 0, parity.stderr);
   return JSON.parse(parity.stdout);
@@ -32,7 +32,23 @@ export function linked(p, branch = "orchestrate/demo", name = "custom checkout")
 }
 
 export function override(p, value) {
-  fs.writeFileSync(path.join(p.root, "context/foundation/agent-smith-policy.json"), JSON.stringify(value));
+  fs.writeFileSync(policyFile(p), JSON.stringify(value));
+}
+
+// Everything a halted command must leave alone: project files, refs, worktrees, exclude lines and setup files.
+export function projectState(p) {
+  const gitDir = path.join(p.base, ".git");
+  const files = fs.readdirSync(p.base, { recursive: true, withFileTypes: true })
+    .filter((item) => !item.isDirectory()).map((item) => path.join(item.parentPath, item.name))
+    .filter((file) => !file.startsWith(gitDir + path.sep)).sort();
+  return {
+    files: files.map((file) => [file, fs.readFileSync(file, "utf8")]),
+    ...(fs.existsSync(gitDir) ? {
+      refs: git(p, ["for-each-ref"]), worktrees: git(p, ["worktree", "list", "--porcelain"]),
+      exclude: fs.readFileSync(path.join(gitDir, "info/exclude"), "utf8"),
+      setup: fs.readdirSync(gitDir).filter((name) => name.includes("-setup-")),
+    } : {}),
+  };
 }
 
 export function snapshot(file) {
@@ -141,7 +157,7 @@ export function blob(p, meta, file) {
 }
 
 export function configurePrefix(p, prefix = "codex/", extras = {}) {
-  const file = path.join(p.root, "context/foundation/agent-smith-policy.json");
+  const file = policyFile(p);
   const policy = JSON.parse(fs.readFileSync(file));
   policy.isolation = { ...policy.isolation, branchPrefix: prefix, ...extras };
   fs.writeFileSync(file, JSON.stringify(policy));

@@ -17,7 +17,7 @@ after(cleanupAll);
 
 const SHIPPED = pluginPolicy();
 const BASELINE = JSON.parse(fs.readFileSync(new URL("../baseline-policy.json", import.meta.url), "utf8"));
-const FILE = "agent-smith-policy.json";
+const FILE = "orchestrate-policy.json";
 const GOAL = "fix typo";
 const ZERO_DELTA = { rigor: { budgetDelta: { lean: 0, standard: 0, thorough: 0 } } };
 
@@ -215,7 +215,7 @@ test("a template that does not resolve is skipped, checkPrompts reports it later
 
 test("promptProblem names the template and the word and lists the known names", () => {
   const reason = flow.promptProblem({ ...SHIPPED, prompts: { ...SHIPPED.prompts, fix: ["ok {id}", "bad {nope}"] } });
-  assert.match(reason, /^policy\.prompts\.fix uses \{nope\}, which the router never fills\. Known placeholders: .*\bid\b.*Fix it in context\/foundation\/agent-smith-policy\.json\. Nothing was written\.$/);
+  assert.match(reason, /^policy\.prompts\.fix uses \{nope\}, which the router never fills\. Known placeholders: .*\bid\b.*Fix it in context\/foundation\/orchestrate-policy\.json\. Nothing was written\.$/);
 });
 
 test("a narrow template is checked against the names its render site fills", () => {

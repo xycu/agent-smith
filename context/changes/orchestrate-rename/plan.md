@@ -593,18 +593,18 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [x] 1.1 The tests of the changed files pass
-- [x] 1.2 Old archives work in `verify-archive`, `compare` and archived-name ownership
-- [x] 1.3 The search for `agent-smith/` in the scripts shows only allowed places and the policy path
+- [x] 1.1 The tests of the changed files pass — e668bf3e
+- [x] 1.2 Old archives work in `verify-archive`, `compare` and archived-name ownership — e668bf3e
+- [x] 1.3 The search for `agent-smith/` in the scripts shows only allowed places and the policy path — e668bf3e
 
 ### Phase 2: One policy file per chain
 
 #### Automated
 
-- [ ] 2.1 The tests of the changed files pass
-- [ ] 2.2 A leftover old policy file stops every reader and changes nothing
-- [ ] 2.3 An OpenSpec run completes without `context/` and with its own policy file
-- [ ] 2.4 An override of one chain does not change the other chain
+- [x] 2.1 The tests of the changed files pass
+- [x] 2.2 A leftover old policy file stops every reader and changes nothing
+- [x] 2.3 An OpenSpec run completes without `context/` and with its own policy file
+- [x] 2.4 An override of one chain does not change the other chain
 
 ### Phase 3: Stop on unfinished old runs
 

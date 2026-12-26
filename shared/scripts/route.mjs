@@ -637,7 +637,7 @@ function status(id, flags, chain = DEFAULT_CHAIN, policy = null) {
   const recovery = problem ?? missingMetadataProblem(p, stored);
   const { entries: log, logProblems } = readLog(p.log, { tolerant: !flags.report });
   // The cost estimate, only when the merged policy prices a model; without prices status has no cost key.
-  const prices = loadPrices();
+  const prices = loadPrices(chain);
   const normalized = executed(log).map((entry) => ({ ...entry, ...accountingFor(entry) }));
   const coverage = usageCoverage(normalized);
   const cost = prices ? estimateCost(normalized, prices) : null;
@@ -680,7 +680,7 @@ function status(id, flags, chain = DEFAULT_CHAIN, policy = null) {
     })),
   };
   // status stays usable on a broken policy; the fault shows here, and init, next and usage halt on it.
-  const policyProblem = policyProblems(policy, false) ?? (recovery ? null : selectionProblem(policy, stored ?? {})) ?? promptProblem(policy);
+  const policyProblem = policyProblems(policy, false, chain) ?? (recovery ? null : selectionProblem(policy, stored ?? { chain })) ?? promptProblem(policy, chain);
   if (policyProblem) res.policyProblem = policyProblem;
   if (cost) {
     res.cost = {
@@ -911,14 +911,15 @@ async function main() {
   if (requestedMode !== undefined && (cmd !== "init" || !["claude", "codex", "split"].includes(requestedMode))) {
     halt("--provider-mode is an init option and needs claude, codex or split. Nothing was written.");
   }
-  const policy = loadPolicy();
+  // The chain owns the path of the project policy, so it is resolved first. verify-archive reads files only.
+  const chain = resolveChain(cmd, id, flags);
+  const policy = cmd === "verify-archive" ? null : loadPolicy(chain);
   try { await loadChains(flags.chain); } catch (error) { halt(error.message); }
   // A malformed cap, ladder or tier halts before the chain, the run lock or any write.
   if (["init", "next", "usage"].includes(cmd)) {
-    const bad = policyProblems(policy, false) ?? promptProblem(policy) ?? ruleProblem(policy);
+    const bad = policyProblems(policy, false, chain) ?? promptProblem(policy, chain) ?? ruleProblem(policy);
     if (bad) halt(bad);
   }
-  const chain = resolveChain(cmd, id, flags);
   let mod;
   try { mod = chainModule(chain); } catch (error) { halt(error.message); }
   const info = chainInfo(chain);

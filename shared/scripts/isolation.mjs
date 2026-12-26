@@ -261,7 +261,7 @@ function gitSafety(g, timeout, { id = null, emptyIndex = true, need, chain = DEF
 
 // ---- run isolation ----------------------------------------------------------
 
-const ISOLATION_OFF = '{ "isolation": { "require": false } } in context/foundation/agent-smith-policy.json';
+const isolationOff = (chain) => `{ "isolation": { "require": false } } in ${chainInfo(chain).policyFile}`;
 
 // Is the run isolation gate on? Only the boolean true turns it on; a block of another shape reads as off.
 export const isolationOn = (policy) => isObject(policy.isolation) && policy.isolation.require === true;
@@ -277,7 +277,7 @@ export function isolationCheck(id, policy, prev, fresh, chain = DEFAULT_CHAIN) {
   const stop = (reason) => halt(`${reason} Nothing was written.`);
   const inside = g(["rev-parse", "--is-inside-work-tree"]);
   if (inside.status !== 0 || inside.stdout.trim() !== "true") {
-    stop(`${notWorkTree(inside, timeout, "Run isolation (isolation.require) needs")} To run without isolation, set ${ISOLATION_OFF}.`);
+    stop(`${notWorkTree(inside, timeout, "Run isolation (isolation.require) needs")} To run without isolation, set ${isolationOff(chain)}.`);
   }
   const gitDir = g(["rev-parse", "--path-format=absolute", "--git-dir"]);
   const commonDir = g(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
@@ -286,7 +286,7 @@ export function isolationCheck(id, policy, prev, fresh, chain = DEFAULT_CHAIN) {
   }
   if (path.resolve(gitDir.stdout.trim()) === path.resolve(commonDir.stdout.trim())) {
     stop(`Run isolation needs a linked git worktree on a run branch, and ${ROOT} is in the main checkout. ` +
-      `The orchestrator creates the worktree (.claude/worktrees/orchestrate-${id}); to run in the main checkout, for example to finish an in-flight run, set ${ISOLATION_OFF}.`);
+      `The orchestrator creates the worktree (.claude/worktrees/orchestrate-${id}); to run in the main checkout, for example to finish an in-flight run, set ${isolationOff(chain)}.`);
   }
   const head = g(["symbolic-ref", "-q", "--short", "HEAD"]);
   const branch = head.status === 0 ? head.stdout.trim() : "";
@@ -299,7 +299,7 @@ export function isolationCheck(id, policy, prev, fresh, chain = DEFAULT_CHAIN) {
   const ignored = ignoredProbePaths(id, { timeout, chain });
   if (ignored.length) stop(`Run isolation needs git to track the change folder, but git ignores ${ignored.join(", ")}. Fix .gitignore.`);
   if (!fresh && prev.isolated !== true) {
-    stop(`This run has executed steps and was not started isolated, so it cannot become isolated now. To finish it, set ${ISOLATION_OFF}.`);
+    stop(`This run has executed steps and was not started isolated, so it cannot become isolated now. To finish it, set ${isolationOff(chain)}.`);
   }
   return branch;
 }

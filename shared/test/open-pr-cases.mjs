@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cleanEnv } from "./helpers.mjs";
+import { cleanEnv, policyFile } from "./helpers.mjs";
 
 export const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/open-pr.mjs");
 export const win = process.platform === "win32";
@@ -123,6 +123,7 @@ export function world({ id = "demo", url = GH_URL, from = "main", feature = fals
   g(w, w.repo, ["worktree", "add", "-q", "-b", branch, w.wt, from]);
   const changeDir = path.join(w.root, chainFixture(chain).liveRoot, id);
   w.changeDir = changeDir;
+  w.policyFile = chainFixture(chain).policyPath;
   fs.mkdirSync(path.join(changeDir, "orchestrate"), { recursive: true });
   if (chain === "10x") fs.writeFileSync(path.join(changeDir, "change.md"), CHANGE_MD);
   fs.writeFileSync(path.join(changeDir, "orchestrate", "report.md"), REPORT.replace("# Run report: demo", `# Run report: ${id}`));
@@ -142,7 +143,7 @@ export function world({ id = "demo", url = GH_URL, from = "main", feature = fals
 }
 
 export function writePolicy(w, policy) {
-  const file = path.join(w.root, "context/foundation/agent-smith-policy.json");
+  const file = policyFile(w);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(policy));
 }
@@ -212,7 +213,7 @@ export function publicationSnapshot(w) {
   const read = (file) => fs.existsSync(file) ? fs.readFileSync(file) : null;
   return { head: head(w), index: read(index), kept: read(path.join(w.root, "kept.txt")),
     meta: read(path.join(w.changeDir, "orchestrate/meta.json")),
-    policy: read(path.join(w.root, "context/foundation/agent-smith-policy.json")) };
+    policy: read(policyFile(w)) };
 }
 
 export function refuseWithoutWrites(w, args = [w.id, "--chain", w.chain]) {

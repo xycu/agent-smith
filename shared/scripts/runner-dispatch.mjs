@@ -22,8 +22,8 @@ export function sanitizedTail(source) {
 
 export function validateAction(action, id, chain, provider, preflight) {
   const mod = chainModule(chain);
-  const policy = loadPolicy(refuse);
-  const problem = policyProblems(policy, false);
+  const policy = loadPolicy(chain, refuse);
+  const problem = policyProblems(policy, false, chain);
   if (problem) refuse(problem);
   if (!isObject(action) || !["run", "archive"].includes(action.action) || action.provider !== provider) {
     refuse(`Expected ${provider === "openai" ? "an OpenAI" : "a Claude"} run or archive action from the router.`);

@@ -91,7 +91,7 @@ for (const [chain, absent] of [["10x", "openspec"], ["openspec", "10x"]]) {
   test(chain + " alone prepares a linked worktree and starts an isolated run", () => {
     const p = fixture.makeProject({ policy: { isolation: { require: true } } });
     gitInit(p);
-    git(p, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
+    git(p, ["add", "--", chain === "openspec" ? "openspec" : "context"]);
     git(p, ["commit", "-qm", "test: seed isolated change"]);
     const env = gitEnv(p);
     const setup = run(p, [p.id, "--chain", chain], { env, script: path.join(scripts, "prepare-run.mjs") });

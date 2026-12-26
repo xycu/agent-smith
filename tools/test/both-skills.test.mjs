@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chainFixture } from "../../shared/test/chains.mjs";
 import {
-  cleanupAll, copyShared, init, pluginCopy, readMetaFile, run,
+  cleanupAll, copyShared, init, pluginCopy, readMetaFile, run, writeOverride,
 } from "../../shared/test/helpers.mjs";
 import { fixture } from "../../shared/test/prepare-run-helpers.mjs";
 import { effectiveIsolation, override, success } from "../../shared/test/prepare-run-cases.mjs";
@@ -177,6 +177,7 @@ test("a 10x change that reuses the name of an archived OpenSpec run is a 10x run
   moveToArchive(project, "2026-02-03");
   fs.mkdirSync(project.tenxChangeDir, { recursive: true });
   fs.writeFileSync(path.join(project.tenxChangeDir, "change.md"), "---\nchange_id: demo\nstatus: planned\n---\n");
+  writeOverride({ ...project, policyFile: chainFixture("10x").policyPath });
   const res = run(project, ["init", "demo", "--goal", "Add a thing"]);
   assert.equal(res.status, 0, res.stdout);
   assert.equal(res.json.action, "run");
@@ -188,6 +189,22 @@ test("a 10x change that reuses the name of an archived OpenSpec run is a 10x run
     assert.equal(status.status, 0, status.stdout);
     assert.equal(status.json.openspec, undefined);
     assert.equal(status.json.steps[0].step, "plan");
+  }
+});
+
+test("a policy file of one chain does not reach a run of the other chain", () => {
+  for (const [chain, other] of [["10x", "openspec"], ["openspec", "10x"]]) {
+    const { makeProject, init: start, firstStep } = chainFixture(chain);
+    const plain = start(makeProject(), "fix typo").json;
+    const project = makeProject();
+    writeOverride({ root: project.root, policyFile: chainFixture(other).policyPath },
+      { ladder: [{ model: "other", effort: "low" }], limits: { maxTotalSteps: "broken" }, prices: { usdPerMillionTokens: { opus: 5 } } });
+    const first = start(project, "fix typo");
+    assert.equal(first.status, 0, first.stdout);
+    assert.deepEqual([first.json.step, first.json.model, first.json.effort], [firstStep, plain.model, plain.effort]);
+    const status = run(project, ["status", "demo", "--chain", chain]).json;
+    assert.equal(status.policyProblem, undefined);
+    assert.equal(status.cost, undefined);
   }
 });
 

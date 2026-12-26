@@ -291,7 +291,7 @@ test("both numbered dispatch loops forward file handoffs without loading the tas
   }
 });
 
-for (const { id: chain, skill } of chains) {
+for (const { id: chain, skill, policyPath } of chains) {
   const source = skillText(chain, skill);
   test(`${chain}: Anti-stall rules retain STOP precedence and external runner completion`, () => {
     const antiStall = section(HEADING, source.split("\n"));
@@ -313,7 +313,7 @@ for (const { id: chain, skill } of chains) {
     const words = new Set([...policy.ladder.flatMap((rung) => [rung.model, rung.effort]), "fable", "tier", "tiers"]);
     for (const word of words) assert.doesNotMatch(source, new RegExp(`\\b${word}\\b`, "i"), word);
     const tuning = source.slice(source.indexOf("## Tuning"));
-    for (const text of ["policy.json", "context/foundation/agent-smith-policy.json", "deep-merges", "replaced whole", "rules/", "no override reaches them", "docs/REFERENCE.md"]) {
+    for (const text of ["policy.json", policyPath, "deep-merges", "replaced whole", "rules/", "no override reaches them", "docs/REFERENCE.md"]) {
       assert.ok(tuning.includes(text), text);
     }
   });

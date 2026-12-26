@@ -26,7 +26,7 @@ const GOAL = "Add a retry counter to the status output so the report shows how o
 const ISOLATION_OFF = { isolation: { require: false }, claudeCapture: { require: false } };
 const parts = (value) => (Array.isArray(value) ? value : [value]);
 const readOverride = (project) =>
-  JSON.parse(fs.readFileSync(path.join(project.root, "context/foundation/agent-smith-policy.json"), "utf8"));
+  JSON.parse(fs.readFileSync(path.join(project.root, "context/foundation/orchestrate-policy.json"), "utf8"));
 
 // ---- policy data ----------------------------------------------------------------
 
@@ -221,13 +221,13 @@ test("score gate: the shipped default runs score at standard; lean and minRigor 
   // The shipped default (minRigor "standard"): an override file with no score key, written without the helper.
   // It turns run isolation off only, so the scratch project needs no linked worktree.
   const shipped = makeProject();
-  fs.writeFileSync(path.join(shipped.root, "context/foundation/agent-smith-policy.json"), JSON.stringify(ISOLATION_OFF));
+  fs.writeFileSync(path.join(shipped.root, "context/foundation/orchestrate-policy.json"), JSON.stringify(ISOLATION_OFF));
   const a = init(shipped, GOAL, ["--rigor", "standard"]);
   assert.equal(a.json.step, "score");
   assert.deepEqual(skipsOf(shipped), []);
   // The shipped default at lean: no score and no skip.
   const shippedLean = makeProject();
-  fs.writeFileSync(path.join(shippedLean.root, "context/foundation/agent-smith-policy.json"), JSON.stringify(ISOLATION_OFF));
+  fs.writeFileSync(path.join(shippedLean.root, "context/foundation/orchestrate-policy.json"), JSON.stringify(ISOLATION_OFF));
   const a2 = init(shippedLean, "fix typo");
   assert.equal(a2.json.step, "plan");
   assert.equal(readMetaFile(shippedLean).rigor.level, "lean");

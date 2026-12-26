@@ -27,7 +27,7 @@ test("terminal completion and pre-archive commit clean task; archive remains inl
   for (const archive of [false, true]) {
     const p = makeOpenspecProject({ policy: ON, proposal: true, specs: 1, tasks: { done: 1 } });
     gitInit(p);
-    git(p, ["add", "--", "context", "openspec"]);
+    git(p, ["add", "--", "openspec"]);
     git(p, ["commit", "-qm", "test: project"]);
     const first = run(p, ["init", p.id, "--chain", "openspec", "--goal", "fix typo", ...(archive ? ["--archive"] : [])], { env: gitEnv(p) });
     assert.equal(first.json.step, "os-verify", first.stdout);
@@ -46,7 +46,7 @@ test("terminal completion and pre-archive commit clean task; archive remains inl
 test("ended OpenAI archive rejects file fields without a model launch", () => {
   const p = makeOpenspecProject({ policy: { ...preset, ...ON }, proposal: true, specs: 1, tasks: { done: 1 } });
   gitInit(p);
-  git(p, ["add", "--", "context", "openspec"]);
+  git(p, ["add", "--", "openspec"]);
   git(p, ["commit", "-qm", "test: project"]);
   const w = codexFixture("openspec", { project: p });
   // Resume with archive enabled, then supply the existing verification step's result.

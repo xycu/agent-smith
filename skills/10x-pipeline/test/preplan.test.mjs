@@ -217,7 +217,7 @@ test("a missing or malformed prompt reference ends in a JSON halt", () => {
 test("a bad prompt reference halts before the subagent result is consumed", () => {
   const project = makeProject();
   assert.equal(init(project, "fix typo").json.step, "plan");
-  const overrideFile = path.join(project.root, "context/foundation/agent-smith-policy.json");
+  const overrideFile = path.join(project.root, "context/foundation/orchestrate-policy.json");
   const resultFile = path.join(project.agentDir, "last-result.json");
   const bad = {
     "missing file": ["@prompts/does-not-exist.md"],
