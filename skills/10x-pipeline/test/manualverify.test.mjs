@@ -751,7 +751,7 @@ test("manual unproven reaches outputs", { skip: noGit }, () => {
   assert.deepEqual(res.json.summary.manualUnproven, ["1.2"]);
   assert.deepEqual(readMetaFile(project).outcome.manualUnproven, ["1.2"]);
   assert.match(readReportFile(project), /^Manual checks unproven: 1\n- 1\.2$/m);
-  assert.match(git(project, ["show", "HEAD:context/changes/demo/agent-smith/report.md"]), /^Manual checks unproven: 1$/m);
+  assert.match(git(project, ["show", "HEAD:context/changes/demo/orchestrate/report.md"]), /^Manual checks unproven: 1$/m);
 
   // An ok manual-verify step leaves no such key anywhere.
   const clean = unprovenProject(true);
@@ -805,7 +805,7 @@ test("unproven why reaches outputs", { skip: noGit }, () => {
   assert.deepEqual(res.json.summary.manualUnprovenWhy, [line]);
   assert.deepEqual(readMetaFile(project).outcome.manualUnprovenWhy, [line]);
   assert.ok(readReportFile(project).includes(`Manual checks unproven, reasons: 1\n- ${line}`), readReportFile(project));
-  assert.ok(git(project, ["show", "HEAD:context/changes/demo/agent-smith/report.md"]).includes(`Manual checks unproven, reasons: 1\n- ${line}`));
+  assert.ok(git(project, ["show", "HEAD:context/changes/demo/orchestrate/report.md"]).includes(`Manual checks unproven, reasons: 1\n- ${line}`));
 
   // An unproven tick without a kind reason (no evidence) carries no reason key and no line; the ids stay.
   const bare = whyProject(true, false);

@@ -24,10 +24,10 @@ function projectFor(chain, policy, isolated = false, id = "demo") {
   git(main, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
   git(main, ["commit", "-m", "chore: initialize matrix fixture"]);
   if (!isolated) return main;
-  const root = path.join(main.base, ".claude/worktrees/agent-smith-demo");
-  git(main, ["worktree", "add", "-b", "agent-smith/demo", root]);
+  const root = path.join(main.base, ".claude/worktrees/orchestrate-demo");
+  git(main, ["worktree", "add", "-b", "orchestrate/demo", root]);
   const changeDir = path.join(root, changePrefix(chain));
-  return { ...main, root, changeDir, agentDir: path.join(changeDir, "agent-smith"), planFile: chain === "10x" ? path.join(changeDir, "plan.md") : null };
+  return { ...main, root, changeDir, agentDir: path.join(changeDir, "orchestrate"), planFile: chain === "10x" ? path.join(changeDir, "plan.md") : null };
 }
 
 function artifacts(w) {
@@ -119,7 +119,7 @@ for (const { id: chain } of chains) {
     assert.ok(readLogEntries(project).at(-1).tier > firstTier);
     const failed = readLogEntries(project).find((entry) => entry.n === first.n);
     assert.equal(failed.usage.totalTokens, 110);
-    assert.match(failed.rolledBack, /^refs\/agent-smith\/demo\//);
+    assert.match(failed.rolledBack, /^refs\/orchestrate\/demo\//);
     assert.equal(gw(project, ["show", `${failed.rolledBack}:partial-gpt.mjs`]), "incomplete GPT fixture");
     assert.equal(fs.existsSync(path.join(project.root, "partial-gpt.mjs")), false);
     w.action = retry.json;
@@ -174,7 +174,7 @@ for (const { id: chain } of chains) {
     assert.equal(escalated.json.provider, "openai", escalated.stdout);
     w.action = escalated.json;
     const failed = readLogEntries(project).find((entry) => entry.n === failedN);
-    assert.match(failed.rolledBack, /^refs\/agent-smith\/demo\//);
+    assert.match(failed.rolledBack, /^refs\/orchestrate\/demo\//);
     assert.equal(gw(project, ["show", `${failed.rolledBack}:broken.mjs`]), "partial native fixture");
     assert.equal(fs.existsSync(path.join(project.root, "broken.mjs")), false);
     setMode(w, { preflightFailure: true });

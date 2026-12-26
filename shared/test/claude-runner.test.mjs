@@ -32,12 +32,12 @@ test("cancelled preflight leaves its probe folder ignored", async () => {
   const result = JSON.parse(stdout);
   assert.equal(result.completed, false);
   assert.match(result.reason, /^Execution suspended: /);
-  const probes = fs.readdirSync(w.p.changeDir).filter(name => name.startsWith(".agent-smith-probe-"));
+  const probes = fs.readdirSync(w.p.changeDir).filter(name => name.startsWith(".orchestrate-probe-"));
   assert.equal(probes.length, 1);
   assert.equal(fs.readFileSync(path.join(w.p.changeDir, probes[0], ".gitignore"), "utf8"), "*\n");
   const status = spawnSync("git", ["status", "--porcelain", "-uall"], { cwd: w.p.root, env: w.env, encoding: "utf8" });
   assert.equal(status.status, 0, status.stderr);
-  assert.doesNotMatch(status.stdout, /agent-smith-probe-/);
+  assert.doesNotMatch(status.stdout, /orchestrate-probe-/);
 });
 
 for (const { id: chain } of chains) {

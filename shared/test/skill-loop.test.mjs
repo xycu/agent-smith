@@ -46,8 +46,8 @@ for (const { id: chain, skill } of chains) {
   const dispatch = text.slice(text.indexOf("  2. For `provider:"), text.indexOf("     For `provider:"));
   const rules = text.slice(text.indexOf(HEADING), text.indexOf("## PR comment")).split("\n").filter((l) => l.includes("**GIVEN**"));
   test(`${chain}: numbered description and archive override record separate retry invocations`, () => {
-    assert.ok(dispatch.includes(`description: "agent-smith <${id}> step <n> <step>"`));
-    assert.ok(dispatch.includes(`override the description with \`agent-smith <${id}> archive\``));
+    assert.ok(dispatch.includes(`description: "orchestrate <${id}> step <n> <step>"`));
+    assert.ok(dispatch.includes(`override the description with \`orchestrate <${id}> archive\``));
     for (const needle of ["Record each invocation separately", "exact description, router `change`, `n` and `step`", "Preserve prior launch records even when a neutral retry repeats the description"]) assert.ok(dispatch.includes(needle), needle);
   });
   test(`${chain}: background flag is selected from the exposed schema before calling`, () => {
@@ -124,13 +124,13 @@ for (const { id: chain, skill } of chains) {
     fs.mkdirSync(path.join(skillsDir, `${chain}-pipeline`), { recursive: true });
     fs.mkdirSync(runRoot);
     const chainArgs = chain === "openspec" ? ["--chain", "openspec"] : [];
-    const report = `openspec/changes/<${id}>/agent-smith/report.md`;
+    const report = `openspec/changes/<${id}>/orchestrate/report.md`;
     const goal = "quote script paths";
     const commands = [
       ["ROUTER", "route.mjs", `init <${id}>${selector} --goal "<goal text>" --host <host> --pr-comment <true|false>`,
         ["init", "demo", ...chainArgs, "--goal", goal, "--host", "claude", "--pr-comment", "false"]],
       ["PR_COMMENT", "pr-comment.mjs", chain === "openspec" ? `<${id}> --report "${report}"` : `<${id}>`,
-        chain === "openspec" ? ["demo", "--report", "openspec/changes/demo/agent-smith/report.md"] : ["demo"]],
+        chain === "openspec" ? ["demo", "--report", "openspec/changes/demo/orchestrate/report.md"] : ["demo"]],
       ["OPEN_PR", "open-pr.mjs", `<${id}>${selector}`, ["demo", ...chainArgs]],
     ];
     const snippets = source.split("`");
@@ -145,10 +145,10 @@ for (const { id: chain, skill } of chains) {
         .replace("<goal text>", goal).replace("<host>", "claude").replace("<true|false>", "false");
       if (name === "OPEN_PR") {
         const line = source.split("\n").find(line => line.includes(snippet));
-        const reportOption = line.split("`").find(span => span === '--report "<archivePath>/agent-smith/report.md"');
+        const reportOption = line.split("`").find(span => span === '--report "<archivePath>/orchestrate/report.md"');
         assert.ok(reportOption, "archived pull requests forward the report path");
         command += " " + reportOption.replace("<archivePath>", "archived demo");
-        expected.push("--report", "archived demo/agent-smith/report.md");
+        expected.push("--report", "archived demo/orchestrate/report.md");
       }
       const result = spawnSync("/bin/sh", ["-c", `${assignment}\n${command}`], {
         cwd: scratch, timeout: 5000, encoding: "utf8",
@@ -184,8 +184,8 @@ for (const { id: chain, skill } of chains) {
     assert.match(probe, /sole orchestration ownership after setup unlocks/);
     assert.match(probe, /inspect the run lock and its `\.takeover` guard read-only in the original TMPDIR/i);
     assert.match(probe, /Confirm settlement of any possibly active native session even if no lock exists/);
-    assert.match(probe, /Stop on overlap, unresolved ownership, unreadable locks or `\.agent-smith-write-probe-\*` residue.*owner reconciliation/);
-    assert.match(probe, /Use `mkdtemp` with that prefix in the live change directory, even before `agent-smith\/` exists/);
+    assert.match(probe, /Stop on overlap, unresolved ownership, unreadable locks or `\.orchestrate-write-probe-\*` residue.*owner reconciliation/);
+    assert.match(probe, /Use `mkdtemp` with that prefix in the live change directory, even before `orchestrate\/` exists/);
     assert.match(probe, /native Write for a unique inert marker at its absent absolute `write\.txt` path.*tool success and exact readback from a regular file.*Shell only prepares, verifies and cleans up/);
     assert.match(probe, /finally step, recheck the scratch directory's identity and location.*List and check entries, unlink only its regular probe file.*`rmdir` the owned empty directory.*earlier probes untouched/);
     assert.match(probe, /Write \(including unavailable or unconfirmed\) or cleanup failure.*absolute path, residue and bounded reason/);
@@ -229,7 +229,7 @@ for (const { id: chain, skill } of chains) {
     assert.ok(publication.includes("(branch <branch>, pushed <true|false>)"));
     assert.ok(publication.includes("Pull request: NOT pushed, <reason>. Branch <branch> is local only: <manual>"));
     assert.match(publication, /On nonzero exit or no JSON object, print `Pull request: NOT pushed, script error\. Branch <branch> is local only/);
-    assert.doesNotMatch(setup + publication, /agent-smith\/<change-(?:id|name)>/);
+    assert.doesNotMatch(setup + publication, /orchestrate\/<change-(?:id|name)>/);
   });
   test(`${chain}: cleanup uses saved fresh setup after successful init and before each dispatch`, () => {
     for (const text of [

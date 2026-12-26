@@ -37,11 +37,11 @@ for (const fixture of chains) {
     assert.deepEqual(POLICY.isolation, {
       require: true,
       defaultBranches: ["main", "master"],
-      branchPrefix: "agent-smith/",
+      branchPrefix: "orchestrate/",
       integrationBranch: null,
       gitTimeoutMs: 120000,
       commit: { message: "chore({id}): step {n} {step}", startMessage: "chore({id}): start run" },
-      rollback: { ref: "refs/agent-smith/{id}/{run}/failed-{n}" },
+      rollback: { ref: "refs/orchestrate/{id}/{run}/failed-{n}" },
     });
     assert.equal(POLICY.prompts.worktree, "@prompts/worktree.md");
     assert.ok(RULES.includes("{workdir}"));
@@ -72,7 +72,7 @@ for (const fixture of chains) {
     assert.match(res.json.reason, OVERRIDE_NAMED);
   });
 
-  test(`${chain}: 2.1 a linked worktree on agent-smith/<id> passes and stores meta.isolated and meta.branch`, { skip }, () => {
+  test(`${chain}: 2.1 a linked worktree on orchestrate/<id> passes and stores meta.isolated and meta.branch`, { skip }, () => {
     const main = repo();
     const wt = worktree(main);
     const res = initIn(wt);
@@ -81,7 +81,7 @@ for (const fixture of chains) {
     assert.equal(res.json.step, firstStep);
     const meta = readMetaFile(wt);
     assert.equal(meta.isolated, true);
-    assert.equal(meta.branch, "agent-smith/demo");
+    assert.equal(meta.branch, "orchestrate/demo");
     // init calls next in the same process, so the first prompt already carries the rules, with the run root.
     const rules = RULES.replaceAll("{workdir}", wt.root);
     assert.ok(res.json.prompt.startsWith(rules + "\n\n"), res.json.prompt.slice(0, 200));
@@ -93,7 +93,7 @@ for (const fixture of chains) {
   test(`${chain}: 2.1 a project root below the repository top level passes in its worktree`, { skip }, () => {
     const main = repo({ nest: "app" });
     const wt = worktree(main);
-    assert.ok(wt.root.endsWith(path.join("agent-smith-demo", "app")));
+    assert.ok(wt.root.endsWith(path.join("orchestrate-demo", "app")));
     const res = initIn(wt);
     assert.equal(res.status, 0, res.stdout + res.stderr);
     assert.equal(readMetaFile(wt).isolated, true);
@@ -121,17 +121,17 @@ for (const fixture of chains) {
     assertHalt(initIn(wt), /Branch trunk is a default branch/, wt);
   });
 
-  test(`${chain}: 2.1 a linked worktree on a branch without the agent-smith/ prefix halts`, { skip }, () => {
+  test(`${chain}: 2.1 a linked worktree on a branch without the orchestrate/ prefix halts`, { skip }, () => {
     const main = repo();
     const wt = worktree(main, "feature/x", "wt-feature");
-    assertHalt(initIn(wt), /does not start with agent-smith\//, wt);
+    assertHalt(initIn(wt), /does not start with orchestrate\//, wt);
   });
 
   test(`${chain}: 2.1 git ignoring a router file halts`, { skip }, () => {
     const main = repo();
     const wt = worktree(main);
     fs.writeFileSync(path.join(wt.top, ".gitignore"), "*.jsonl\n");
-    assertHalt(initIn(wt), new RegExp(`git ignores ${liveRoot}/demo/agent-smith/run[.]jsonl`), wt);
+    assertHalt(initIn(wt), new RegExp(`git ignores ${liveRoot}/demo/orchestrate/run[.]jsonl`), wt);
   });
 
   test(`${chain}: 2.1 a resume of a log with executed entries and no meta.isolated halts, names the override and writes nothing`, { skip }, () => {
@@ -155,10 +155,10 @@ for (const fixture of chains) {
     const again = initIn(wt);
     assert.equal(again.status, 0, again.stdout);
     assert.equal(readMetaFile(wt).isolated, true);
-    assert.equal(readMetaFile(wt).branch, "agent-smith/demo");
-    git(main, ["-C", wt.top, "checkout", "-q", "-b", "agent-smith/other"]);
+    assert.equal(readMetaFile(wt).branch, "orchestrate/demo");
+    git(main, ["-C", wt.top, "checkout", "-q", "-b", "orchestrate/other"]);
     const before = fs.readFileSync(path.join(wt.agentDir, "meta.json"), "utf8");
-    assertHalt(initIn(wt), /started on branch agent-smith\/demo and HEAD is on agent-smith\/other/);
+    assertHalt(initIn(wt), /started on branch orchestrate\/demo and HEAD is on orchestrate\/other/);
     assert.equal(fs.readFileSync(path.join(wt.agentDir, "meta.json"), "utf8"), before);
   });
 
@@ -296,9 +296,9 @@ for (const fixture of chains) {
 
   test(`${chain}: init refuses another change's run branch and names both ids`, { skip }, () => {
     const main = repo();
-    for (const branch of ["agent-smith/other", "agent-smith/demo-baselines", "agent-smith/demo-baseline-2", "agent-smith/demo-extra"]) {
+    for (const branch of ["orchestrate/other", "orchestrate/demo-baselines", "orchestrate/demo-baseline-2", "orchestrate/demo-extra"]) {
       const wt = worktree(main, branch, branch.replace("/", "-"));
-      const owner = branch.slice("agent-smith/".length);
+      const owner = branch.slice("orchestrate/".length);
       assertHalt(initIn(wt), new RegExp(`belongs to change ${owner}, not to change demo`), wt);
       assert.equal(fs.existsSync(wt.agentDir), false);
     }
@@ -306,14 +306,14 @@ for (const fixture of chains) {
 
   test(`${chain}: init accepts the baseline branch of the change`, { skip }, () => {
     const main = repo();
-    const wt = worktree(main, "agent-smith/demo-baseline");
+    const wt = worktree(main, "orchestrate/demo-baseline");
     assert.equal(initIn(wt).json.action, "run");
   });
 
   test(`${chain}: a saved identity on another change's branch halts with the other-change message only`, { skip }, () => {
     const main = repo();
-    const wt = worktree(main, "agent-smith/other");
-    writeMetaFile(wt, { chain, id: "demo", isolated: true, branch: "agent-smith/other" });
+    const wt = worktree(main, "orchestrate/other");
+    writeMetaFile(wt, { chain, id: "demo", isolated: true, branch: "orchestrate/other" });
     const res = initIn(wt);
     assertHalt(res, /belongs to change other, not to change demo/);
     assert.doesNotMatch(res.json.reason, /Restore isolation\.branchPrefix/);

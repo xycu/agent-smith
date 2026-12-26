@@ -287,8 +287,8 @@ test("the Bash timeout line names the three scripts and `timeout: 600000`, outsi
 
 test("archive reuses dispatch with its archive description override", () => {
   assert.match(branch("archive"), /Call the Agent tool with the same parameters as for `run`/);
-  assert.ok(branch("run").includes('description: "agent-smith <change-name> step <n> <step>"'));
-  assert.ok(branch("run").includes("override the description with `agent-smith <change-name> archive`"));
+  assert.ok(branch("run").includes('description: "orchestrate <change-name> step <n> <step>"'));
+  assert.ok(branch("run").includes("override the description with `orchestrate <change-name> archive`"));
 });
 
 test("native intake passes the observed ID and uses router-supplied inputs for archive and late collection", () => {
@@ -319,7 +319,7 @@ test("Start step 3 consumes shared OpenSpec setup and retains run safety", () =>
     "returned `root`", "`runRoot` as `<root>` and `<run root>`", "not in the run (uncommitted in the main checkout)",
     "An ordinary resume leaves the worktree inputs as they are", "retry from the original project root",
     'case: "reused"', "copied: true", 'cd "<run root>" && node "$ROUTER" ... --chain openspec',
-    "<run root>/<resultFile>", "Never commit, stash, reset or clean", "refs/agent-smith/",
+    "<run root>/<resultFile>", "Never commit, stash, reset or clean", "refs/orchestrate/",
     "name their side refs", "List the files, check the list", "retained original paths", "before removing the worktree",
     "(isolation off)", "`os-apply` commits its code itself", "the files of the change folder stay uncommitted"]) {
     assert.ok(setup.includes(text), text);

@@ -198,7 +198,7 @@ function readSource(root, file, maxBytes) {
 }
 
 function routerSources(runRoot, chain) {
-  const directory = path.join(runRoot ?? "", chain === "10x" ? "context" : "openspec", "changes", CHANGE, "agent-smith");
+  const directory = path.join(runRoot ?? "", chain === "10x" ? "context" : "openspec", "changes", CHANGE, "orchestrate");
   return {
     meta: readSource(runRoot, path.join(directory, "meta.json"), 1024 * 1024),
     log: readSource(runRoot, path.join(directory, "run.jsonl"), 16 * 1024 * 1024),

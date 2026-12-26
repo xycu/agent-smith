@@ -1,4 +1,4 @@
-// The OpenSpec chain switch (ADR-013): --chain, run state under openspec/changes/<id>/agent-smith/, the D3 and D8
+// The OpenSpec chain switch (ADR-013): --chain, run state under openspec/changes/<id>/orchestrate/, the D3 and D8
 // halts, chain detection without the flag and the D4 routing order.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
@@ -44,7 +44,7 @@ test("init --chain openspec halts on a malformed limit before the change folder 
   assert.equal(fs.existsSync(project.agentDir), false);
 });
 
-test("init --chain openspec halts on a missing change folder and creates no agent-smith folder", () => {
+test("init --chain openspec halts on a missing change folder and creates no orchestrate folder", () => {
   const project = makeOpenspecProject({ change: false });
   const res = initOpenspec(project, "Add a thing");
   assert.equal(res.status, 1, res.stdout);
@@ -73,7 +73,7 @@ test("init --chain openspec halts when context/changes/<id>/ exists (D8)", () =>
   assert.deepEqual(fs.readdirSync(project.tenxChangeDir), []);
 });
 
-test("init stores meta.chain and writes run state only under openspec/changes/<id>/agent-smith/", () => {
+test("init stores meta.chain and writes run state only under openspec/changes/<id>/orchestrate/", () => {
   const project = makeOpenspecProject();
   const res = initOpenspec(project, "Add a thing");
   assert.equal(res.status, 0, res.stdout);
@@ -100,7 +100,7 @@ test("next and status detect the chain without the flag", () => {
   const res = run(project, ["next", "demo"]);
   assert.equal(res.status, 0, res.stdout);
   assert.equal(res.json.step, "os-apply");
-  assert.equal(res.json.resultFile, "openspec/changes/demo/agent-smith/last-result.json");
+  assert.equal(res.json.resultFile, "openspec/changes/demo/orchestrate/last-result.json");
   const entries = readLogEntries(project);
   assert.deepEqual(entries.map((e) => e.step), ["os-propose", "os-apply"]);
   assert.deepEqual(entries[1].before, { ticks: 0 });
@@ -154,7 +154,7 @@ test("a tasks.md without a checkbox row halts", () => {
     // A routing halt ends the run with a report and exit 0, as a 10x decide halt does.
     assert.equal(res.json.action, "halt", res.stdout);
     assert.match(res.json.reason, /openspec\/changes\/demo\/tasks\.md has no task row/);
-    assert.equal(res.json.report, "openspec/changes/demo/agent-smith/report.md");
+    assert.equal(res.json.report, "openspec/changes/demo/orchestrate/report.md");
     assert.deepEqual(readLogEntries(project), []);
   }
 });
@@ -207,5 +207,5 @@ test("the name archive halts for the OpenSpec chain, because it is OpenSpec's ar
     assert.equal(res.json.action, "halt");
     assert.match(res.json.reason, /^The change name archive is reserved/);
   }
-  assert.equal(exists(project, "openspec/changes/archive/agent-smith"), false);
+  assert.equal(exists(project, "openspec/changes/archive/orchestrate"), false);
 });

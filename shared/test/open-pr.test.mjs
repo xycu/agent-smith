@@ -41,7 +41,7 @@ for (const { id: chain } of chains) {
     const archive = path.join(w.root, chain === "10x" ? "context/archive/2026-11-16-demo" : "openspec/changes/archive/2026-11-16-demo");
     fs.mkdirSync(path.dirname(archive), { recursive: true });
     fs.renameSync(w.changeDir, archive);
-    const report = path.join(archive, "agent-smith/report.md");
+    const report = path.join(archive, "orchestrate/report.md");
     const args = ["demo", "--chain", chain, "--report", report];
     assert.equal(runScript(w, args).json.pushed, true);
     assert.equal(remoteRef(w), head(w));
@@ -83,7 +83,7 @@ for (const { id: chain } of chains) {
     g(w, w.wt, ["add", "--", path.relative(w.wt, path.join(w.root, "kept.txt"))]);
     fs.writeFileSync(path.join(w.root, "kept.txt"), "working contents");
     for (const meta of cases) {
-      fs.writeFileSync(path.join(w.changeDir, "agent-smith/meta.json"), typeof meta === "string" ? meta : JSON.stringify(meta));
+      fs.writeFileSync(path.join(w.changeDir, "orchestrate/meta.json"), typeof meta === "string" ? meta : JSON.stringify(meta));
       const result = refuseWithoutWrites(w);
       assert.match(result.reason, /saved run identity|Saved run identity|started on branch|Invalid run branch/);
     }
@@ -97,9 +97,9 @@ for (const { id: chain } of chains) {
     const archive = path.join(w.root, chainFixture(chain).archiveRoot, "2026-11-19-demo");
     fs.mkdirSync(path.dirname(archive), { recursive: true });
     fs.renameSync(w.changeDir, archive);
-    const lock = path.join(w.fake, path.basename(runLockPath(path.join(w.changeDir, "agent-smith"))));
+    const lock = path.join(w.fake, path.basename(runLockPath(path.join(w.changeDir, "orchestrate"))));
     const env = { TMPDIR: w.fake, EXPECTED_RUN_LOCK: lock };
-    const args = [w.id, "--chain", chain, "--report", path.join(archive, "agent-smith/report.md")];
+    const args = [w.id, "--chain", chain, "--report", path.join(archive, "orchestrate/report.md")];
     const owner = JSON.stringify({ pid: process.pid, native: { threadId: "pending" } });
     fs.writeFileSync(lock, owner);
     const refused = runScript(w, args, { env }).json;

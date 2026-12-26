@@ -828,7 +828,7 @@ test("uncommitted ticks reach outputs", { skip: noGit }, () => {
   assert.deepEqual(res.json.summary.uncommittedTicks, ["1.1", "1.2"]);
   assert.deepEqual(readMetaFile(project).outcome.uncommittedTicks, ["1.1", "1.2"]);
   assert.match(readReportFile(project), /^Ticked without a commit: 2\n- 1\.1\n- 1\.2$/m);
-  assert.match(git(project, ["show", "HEAD:context/changes/demo/agent-smith/report.md"]), /^Ticked without a commit: 2$/m);
+  assert.match(git(project, ["show", "HEAD:context/changes/demo/orchestrate/report.md"]), /^Ticked without a commit: 2$/m);
 
   // A clean run carries no such key anywhere.
   const clean = warnedProject(true);

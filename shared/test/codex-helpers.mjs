@@ -292,7 +292,7 @@ export function discoveryCalls(fixture) {
 
 // Git/toolchain helpers can leave their own files in TMPDIR. Keep cleanup assertions scoped to our runner.
 export function runnerLeftovers(w) {
-  return fs.readdirSync(w.tmp).filter(name => name.startsWith("agent-smith-"));
+  return fs.readdirSync(w.tmp).filter(name => name.startsWith("orchestrate-"));
 }
 
 export function setMode(w, mode) {

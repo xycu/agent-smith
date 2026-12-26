@@ -126,10 +126,10 @@ function isolatedProject(chain) {
   gitInit(main);
   git(main, ["add", "--", "context", ...(chain === "openspec" ? ["openspec"] : [])]);
   git(main, ["commit", "-qm", "test: project"]);
-  const root = path.join(main.base, ".claude/worktrees", "agent-smith-" + main.id);
-  git(main, ["worktree", "add", "-qb", "agent-smith/" + main.id, root]);
+  const root = path.join(main.base, ".claude/worktrees", "orchestrate-" + main.id);
+  git(main, ["worktree", "add", "-qb", "orchestrate/" + main.id, root]);
   const changeDir = path.join(root, path.relative(main.root, main.changeDir));
-  return { ...main, root, changeDir, agentDir: path.join(changeDir, "agent-smith"),
+  return { ...main, root, changeDir, agentDir: path.join(changeDir, "orchestrate"),
     planFile: chain === "10x" ? path.join(changeDir, "plan.md") : null };
 }
 
@@ -152,7 +152,7 @@ for (const { id: chain } of chains) {
       assert.match(refused.json.reason, /injected result unlink denied/);
       assert.equal(gw(["rev-parse", "HEAD"]), head);
       assert.equal(gw(["write-tree"]), index);
-      assert.equal(gw(["for-each-ref", "refs/agent-smith/"]), "");
+      assert.equal(gw(["for-each-ref", "refs/orchestrate/"]), "");
       assert.deepEqual(executedEntries(p), [completed]);
       assert.equal(nextIn(p).json.action, "run");
       const first = executedEntries(p)[0];

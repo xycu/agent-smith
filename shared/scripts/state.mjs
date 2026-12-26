@@ -1,4 +1,4 @@
-import { SHARED_DIR, DEFAULT_CHAIN, chainInfo, chainModule, installedChains, pluginPolicyFiles } from "./chains.mjs";
+import { SHARED_DIR, DEFAULT_CHAIN, STATE_DIR, chainInfo, chainModule, installedChains, pluginPolicyFiles } from "./chains.mjs";
 import fs from "node:fs";
 import { liveRunDirectory, lockRunDirectory } from "./run-lock.mjs";
 import path from "node:path";
@@ -693,7 +693,7 @@ export function ignoredProbePaths(id, opts = {}) {
   const { chain = DEFAULT_CHAIN, ...gitOpts } = opts;
   const base = `${chainInfo(chain).liveRoot}/${id}`;
   const own = `${base}/${chainModule(chain).identityFile}`;
-  return [`${base}/agent-smith/run.jsonl`, `${base}/agent-smith/meta.json`, `${base}/agent-smith/report.md`, own]
+  return [...["run.jsonl", "meta.json", "report.md"].map((name) => `${base}/${STATE_DIR}/${name}`), own]
     .filter((file) => runGit(["check-ignore", "-q", "--", file], gitOpts).status === 0);
 }
 

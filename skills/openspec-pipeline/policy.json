@@ -16,11 +16,11 @@
       "@openspec-pipeline/prompts/os-apply.md"
     ],
     "os-apply-fix": [
-      "Run /openspec-apply-change for the OpenSpec change {id} (openspec/changes/{id}/) in fix mode. Critical findings from openspec/changes/{id}/agent-smith/verify.md:\n{findings}",
+      "Run /openspec-apply-change for the OpenSpec change {id} (openspec/changes/{id}/) in fix mode. Critical findings from openspec/changes/{id}/orchestrate/verify.md:\n{findings}",
       "@openspec-pipeline/prompts/os-apply.md"
     ],
     "os-verify": [
-      "Run /openspec-verify-change for the OpenSpec change {id} (openspec/changes/{id}/) and write openspec/changes/{id}/agent-smith/verify.md.",
+      "Run /openspec-verify-change for the OpenSpec change {id} (openspec/changes/{id}/) and write openspec/changes/{id}/orchestrate/verify.md.",
       "@openspec-pipeline/prompts/os-verify.md"
     ],
     "os-archive": [

@@ -101,28 +101,28 @@ test("substitutes unsafe text in a recognized profile diagnostic", () => {
   assert.doesNotMatch(result.stderr, /\x1b|bad/);
 });
 
-const STALE_WARNING = /^Warning: .* grants write on (\d+) agent-smith worktree gitdir\(s\) that no longer exist\. Per-run grants make these lines unnecessary; they can be deleted by hand\.$/m;
+const STALE_WARNING = /^Warning: .* grants write on (\d+) run worktree gitdir\(s\) that no longer exist\. Per-run grants make these lines unnecessary; they can be deleted by hand\.$/m;
 
 function staleConfig(common, extra = "") {
   const worktrees = path.join(common, "worktrees");
-  fs.mkdirSync(path.join(worktrees, "agent-smith-live"), { recursive: true });
+  fs.mkdirSync(path.join(worktrees, "orchestrate-live"), { recursive: true });
   return [
-    'default_permissions = "agent-smith"',
-    "[permissions.agent-smith.filesystem]",
-    `${JSON.stringify(path.join(worktrees, "agent-smith-gone"))} = "write"`,
+    'default_permissions = "orchestrate"',
+    "[permissions.orchestrate.filesystem]",
+    `${JSON.stringify(path.join(worktrees, "orchestrate-gone"))} = "write"`,
     extra,
-    `${JSON.stringify(path.join(worktrees, "agent-smith-live"))} = "write"`,
+    `${JSON.stringify(path.join(worktrees, "orchestrate-live"))} = "write"`,
     `${JSON.stringify(path.join(worktrees, "other-gone"))} = "write"`,
-    `${JSON.stringify(path.join(path.dirname(common), "elsewhere/.git/worktrees/agent-smith-foreign"))} = "write"`,
+    `${JSON.stringify(path.join(path.dirname(common), "elsewhere/.git/worktrees/orchestrate-foreign"))} = "write"`,
     '[permissions."quoted".filesystem] # comment',
     `${JSON.stringify(path.join(worktrees, "agent-smith-quoted"))} = "write"`,
-    `${JSON.stringify(path.join(worktrees, "agent-smith-read"))} = "read"`,
+    `${JSON.stringify(path.join(worktrees, "orchestrate-read"))} = "read"`,
     "[profiles.other]",
-    `${JSON.stringify(path.join(worktrees, "agent-smith-outside"))} = "write"`,
+    `${JSON.stringify(path.join(worktrees, "orchestrate-outside"))} = "write"`,
   ].join("\n");
 }
 
-test("lists stale agent-smith worktree grants of this repository read-only and only for an OpenAI step", { skip: !gitAvailable() }, () => {
+test("lists stale run worktree grants, those of version 1 included, of this repository read-only and only for an OpenAI step", { skip: !gitAvailable() }, () => {
   const { worktree, common } = linkedProject();
   const fixture = codex(worktree);
   const config = write(path.join(fixture.env.CODEX_HOME, "config.toml"), staleConfig(common));
@@ -135,9 +135,9 @@ test("lists stale agent-smith worktree grants of this repository read-only and o
   const stderr = permissionStderr(result.stderr);
   assert.equal(STALE_WARNING.exec(stderr)?.[1], "2", stderr);
   const listed = path.join(common, "worktrees");
-  assert.ok(stderr.includes(`${JSON.stringify(path.join(listed, "agent-smith-gone"))} = "write"`));
+  assert.ok(stderr.includes(`${JSON.stringify(path.join(listed, "orchestrate-gone"))} = "write"`));
   assert.ok(stderr.includes(`${JSON.stringify(path.join(listed, "agent-smith-quoted"))} = "write"`));
-  for (const name of ["agent-smith-live", "other-gone", "agent-smith-foreign", "agent-smith-read", "agent-smith-outside"]) {
+  for (const name of ["orchestrate-live", "other-gone", "orchestrate-foreign", "orchestrate-read", "orchestrate-outside"]) {
     assert.ok(!stderr.includes(name), name);
   }
   assert.deepEqual(fs.readFileSync(config), before, "the scan writes nothing");
@@ -166,7 +166,7 @@ test("the stale listing is bounded and silent for an oversized, unreadable, FIFO
     return permissionStderr(result.stderr);
   };
   const bounded = scan(({ common, config }) => {
-    const many = Array.from({ length: 25 }, (_, i) => `${JSON.stringify(path.join(common, "worktrees", `agent-smith-old-${i}`))} = "write"`);
+    const many = Array.from({ length: 25 }, (_, i) => `${JSON.stringify(path.join(common, "worktrees", `orchestrate-old-${i}`))} = "write"`);
     write(config, staleConfig(common, many.join("\n")));
   });
   assert.equal(STALE_WARNING.exec(bounded)?.[1], "27");

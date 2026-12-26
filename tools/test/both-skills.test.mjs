@@ -59,7 +59,7 @@ test("an unreadable OpenSpec policy fragment halts init and names the file (ADR-
   assert.equal(res.status, 1, res.stdout);
   assert.equal(res.json.action, "halt");
   assert.equal(res.json.reason, `Cannot read ${fragment}`);
-  assert.equal(fs.existsSync(path.join(project.root, "context/changes", project.id, "agent-smith/run.jsonl")), false);
+  assert.equal(fs.existsSync(path.join(project.root, "context/changes", project.id, "orchestrate/run.jsonl")), false);
 });
 
 test("a change to the OpenSpec rules moves only the ruleFiles provenance section of a 10x run", () => {
@@ -155,16 +155,16 @@ test("damaged OpenSpec metadata halts inference while explicit status and archiv
   const inferred = run(project, args);
   assert.equal(inferred.status, 1, inferred.stdout);
   assert.equal(inferred.json.action, "halt");
-  assert.ok(inferred.json.reason.includes(`${path.join(project.root, archive, "agent-smith/meta.json")}: Expected a JSON object`));
+  assert.ok(inferred.json.reason.includes(`${path.join(project.root, archive, "orchestrate/meta.json")}: Expected a JSON object`));
   const verified = run(project, [...args, "--chain", "openspec"]);
   assert.equal(verified.status, 0, verified.stdout);
   assert.equal(verified.json.archived, true);
   assert.equal(verified.json.path, archive);
 
   const tenxArchive = path.join(project.root, "context/archive/2026-02-04-demo");
-  fs.mkdirSync(path.join(tenxArchive, "agent-smith"), { recursive: true });
+  fs.mkdirSync(path.join(tenxArchive, "orchestrate"), { recursive: true });
   fs.writeFileSync(path.join(tenxArchive, "change.md"), "---\nstatus: archived\narchived_at: 2026-02-04\n---\n");
-  fs.writeFileSync(path.join(tenxArchive, "agent-smith/meta.json"), "[]");
+  fs.writeFileSync(path.join(tenxArchive, "orchestrate/meta.json"), "[]");
   const collision = run(project, args);
   assert.equal(collision.status, 0, collision.stdout);
   assert.equal(collision.json.archived, true);
@@ -181,7 +181,7 @@ test("a 10x change that reuses the name of an archived OpenSpec run is a 10x run
   assert.equal(res.status, 0, res.stdout);
   assert.equal(res.json.action, "run");
   assert.equal(res.json.step, "plan");
-  const meta = JSON.parse(fs.readFileSync(path.join(project.tenxChangeDir, "agent-smith/meta.json"), "utf8"));
+  const meta = JSON.parse(fs.readFileSync(path.join(project.tenxChangeDir, "orchestrate/meta.json"), "utf8"));
   assert.equal(meta.chain, undefined);
   for (const args of [["status", "demo"], ["status", "demo", "--chain", "10x"]]) {
     const status = run(project, args);

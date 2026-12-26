@@ -97,20 +97,20 @@ test("an untracked project prefix receives fresh change inputs; main branch regi
   const out = success({ ...p, root: nested }, "created");
   assert.equal(fs.readFileSync(path.join(out.runRoot, "context/changes/demo/change.md"), "utf8"), "untracked project");
   const q = fixture();
-  git(q, ["branch", "-m", "agent-smith/demo"]);
+  git(q, ["branch", "-m", "orchestrate/demo"]);
   assert.equal(success(q, "reused").runRoot, q.root);
 });
 
 test("operational failures return honest JSON and leave created resources intact", () => {
   for (const match of ["show-ref", "worktree list", "check-ignore", "status", "worktree add"]) {
     const p = fixture();
-    if (match === "worktree list") git(p, ["branch", "agent-smith/demo"]);
+    if (match === "worktree list") git(p, ["branch", "orchestrate/demo"]);
     const w = wrapper(p, "fail", match);
     assert.match(setup(p, { env: w.env }).reason, /injected Git failure/);
     assert.equal(fs.readdirSync(path.join(p.base, ".git")).some((name) => /\.(lock|pending|tmp)$/.test(name)), false);
   }
   const occupied = fixture();
-  const target = path.join(occupied.root, ".claude/worktrees/agent-smith-demo");
+  const target = path.join(occupied.root, ".claude/worktrees/orchestrate-demo");
   fs.mkdirSync(target, { recursive: true });
   fs.writeFileSync(path.join(target, "keep"), "valuable");
   assert.ok(setup(occupied).reason);
@@ -127,7 +127,7 @@ test("operational failures return honest JSON and leave created resources intact
   assert.ok(failure.reason);
   assert.equal(failure.worktree, null);
   assert.equal(failure.excludeAdded, false);
-  assert.equal(git(missing, ["branch", "--list", "agent-smith/demo"]), "");
+  assert.equal(git(missing, ["branch", "--list", "orchestrate/demo"]), "");
   fs.renameSync(`${missing.changeDir}-saved`, missing.changeDir);
   const resumed = success(missing, "created");
   assert.equal(fs.existsSync(path.join(resumed.runRoot, relChange("10x"), "change.md")), true);
@@ -275,18 +275,18 @@ for (const publication of [1, 2]) {
     });
     assert.ifError(killed.error);
     assert.equal(killed.signal, "SIGKILL", killed.stderr);
-    const setupFiles = () => fs.readdirSync(path.dirname(file)).filter((name) => name.startsWith("agent-smith-setup-")).sort();
+    const setupFiles = () => fs.readdirSync(path.dirname(file)).filter((name) => name.startsWith("orchestrate-setup-")).sort();
     const expected = [path.basename(lock), path.basename(temp)];
     const registrations = git(p, ["worktree", "list", "--porcelain"]);
     if (publication === 1) {
-      assert.doesNotMatch(registrations, /branch refs\/heads\/agent-smith\/demo/);
-      assert.equal(git(p, ["branch", "--list", "agent-smith/demo"]), "");
+      assert.doesNotMatch(registrations, /branch refs\/heads\/orchestrate\/demo/);
+      assert.equal(git(p, ["branch", "--list", "orchestrate/demo"]), "");
     } else {
       expected.push(path.basename(file));
       const pending = JSON.parse(fs.readFileSync(file, "utf8"));
       assert.equal(Object.hasOwn(pending, "copyComplete"), false);
       assert.ok(registrations.includes(`worktree ${pending.worktree}\n`), registrations);
-      assert.match(registrations, /branch refs\/heads\/agent-smith\/demo/);
+      assert.match(registrations, /branch refs\/heads\/orchestrate\/demo/);
     }
     assert.deepEqual(setupFiles(), expected.sort());
     fs.unlinkSync(lock);
@@ -311,7 +311,7 @@ test("pending publication preserves a directory at its staging path and the cano
   const file = setupRecord(p);
   const temp = `${file}.tmp`;
   const record = JSON.stringify({
-    root: p.root, worktree: path.join(p.root, ".claude/worktrees/agent-smith-demo"),
+    root: p.root, worktree: path.join(p.root, ".claude/worktrees/orchestrate-demo"),
     prefix: "", chain: p.chain, startCommit: git(p, ["rev-parse", "HEAD"]),
   });
   fs.writeFileSync(file, record);
@@ -591,7 +591,7 @@ test("freshness runs only before a new registration, including an unregistered p
   const remote = fixtureRemote(p);
   const file = setupRecord(p);
   const startCommit = git(p, ["rev-parse", "HEAD"]);
-  const worktree = path.join(p.root, ".claude/worktrees/agent-smith-demo");
+  const worktree = path.join(p.root, ".claude/worktrees/orchestrate-demo");
   const pending = JSON.stringify({ root: p.root, worktree, prefix: "", chain: p.chain, startCommit });
   fs.writeFileSync(file, pending);
   const tip = remote.advance("new upstream commit");
@@ -643,7 +643,7 @@ test("pending setup refuses to copy into a same-branch replacement repository", 
   assert.match(setup(p).reason, /git worktree prune --dry-run/);
   fs.mkdirSync(top);
   git(p, ["-C", top, "init", "-q"]);
-  git(p, ["-C", top, "symbolic-ref", "HEAD", "refs/heads/agent-smith/demo"]);
+  git(p, ["-C", top, "symbolic-ref", "HEAD", "refs/heads/orchestrate/demo"]);
   const keep = path.join(top, "keep.txt");
   fs.writeFileSync(keep, "replacement worktree contents");
   assert.match(setup(p).reason, /no longer belongs/);
@@ -665,13 +665,13 @@ test("pending setup refuses source changes, ambiguous router state and a changed
   fs.renameSync(p.changeDir, `${p.changeDir}-saved`);
   assert.match(setup(p).reason, /Change folder is missing/);
   fs.renameSync(`${p.changeDir}-saved`, p.changeDir);
-  const sourceState = path.join(p.changeDir, "agent-smith");
+  const sourceState = path.join(p.changeDir, "orchestrate");
   fs.mkdirSync(sourceState);
   fs.symlinkSync("missing-log", path.join(sourceState, "run.jsonl"));
   assert.match(setup(p).reason, /source now contains router state/);
   fs.unlinkSync(path.join(sourceState, "run.jsonl"));
 
-  const state = path.join(destination, "agent-smith");
+  const state = path.join(destination, "orchestrate");
   fs.mkdirSync(state);
   const meta = path.join(state, "meta.json");
   const log = path.join(state, "run.jsonl");
@@ -699,7 +699,7 @@ test("pending setup refuses source changes, ambiguous router state and a changed
 test("pending setup without registration requires a fresh branch and readable intent", () => {
   for (const topology of ["fresh", "unregistered", "other registration"]) {
     const p = fixture();
-    const worktree = path.join(p.root, ".claude/worktrees/agent-smith-demo");
+    const worktree = path.join(p.root, ".claude/worktrees/orchestrate-demo");
     const file = setupRecord(p);
     fs.writeFileSync(file, "{");
     assert.match(setup(p).reason, /Cannot read pending setup.*Inspect/);
@@ -707,7 +707,7 @@ test("pending setup without registration requires a fresh branch and readable in
     const record = JSON.stringify({ root: p.root, worktree, prefix: "", chain: p.chain, startCommit: git(p, ["rev-parse", "HEAD"]) });
     fs.writeFileSync(file, record);
     if (topology === "unregistered") {
-      git(p, ["branch", "agent-smith/demo"]);
+      git(p, ["branch", "orchestrate/demo"]);
       assert.match(setup(p).reason, /no registered worktree.*Inspect git worktree list/);
       assert.equal(fs.existsSync(worktree), false);
       assert.equal(fs.readFileSync(file, "utf8"), record);
@@ -778,7 +778,7 @@ test("interruption after registration can recover a previously untracked nested 
   const stopped = first.done.then(() => false, () => true);
   try {
     await waitFor(w.signal);
-    const top = path.join(root, ".claude/worktrees/agent-smith-demo");
+    const top = path.join(root, ".claude/worktrees/orchestrate-demo");
     const runRoot = path.join(top, "untracked/project");
     assert.equal(fs.existsSync(runRoot), false);
     assert.equal(JSON.parse(fs.readFileSync(setupRecord(p), "utf8")).worktree, top);
@@ -834,7 +834,7 @@ test("fresh copy replaces destination symlinks without writing through them", ()
 
 test("a preexisting setup lock is preserved for inspection", () => {
   const p = fixture();
-  const lock = path.join(p.base, ".git/agent-smith-setup-agent-smith%2Fdemo.lock");
+  const lock = path.join(p.base, ".git/orchestrate-setup-orchestrate%2Fdemo.lock");
   fs.writeFileSync(lock, "inspect me");
   assert.match(setup(p).reason, /Setup lock exists/);
   assert.equal(fs.readFileSync(lock, "utf8"), "inspect me");

@@ -25,7 +25,7 @@ console.log(JSON.stringify(isolationOn(loadPolicy())));`;
   return JSON.parse(parity.stdout);
 }
 
-export function linked(p, branch = "agent-smith/demo", name = "custom checkout") {
+export function linked(p, branch = "orchestrate/demo", name = "custom checkout") {
   const top = path.join(p.base, name);
   git(p, ["worktree", "add", "-qb", branch, top]);
   return { ...p, root: path.join(top, path.relative(p.base, p.root)), top };
@@ -41,7 +41,7 @@ export function snapshot(file) {
 }
 
 export function setupRecord(p, suffix = "pending") {
-  return path.join(p.base, ".git", `agent-smith-setup-agent-smith%2Fdemo.${suffix}`);
+  return path.join(p.base, ".git", `orchestrate-setup-orchestrate%2Fdemo.${suffix}`);
 }
 
 export const dependencyManifest = { dependencies: { fixture: "1.0.0" } };
@@ -64,8 +64,8 @@ export function freshnessState(p) {
     registrations: git(p, ["worktree", "list", "--porcelain"]),
     exclude: fs.readFileSync(path.join(p.base, ".git/info/exclude")),
     fetchHead: fs.readFileSync(path.join(p.base, ".git/FETCH_HEAD")),
-    setupFiles: fs.readdirSync(path.join(p.base, ".git")).filter((name) => name.startsWith("agent-smith-setup-")),
-    targetExists: fs.existsSync(path.join(p.root, ".claude/worktrees/agent-smith-demo")),
+    setupFiles: fs.readdirSync(path.join(p.base, ".git")).filter((name) => name.startsWith("orchestrate-setup-")),
+    targetExists: fs.existsSync(path.join(p.root, ".claude/worktrees/orchestrate-demo")),
   };
 }
 
@@ -116,7 +116,7 @@ export function cleanSuccess(p, saved, options) {
 export function initialize(p, saved = success(p, "created"), flags = []) {
   const res = run({ ...p, root: saved.runRoot }, ["init", "demo", "--goal", GOAL, "--chain", p.chain, ...flags], { env: gitEnv(p) });
   assert.ok(["run", "done", "archive"].includes(res.json?.action), res.stdout + res.stderr);
-  const file = path.join(saved.runRoot, relChange(p.chain), "agent-smith/meta.json");
+  const file = path.join(saved.runRoot, relChange(p.chain), "orchestrate/meta.json");
   const meta = JSON.parse(fs.readFileSync(file));
   assert.match(meta.startCommit, /^[0-9a-f]{40,64}$/);
   return { saved, res, meta, file };

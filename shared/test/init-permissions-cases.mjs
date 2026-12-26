@@ -84,7 +84,7 @@ export function linkedProject(chain = "10x", separateGitDir = false) {
   const root = path.join(main.base, "work tree");
   git(main, ["worktree", "add", "-b", "init-fixture", root]);
   const changeDir = path.join(root, path.relative(main.root, main.changeDir));
-  const worktree = { ...main, chain, root, changeDir, agentDir: path.join(changeDir, "agent-smith") };
+  const worktree = { ...main, chain, root, changeDir, agentDir: path.join(changeDir, "orchestrate") };
   return { main, worktree, common: fs.realpathSync(common) };
 }
 

@@ -279,7 +279,7 @@ export function chainRepo(fixture) {
 
   // A linked worktree of `main` under .claude/worktrees/, on a new branch, as the orchestrator makes it.
   // The returned project object points at the run root inside the worktree.
-  function worktree(main, branch = `agent-smith/${main.id}`, name = `agent-smith-${main.id}`) {
+  function worktree(main, branch = `orchestrate/${main.id}`, name = `orchestrate-${main.id}`) {
     const top = path.join(main.base, ".claude/worktrees", name);
     git(main, ["worktree", "add", "-q", "-b", branch, top]);
     const prefix = path.relative(main.base, main.root);
@@ -287,7 +287,7 @@ export function chainRepo(fixture) {
     const changeDir = path.join(root, fixture.liveRoot, main.id);
     return {
       id: main.id, base: main.base, top, root, changeDir,
-      agentDir: path.join(changeDir, "agent-smith"), planFile: main.planFile ? path.join(changeDir, "plan.md") : null,
+      agentDir: path.join(changeDir, "orchestrate"), planFile: main.planFile ? path.join(changeDir, "plan.md") : null,
     };
   }
 

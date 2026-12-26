@@ -96,10 +96,10 @@ export function commitFile(w, cwd, file, text, message) {
   g(w, cwd, ["commit", "-q", "-m", message]);
 }
 
-// A repository with main pushed to the bare remote, origin/HEAD -> main, and a linked worktree on agent-smith/demo
+// A repository with main pushed to the bare remote, origin/HEAD -> main, and a linked worktree on orchestrate/demo
 // branched from `from`. With start: true the worktree has the start commit of a run.
 export function world({ id = "demo", url = GH_URL, from = "main", feature = false, start = true, chain = "10x", withGh = true,
-  prefix = "agent-smith/", branch = `${prefix}${id}`, nest = null, identity = false, worktreeName = "wt", advanceBeforeFork = false } = {}) {
+  prefix = "orchestrate/", branch = `${prefix}${id}`, nest = null, identity = false, worktreeName = "wt", advanceBeforeFork = false } = {}) {
   const base = tmpDir("as-opr-");
   const w = { base, id, chain, branch, repo: path.join(base, "repo"), bare: path.join(base, "remote.git"), wt: path.join(base, worktreeName) };
   w.root = nest ? path.join(w.wt, nest) : w.wt;
@@ -123,11 +123,11 @@ export function world({ id = "demo", url = GH_URL, from = "main", feature = fals
   g(w, w.repo, ["worktree", "add", "-q", "-b", branch, w.wt, from]);
   const changeDir = path.join(w.root, chainFixture(chain).liveRoot, id);
   w.changeDir = changeDir;
-  fs.mkdirSync(path.join(changeDir, "agent-smith"), { recursive: true });
+  fs.mkdirSync(path.join(changeDir, "orchestrate"), { recursive: true });
   if (chain === "10x") fs.writeFileSync(path.join(changeDir, "change.md"), CHANGE_MD);
-  fs.writeFileSync(path.join(changeDir, "agent-smith", "report.md"), REPORT.replace("# Run report: demo", `# Run report: ${id}`));
-  if (prefix !== "agent-smith/") writePolicy(w, { isolation: { require: true, branchPrefix: prefix } });
-  if (identity) fs.writeFileSync(path.join(changeDir, "agent-smith/meta.json"), JSON.stringify({ id, isolated: true, branch, ...(chain === "openspec" ? { chain } : {}) }));
+  fs.writeFileSync(path.join(changeDir, "orchestrate", "report.md"), REPORT.replace("# Run report: demo", `# Run report: ${id}`));
+  if (prefix !== "orchestrate/") writePolicy(w, { isolation: { require: true, branchPrefix: prefix } });
+  if (identity) fs.writeFileSync(path.join(changeDir, "orchestrate/meta.json"), JSON.stringify({ id, isolated: true, branch, ...(chain === "openspec" ? { chain } : {}) }));
   if (start) {
     g(w, w.wt, ["add", "-A"]);
     g(w, w.wt, ["commit", "-q", "-m", `chore(${id}): start run`]);
@@ -211,7 +211,7 @@ export function publicationSnapshot(w) {
   const index = g(w, w.wt, ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
   const read = (file) => fs.existsSync(file) ? fs.readFileSync(file) : null;
   return { head: head(w), index: read(index), kept: read(path.join(w.root, "kept.txt")),
-    meta: read(path.join(w.changeDir, "agent-smith/meta.json")),
+    meta: read(path.join(w.changeDir, "orchestrate/meta.json")),
     policy: read(path.join(w.root, "context/foundation/agent-smith-policy.json")) };
 }
 

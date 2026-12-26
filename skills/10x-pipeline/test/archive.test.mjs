@@ -148,7 +148,7 @@ test("a suffix-collision archive folder does not trigger the guard", () => {
   // The archive guard stays quiet: the halt is the missing-change one and nothing is written.
   assert.match(String(res.json?.reason), /No change folder/);
   assert.doesNotMatch(String(res.json?.reason), /archived/);
-  assert.equal(fs.existsSync(path.join(project.root, "context/changes/demo/agent-smith/meta.json")), false);
+  assert.equal(fs.existsSync(path.join(project.root, "context/changes/demo/orchestrate/meta.json")), false);
 });
 
 test("a live folder with a same-named archive is left to /10x-archive", () => {
@@ -163,14 +163,14 @@ test("a live folder with a same-named archive is left to /10x-archive", () => {
 // ---- verify-archive ---------------------------------------------------------
 
 test("verify-archive returns archived true with path, archivedAt and report", () => {
-  const project = archivedOnly(`${DAY}-demo`, { files: { "agent-smith/report.md": "# Run report\n" } });
+  const project = archivedOnly(`${DAY}-demo`, { files: { "orchestrate/report.md": "# Run report\n" } });
   const res = verify(project);
   assert.equal(res.status, 0);
   assert.deepEqual(res.json, {
     archived: true,
     path: `context/archive/${DAY}-demo`,
     archivedAt: "2026-10-31T10:00:00Z",
-    report: `context/archive/${DAY}-demo/agent-smith/report.md`,
+    report: `context/archive/${DAY}-demo/orchestrate/report.md`,
   });
 });
 
@@ -304,7 +304,7 @@ test("verify-archive --path refuses anything but an archive folder of the id", (
     "context/changes/demo",
     "other/context/archive/2026-10-30-demo",
     "context\\archive\\2026-10-30-demo",
-    "context/archive/2026-10-30-demo/agent-smith",
+    "context/archive/2026-10-30-demo/orchestrate",
     "context/archive/",
     "",
   ];
@@ -317,7 +317,7 @@ test("verify-archive --path refuses anything but an archive folder of the id", (
 });
 
 test("verify-archive leaves the tree byte-identical", () => {
-  const project = archivedOnly(`${DAY}-demo`, { files: { "agent-smith/report.md": "# Run report\n" } });
+  const project = archivedOnly(`${DAY}-demo`, { files: { "orchestrate/report.md": "# Run report\n" } });
   const before = snapshot(project.root);
   assert.equal(verify(project).status, 0);
   assert.equal(verify(project, "--path", `context/archive/${DAY}-demo`).status, 0);
@@ -428,13 +428,13 @@ test("a stored archive: true is checked again on a resume", () => {
   assert.match(res.json.reason, /work tree/);
 });
 
-test("--archive halts when .gitignore hides agent-smith/ that does not exist yet", () => {
-  const project = gitProject("agent-smith/\n");
+test("--archive halts when .gitignore hides orchestrate/ that does not exist yet", () => {
+  const project = gitProject("orchestrate/\n");
   assert.equal(fs.existsSync(project.agentDir), false);
   const res = initArchive(project, "--archive");
   assert.equal(res.status, 1);
   assert.equal(res.json.action, "halt");
-  assert.match(res.json.reason, /context\/changes\/demo\/agent-smith\/run\.jsonl/);
+  assert.match(res.json.reason, /context\/changes\/demo\/orchestrate\/run\.jsonl/);
   assert.equal(fs.existsSync(project.agentDir), false);
 });
 
@@ -442,7 +442,7 @@ test("--archive halts when .gitignore has *.jsonl and names run.jsonl", () => {
   const project = gitProject("*.jsonl\n");
   const res = initArchive(project, "--archive");
   assert.equal(res.status, 1);
-  assert.match(res.json.reason, /context\/changes\/demo\/agent-smith\/run\.jsonl/);
+  assert.match(res.json.reason, /context\/changes\/demo\/orchestrate\/run\.jsonl/);
   assert.doesNotMatch(res.json.reason, /meta\.json/);
   assert.equal(fs.existsSync(project.agentDir), false);
 });
@@ -466,10 +466,10 @@ test("--archive passes when .gitignore ignores none of the four files", () => {
 test("--archive works when the project root is below the repository root", () => {
   const project = makeProject({ nest: "proj" });
   gitInit(project);
-  fs.writeFileSync(path.join(project.base, ".gitignore"), "agent-smith/\n");
+  fs.writeFileSync(path.join(project.base, ".gitignore"), "orchestrate/\n");
   const bad = initArchive(project, "--archive");
   assert.equal(bad.status, 1);
-  assert.match(bad.json.reason, /context\/changes\/demo\/agent-smith\/run\.jsonl/);
+  assert.match(bad.json.reason, /context\/changes\/demo\/orchestrate\/run\.jsonl/);
   fs.writeFileSync(path.join(project.base, ".gitignore"), "\n");
   assert.equal(initArchive(project, "--archive").status, 0);
 });
@@ -571,8 +571,8 @@ function writeHook(project, name, script) {
 
 // The halt is printed by out() only: the committed report.md and meta.json are what is on disk.
 function assertFilesAsCommitted(project) {
-  assert.equal(onDisk(project, "agent-smith/report.md"), blob(project, "agent-smith/report.md"));
-  assert.equal(onDisk(project, "agent-smith/meta.json"), blob(project, "agent-smith/meta.json"));
+  assert.equal(onDisk(project, "orchestrate/report.md"), blob(project, "orchestrate/report.md"));
+  assert.equal(onDisk(project, "orchestrate/meta.json"), blob(project, "orchestrate/meta.json"));
 }
 
 test("done with --archive commits the change folder and returns the archive action", { skip: noGit }, () => {
@@ -585,7 +585,7 @@ test("done with --archive commits the change folder and returns the archive acti
   assert.equal(j.n, undefined);
   assert.ok(["high", "xhigh", "max"].includes(j.effort), j.effort);
   assert.equal(j.archivePath, "context/archive/2026-10-30-demo");
-  assert.equal(j.report, `${path.relative(project.root, project.changeDir)}/agent-smith/report.md`);
+  assert.equal(j.report, `${path.relative(project.root, project.changeDir)}/orchestrate/report.md`);
   assert.match(j.commit, /^[0-9a-f]{7,}$/);
   assert.deepEqual(j.ignored, []);
   assert.deepEqual(j.summary, { reason: "impl review APPROVED", manualPending: ["1.9 Look at it"], steps: 4 });
@@ -598,7 +598,7 @@ test("done with --archive commits the change folder and returns the archive acti
   assert.equal(folderStatus(project), "");
   git(project, ["diff", "--cached", "--quiet"]);
   const names = showNames(project);
-  for (const f of ["reviews/impl-review.md", "plan.md", "change.md", "agent-smith/report.md", "agent-smith/meta.json", "agent-smith/run.jsonl"]) {
+  for (const f of ["reviews/impl-review.md", "plan.md", "change.md", "orchestrate/report.md", "orchestrate/meta.json", "orchestrate/run.jsonl"]) {
     assert.ok(names.includes(`${relDir(project)}/${f}`), f);
   }
   assert.match(readReportFile(project), /^Archive: requested - runs after this report was written; see the commit "chore\(archive\): close demo"$/m);
@@ -752,7 +752,7 @@ test("kind C: a failing pre-commit hook halts with its output, nothing staged, o
   assert.match(res.json.reason, /Nothing was committed/);
   assert.equal(res.json.committed, false);
   assert.equal(res.json.archive, "skipped: pre-archive commit failed");
-  assert.equal(res.json.report, `${relDir(project)}/agent-smith/report.md`);
+  assert.equal(res.json.report, `${relDir(project)}/orchestrate/report.md`);
   git(project, ["diff", "--cached", "--quiet"]);
   assert.equal(commitCount(project), 1);
   assert.equal(metaOutcome(project).action, "done");
@@ -762,7 +762,7 @@ test("kind C: a failing pre-commit hook halts with its output, nothing staged, o
 test("kind C: the halt leaves report.md as it was when the hook ran", { skip: noGit }, () => {
   const project = archiveProject();
   const copy = path.join(project.base, "report-at-hook.txt");
-  writeHook(project, "pre-commit", `cp "${relDir(project)}/agent-smith/report.md" "${copy}"\nexit 1`);
+  writeHook(project, "pre-commit", `cp "${relDir(project)}/orchestrate/report.md" "${copy}"\nexit 1`);
   const res = runNext(project);
   assert.equal(res.json.archive, "skipped: pre-archive commit failed");
   assert.ok(fs.existsSync(copy), "the hook did not run");
@@ -937,7 +937,7 @@ test("kind D: a pre-commit hook that stages another file halts after the commit 
   assert.match(res.json.reason, /commit exists, is local/);
   assert.equal(res.json.committed, true);
   assert.equal(res.json.archive, "skipped: pre-archive commit exists; run not archived");
-  assert.equal(res.json.report, `${relDir(project)}/agent-smith/report.md`);
+  assert.equal(res.json.report, `${relDir(project)}/orchestrate/report.md`);
   assert.equal(commitCount(project), 2);
   assertFilesAsCommitted(project);
 });
@@ -1029,7 +1029,7 @@ test("an existing archive destination halts before the commit", { skip: noGit },
 
 test("a .gitignore entry added after init halts at done before any commit", { skip: noGit }, () => {
   const project = archiveProject();
-  for (const ignore of ["agent-smith/\n", "*.jsonl\n"]) {
+  for (const ignore of ["orchestrate/\n", "*.jsonl\n"]) {
     fs.writeFileSync(path.join(project.base, ".gitignore"), ignore);
     const res = runNext(project);
     assert.equal(res.json.action, "halt", ignore);
@@ -1196,7 +1196,7 @@ test("verify-archive confirms a simulated move after the commit", { skip: noGit 
   capture.write();
   assert.equal(collectInput(project, input, env, observed).usageEvidence.reason, "missing-identity");
   assert.deepEqual(snapshot(moved), before);
-  assert.deepEqual(fs.readFileSync(path.join(moved, "agent-smith/run.jsonl")), log);
+  assert.deepEqual(fs.readFileSync(path.join(moved, "orchestrate/run.jsonl")), log);
   assert.equal(fs.existsSync(project.changeDir), false);
 });
 

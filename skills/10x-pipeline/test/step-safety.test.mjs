@@ -12,8 +12,8 @@ test("real isolated run carries safety before its final RESULT", () => {
   gitInit(main);
   git(main, ["add", "--", "context"]);
   git(main, ["commit", "-qm", "test: project"]);
-  const root = path.join(main.base, ".claude/worktrees/agent-smith-demo");
-  git(main, ["worktree", "add", "-qb", "agent-smith/demo", root]);
+  const root = path.join(main.base, ".claude/worktrees/orchestrate-demo");
+  git(main, ["worktree", "add", "-qb", "orchestrate/demo", root]);
   const p = { ...main, root };
   const action = run(p, ["init", p.id, "--goal", "fix typo"], { env: gitEnv(p) }).json;
   assert.equal(action.action, "run", action.reason);

@@ -135,7 +135,7 @@ function fakeClaude() {
     assert.equal(process.env[name], undefined);
   }
   const source = process.cwd(), id = "collapse-dashes";
-  const root = path.join(source, ".claude/worktrees/agent-smith-" + id);
+  const root = path.join(source, ".claude/worktrees/orchestrate-" + id);
   const expected = ["10x-goal-implement", "10x-impl-review", "10x-plan", "10x-plan-review"];
   if (chain === "10x") {
     assert.deepEqual(fs.readdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "skills")).sort(), expected);
@@ -149,8 +149,8 @@ function fakeClaude() {
     assert.ok(config.includes('approval_policy = "never"') && config.includes('extends = ":workspace"'));
     assert.ok(fs.existsSync(path.join(process.env.CODEX_HOME, "rules/project.rules")));
   }
-  execFileSync("git", ["worktree", "add", "-b", "agent-smith/" + id, root, "main"], { stdio: "ignore" });
-  const runDir = path.join(root, chain === "10x" ? "context/changes" : "openspec/changes", id, "agent-smith");
+  execFileSync("git", ["worktree", "add", "-b", "orchestrate/" + id, root, "main"], { stdio: "ignore" });
+  const runDir = path.join(root, chain === "10x" ? "context/changes" : "openspec/changes", id, "orchestrate");
   fs.mkdirSync(runDir);
   const meta = { id, chain, host: "claude", providerMode: mode, rigor: { requested: "lean", level: "lean" },
     outcome: { action: "done" }, goal: "synthetic run" };
@@ -234,7 +234,7 @@ esac
         const router = path.join(directory, "marketplace/plugins", chain + "-orchestrate", "shared/scripts/route.mjs");
         assert.ok(trace.some(entry => entry.args?.[0] === router && entry.args[1] === "status"));
         assert.ok(trace.some(entry => entry.executable === "claude" || entry.executable?.endsWith("/claude") || entry.args?.includes("--version")));
-        for (const name of ["result.json", "claude.jsonl", "manifest.json", "git/log.txt", "change/agent-smith/run.jsonl"]) assert.ok(files.has(name), name);
+        for (const name of ["result.json", "claude.jsonl", "manifest.json", "git/log.txt", "change/orchestrate/run.jsonl"]) assert.ok(files.has(name), name);
         for (const data of files.values()) assert.doesNotMatch(data.toString("latin1"), /fake-codex|fake-claude/);
       }
       const bytes = fs.readFileSync(output, "utf8");

@@ -349,12 +349,12 @@ test("isolated run: a rerun makes no ref, no commit and no reset; a later failur
   gitInit(main);
   git(main, ["add", "-A"]);
   git(main, ["commit", "-q", "-m", "chore: project"]);
-  const top = path.join(main.base, ".claude/worktrees", `agent-smith-${main.id}`);
-  git(main, ["worktree", "add", "-q", "-b", `agent-smith/${main.id}`, top]);
+  const top = path.join(main.base, ".claude/worktrees", `orchestrate-${main.id}`);
+  git(main, ["worktree", "add", "-q", "-b", `orchestrate/${main.id}`, top]);
   const changeDir = path.join(top, "context/changes", main.id);
   const wt = {
     id: main.id, base: main.base, top, root: top, changeDir,
-    agentDir: path.join(changeDir, "agent-smith"), planFile: path.join(changeDir, "plan.md"),
+    agentDir: path.join(changeDir, "orchestrate"), planFile: path.join(changeDir, "plan.md"),
   };
   const gw = (args) => git(wt, ["-C", top, ...args]);
   const first = run(wt, ["init", wt.id, "--goal", "fix typo"], { env: gitEnv(wt) });
@@ -373,7 +373,7 @@ test("isolated run: a rerun makes no ref, no commit and no reset; a later failur
   for (const key of ["n", "step", "agent", "model", "effort", "reason", "prompt", "resultFile"]) {
     assert.deepEqual(res.json[key], first.json[key], key);
   }
-  assert.equal(gw(["for-each-ref", "refs/agent-smith/"]), "");
+  assert.equal(gw(["for-each-ref", "refs/orchestrate/"]), "");
   assert.equal(gw(["rev-parse", "HEAD"]), start);
   assert.equal(gw(["rev-list", "--count", "HEAD"]), commits);
   assert.equal(fs.readFileSync(path.join(top, "partial.txt"), "utf8"), "half\n");
@@ -387,7 +387,7 @@ test("isolated run: a rerun makes no ref, no commit and no reset; a later failur
   const retry = run(wt, ["next", wt.id], { env: gitEnv(wt) });
   assert.equal(retry.json.action, "run", retry.stdout);
   const later = readLogEntries(wt);
-  assert.match(later[0].rolledBack, /^refs\/agent-smith\/demo\/[0-9a-f]{12}\/failed-1$/);
+  assert.match(later[0].rolledBack, /^refs\/orchestrate\/demo\/[0-9a-f]{12}\/failed-1$/);
   assert.equal(gw(["rev-parse", "HEAD"]), start);
   assert.equal(fs.existsSync(path.join(top, "partial.txt")), false);
   assert.equal(gw(["show", `${later[0].rolledBack}:partial.txt`]), "half");

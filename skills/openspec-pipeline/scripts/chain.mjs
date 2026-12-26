@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, out, archiveDirs, archiveRoot } from "../../../shared/scripts/state.mjs";
-import { chainInfo } from "../../../shared/scripts/chains.mjs";
+import { chainInfo, runStateDir } from "../../../shared/scripts/chains.mjs";
 import { reviewFindings } from "../../../shared/scripts/flow.mjs";
 import { fileTimes } from "../../../shared/scripts/isolation.mjs";
 import { readOpenspec, missingChangeReason, openspecArchivePath, verifyOpenspecStep } from "./openspec.mjs";
@@ -109,11 +109,12 @@ export function verifyArchive(id, flags, no, diagnostics) {
   }
   const rel = `${root}/${name}`;
   if (live) no(`openspec/changes/${id} still exists next to ${rel}.`);
+  const report = `${rel}/${path.basename(runStateDir(path.join(ROOT, rel)))}/report.md`;
   out({
     archived: true,
     ...diagnostics,
     path: rel,
-    report: fs.existsSync(path.join(ROOT, rel, "agent-smith/report.md")) ? `${rel}/agent-smith/report.md` : null,
+    report: fs.existsSync(path.join(ROOT, report)) ? report : null,
   });
 }
 

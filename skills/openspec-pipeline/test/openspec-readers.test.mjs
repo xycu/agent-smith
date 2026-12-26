@@ -15,10 +15,10 @@ after(cleanupAll);
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "openspec-readers-"));
 after(() => removeTree(scratch));
 
-// <scratch>/<name>/ is a change folder with an agent-smith/ subfolder.
+// <scratch>/<name>/ is a change folder with an orchestrate/ subfolder.
 function changeFolder(name) {
   const dir = path.join(scratch, name);
-  fs.mkdirSync(path.join(dir, "agent-smith"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "orchestrate"), { recursive: true });
   return dir;
 }
 
@@ -56,9 +56,9 @@ test("F6: tasks.md that is a symlink, outside the change folder or over 256 KiB 
 
 const PASS = "Verdict: PASS\nCritical: 0\nWarnings: 0\n\n## Critical\n\n## Warnings\n";
 
-test("F6: verify.md over 64 KiB, or in an agent-smith folder that is a symlink, is refused", () => {
+test("F6: verify.md over 64 KiB, or in an orchestrate folder that is a symlink, is refused", () => {
   const dir = changeFolder("verify-guard");
-  const file = path.join(dir, "agent-smith/verify.md");
+  const file = path.join(dir, "orchestrate/verify.md");
   fs.writeFileSync(file, PASS);
   assert.equal(readVerdict(file).ok, true);
   fs.writeFileSync(file, PASS + "x".repeat(65536));
@@ -67,16 +67,16 @@ test("F6: verify.md over 64 KiB, or in an agent-smith folder that is a symlink, 
   fs.mkdirSync(outside);
   fs.writeFileSync(path.join(outside, "verify.md"), PASS);
   const linked = changeFolder("verify-linked");
-  removeTree(path.join(linked, "agent-smith"));
-  fs.symlinkSync(outside, path.join(linked, "agent-smith"));
-  const res = readVerdict(path.join(linked, "agent-smith/verify.md"));
+  removeTree(path.join(linked, "orchestrate"));
+  fs.symlinkSync(outside, path.join(linked, "orchestrate"));
+  const res = readVerdict(path.join(linked, "orchestrate/verify.md"));
   assert.equal(res.ok, false);
   assert.match(res.error, /outside the change folder/);
 });
 
 test("F6: control and format characters are stripped from the critical lines", () => {
   const dir = changeFolder("verify-strip");
-  const file = path.join(dir, "agent-smith/verify.md");
+  const file = path.join(dir, "orchestrate/verify.md");
   fs.writeFileSync(file, "Verdict: FAIL\nCritical: 1\nWarnings: 0\n\n## Critical\n\n- src/a.js:1‮ gu\u0007ard​ it\n");
   const res = readVerdict(file);
   assert.equal(res.ok, true);
@@ -85,13 +85,13 @@ test("F6: control and format characters are stripped from the critical lines", (
 
 test("F8: --chain openspec on a name that holds a 10x run halts as a contradiction, and writes nothing", () => {
   const project = makeOpenspecProject({ proposal: true, specs: 1, tasks: { done: 0, open: 1 } });
-  const agent = path.join(project.tenxChangeDir, "agent-smith");
+  const agent = path.join(project.tenxChangeDir, "orchestrate");
   fs.mkdirSync(agent, { recursive: true });
   fs.writeFileSync(path.join(agent, "meta.json"), JSON.stringify({ id: "demo", goal: "x" }));
   for (const args of [["next", "demo", "--chain", "openspec"], ["status", "demo", "--chain", "openspec"], ["init", "demo", "--goal", "x", "--chain", "openspec"]]) {
     const res = run(project, args);
     assert.equal(res.status, 1, res.stdout);
-    assert.match(res.json.reason, /is a 10x run \(context\/changes\/demo\/agent-smith\/meta\.json exists\), so --chain openspec does not apply/);
+    assert.match(res.json.reason, /is a 10x run \(context\/changes\/demo\/orchestrate\/meta\.json exists\), so --chain openspec does not apply/);
   }
   assert.equal(fs.existsSync(project.agentDir), false);
   assert.deepEqual(fs.readdirSync(agent), ["meta.json"]);
@@ -99,7 +99,7 @@ test("F8: --chain openspec on a name that holds a 10x run halts as a contradicti
 
 test("F8: a stray 10x folder with no meta.json does not count as a 10x run", () => {
   const project = makeOpenspecProject({ proposal: true, specs: 1, tasks: { done: 0, open: 1 } });
-  fs.mkdirSync(path.join(project.tenxChangeDir, "agent-smith"), { recursive: true });
+  fs.mkdirSync(path.join(project.tenxChangeDir, "orchestrate"), { recursive: true });
   const res = run(project, ["status", "demo", "--chain", "openspec"]);
   assert.equal(res.status, 0, res.stdout);
 });

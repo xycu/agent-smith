@@ -70,7 +70,7 @@ export function claudeUsageFixture({ chain = chains[0].id, project = chainFixtur
     for (const record of records) Object.assign(record, { sessionId: "native-session", agentId: id, version: "2.1.311", isSidechain: true });
     transcripts.set(file, records);
     const parentField = parent ? { agent_id: parent } : {};
-    const description = id === "step-agent" ? (n == null ? `agent-smith ${project.id} archive` : `agent-smith ${project.id} step ${n} ${step}`) : "bounded child";
+    const description = id === "step-agent" ? (n == null ? `orchestrate ${project.id} archive` : `orchestrate ${project.id} step ${n} ${step}`) : "bounded child";
     native.push({ hook_event_name: "PreToolUse", session_id: "native-session", tool_name: "Agent", tool_use_id: runId,
       ...parentField, tool_input: { description, prompt } },
     { hook_event_name: "SubagentStop", session_id: "native-session", agent_id: id, agent_type: `${pluginName}:step`,

@@ -40,7 +40,7 @@ test("1.6 OpenSpec: an ended run gets its report.md rewritten, with and without 
     const project = openspecRun({ action: "done", reason: "verify passed", manualPending: [] });
     const res = usage(project, 2, [...FLAGS, ...extra]);
     assert.equal(res.status, 0, res.stdout);
-    assert.equal(res.json.report, "openspec/changes/demo/agent-smith/report.md");
+    assert.equal(res.json.report, "openspec/changes/demo/orchestrate/report.md");
     assert.match(readReportFile(project), /\| 2 \| os-apply \| .* \| 1200 \|/);
   }
 });
@@ -80,5 +80,5 @@ test("2.3 OpenSpec --archive: the commit holds only openspec/changes/demo/ and t
   const names = showNames(project);
   assert.ok(names.length > 0 && names.every((n) => n.startsWith("openspec/changes/demo/")), names.join(", "));
   assert.equal(folderStatus(project), "");
-  assert.match(blob(project, "agent-smith/report.md"), /\| 2 \| os-verify \| .* \| 1200 \|/);
+  assert.match(blob(project, "orchestrate/report.md"), /\| 2 \| os-verify \| .* \| 1200 \|/);
 });

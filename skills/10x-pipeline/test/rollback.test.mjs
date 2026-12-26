@@ -1,5 +1,5 @@
 // Failed-step rollback (worktree-step-commits, Phase 4): a failed step of an isolated run is snapshotted under
-// refs/agent-smith/<id>/<run token>/failed-<n> and the worktree is reset to its startSha before the next step is decided; a halt
+// refs/orchestrate/<id>/<run token>/failed-<n> and the worktree is reset to its startSha before the next step is decided; a halt
 // in the same call undoes the reset. Real linked worktrees in scratch repositories, hermetic git.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
@@ -13,14 +13,14 @@ after(cleanupAll);
 const { freshPlan: writePlan, freshReview: writeReview, planText } = fixture;
 const { repo, worktree, initIn, nextIn, head, freshRun, gw } = chainRepo(fixture);
 const skip = !gitAvailable() && "git is not available";
-// The side ref of step n: refs/agent-smith/<id>/<run token>/failed-<n>, the token being the first 12 hex characters
+// The side ref of step n: refs/orchestrate/<id>/<run token>/failed-<n>, the token being the first 12 hex characters
 // of meta.startCommit, or of the first logged startSha when init staged nothing.
 const runToken = (project) => {
   const meta = JSON.parse(fs.readFileSync(path.join(project.agentDir, "meta.json"), "utf8"));
   const sha = typeof meta.startCommit === "string" ? meta.startCommit : readLogEntries(project).find((e) => e.startSha)?.startSha;
   return String(sha).slice(0, 12);
 };
-const REF = (project, n) => `refs/agent-smith/demo/${runToken(project)}/failed-${n}`;
+const REF = (project, n) => `refs/orchestrate/demo/${runToken(project)}/failed-${n}`;
 
 const refExists = (wt, ref) => spawnSync("git", ["-C", wt.top, "rev-parse", "-q", "--verify", ref], { env: gitEnv(wt) }).status === 0;
 const showFile = (wt, rev, rel) => gw(wt, ["show", `${rev}:${rel}`]);

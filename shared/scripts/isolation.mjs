@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { chainInfo, chainModule, DEFAULT_CHAIN, installedLayers } from "./chains.mjs";
+import { chainInfo, chainModule, DEFAULT_CHAIN, STATE_DIR, installedLayers } from "./chains.mjs";
 import { validateRunBranch, validateRunIdentity } from "./run-identity.mjs";
 import { gitOperationProblem } from "./git-operation.mjs";
 import fs from "node:fs";
@@ -286,7 +286,7 @@ export function isolationCheck(id, policy, prev, fresh, chain = DEFAULT_CHAIN) {
   }
   if (path.resolve(gitDir.stdout.trim()) === path.resolve(commonDir.stdout.trim())) {
     stop(`Run isolation needs a linked git worktree on a run branch, and ${ROOT} is in the main checkout. ` +
-      `The orchestrator creates the worktree (.claude/worktrees/agent-smith-${id}); to run in the main checkout, for example to finish an in-flight run, set ${ISOLATION_OFF}.`);
+      `The orchestrator creates the worktree (.claude/worktrees/orchestrate-${id}); to run in the main checkout, for example to finish an in-flight run, set ${ISOLATION_OFF}.`);
   }
   const head = g(["symbolic-ref", "-q", "--short", "HEAD"]);
   const branch = head.status === 0 ? head.stdout.trim() : "";
@@ -724,7 +724,7 @@ export function rollback(p, id, meta, log, policy) {
   const tpl = policy.isolation?.rollback?.ref;
   ref = typeof tpl === "string" ? render(tpl, { id, run: runToken(meta, ran, last), n: String(last.n) }).trim() : "";
   // Only the router's own namespace: refs/heads, refs/tags and refs/remotes are shared by every worktree of the repo.
-  if (!ref.startsWith("refs/agent-smith/")) stop("policy.isolation.rollback.ref must render to a ref under refs/agent-smith/.");
+  if (!ref.startsWith("refs/orchestrate/")) stop("policy.isolation.rollback.ref must render to a ref under refs/orchestrate/.");
   const bad = coAuthorProblem(policy);
   if (bad) stop(bad);
   const trailer = coAuthorTrailer(policy);
@@ -743,12 +743,12 @@ export function rollback(p, id, meta, log, policy) {
     parents.push("-p", previous.stdout.trim());
   }
   const staged = step(["commit-tree", step(["write-tree"]), ...parents,
-    "-m", `agent-smith: staged state of failed step ${last.n} (${last.step})`, ...(trailer ? ["-m", trailer] : [])]);
+    "-m", `orchestrate: staged state of failed step ${last.n} (${last.step})`, ...(trailer ? ["-m", trailer] : [])]);
   step(["update-ref", ref, staged]);
   refMade = true;
   step(["add", "-A"]);
   const tree = step(["write-tree"]);
-  const snapshot = step(["commit-tree", tree, "-p", "HEAD", "-p", staged, "-m", `agent-smith: failed step ${last.n} (${last.step})`, ...(trailer ? ["-m", trailer] : [])]);
+  const snapshot = step(["commit-tree", tree, "-p", "HEAD", "-p", staged, "-m", `orchestrate: failed step ${last.n} (${last.step})`, ...(trailer ? ["-m", trailer] : [])]);
   step(["update-ref", ref, snapshot]); // a ref of that name from an earlier attempt is overwritten
   refMade = true;
   step(["reset", "-q", "--hard", last.startSha]);
@@ -806,7 +806,7 @@ export function archiveDone(p, id, meta, log, policy, level, d, visibility = {},
   const pr = prCommentField(meta);
 
   // 1. Already committed and clean (a resume).
-  const tracked = g(["ls-files", "--error-unmatch", "--", `${rel}/agent-smith/report.md`]).status === 0;
+  const tracked = g(["ls-files", "--error-unmatch", "--", `${rel}/${STATE_DIR}/report.md`]).status === 0;
   const dirty = tracked ? statusEntries(["--", `${rel}/`], { timeout }) : null;
   let committed = tracked && dirty !== null && dirty.length === 0;
   // In an isolated run a step commit can take report.md and leave the folder clean, so the folder counts as committed

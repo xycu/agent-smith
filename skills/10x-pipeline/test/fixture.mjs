@@ -25,7 +25,7 @@ export function makeProject({ id = "demo", plan = null, policy = null, change = 
     root,
     changeDir,
     defaults: { score: { minRigor: null }, manualVerify: { minRigor: null } },
-    agentDir: path.join(changeDir, "agent-smith"),
+    agentDir: path.join(changeDir, "orchestrate"),
     planFile: path.join(changeDir, "plan.md"),
   };
   if (plan !== null) writePlan(project, plan);

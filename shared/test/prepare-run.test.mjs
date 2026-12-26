@@ -40,7 +40,7 @@ for (const { id: chain } of chains) {
     assert.equal(created.copied, true);
     assert.equal(created.excludeAdded, true);
     assert.deepEqual(created.notInRun.sort(), ["outside é\nfile", "tracked.txt"].sort());
-    assert.equal(git(p, ["rev-parse", "agent-smith/demo"]), head);
+    assert.equal(git(p, ["rev-parse", "orchestrate/demo"]), head);
     assert.equal(git(p, ["rev-parse", "HEAD"]), head);
     assert.deepEqual(fs.readFileSync(path.join(p.base, ".git/index")), index);
     assert.deepEqual(fs.readFileSync(path.join(p.base, ".git/config")), config);
@@ -51,37 +51,37 @@ for (const { id: chain } of chains) {
     fs.utimesSync(dest, 1200000000, 1200000001);
     const before = snapshot(dest);
     fs.writeFileSync(path.join(p.changeDir, "change.md"), "stale source");
-    fs.mkdirSync(path.join(p.changeDir, "agent-smith"), { recursive: true });
-    fs.writeFileSync(path.join(p.changeDir, "agent-smith/meta.json"), "{}");
+    fs.mkdirSync(path.join(p.changeDir, "orchestrate"), { recursive: true });
+    fs.writeFileSync(path.join(p.changeDir, "orchestrate/meta.json"), "{}");
     const reused = success(p, "reused");
     assert.equal(reused.runRoot, created.runRoot);
     assert.equal(reused.copied, false);
     assert.equal(reused.excludeAdded, false);
     assert.deepEqual(snapshot(dest), before);
     const current = { ...p, root: created.runRoot };
-    assert.equal(success(current, "in-run-worktree").branch, "agent-smith/demo");
+    assert.equal(success(current, "in-run-worktree").branch, "orchestrate/demo");
     assertOtherChange(current, ["other", "--chain", chain], "other", "demo");
-    for (const [branch, id] of [["agent-smith/demo-extra", "demo"], ["agent-smith/demo", "demo-extra"]]) {
+    for (const [branch, id] of [["orchestrate/demo-extra", "demo"], ["orchestrate/demo", "demo-extra"]]) {
       const w = linked(fixture(chain), branch, "other run");
-      assertOtherChange(w, [id, "--chain", chain], id, branch.slice("agent-smith/".length));
+      assertOtherChange(w, [id, "--chain", chain], id, branch.slice("orchestrate/".length));
     }
-    const base = linked(fixture(chain), "agent-smith/demo-baseline", "baseline run");
-    assert.equal(success(base, "in-run-worktree").branch, "agent-smith/demo-baseline");
+    const base = linked(fixture(chain), "orchestrate/demo-baseline", "baseline run");
+    assert.equal(success(base, "in-run-worktree").branch, "orchestrate/demo-baseline");
     override(current, { isolation: { require: false }, claudeCapture: { require: false } });
     assert.equal(success(current, "opt-out").runRoot, current.root);
 
     const flight = fixture(chain);
-    fs.mkdirSync(path.join(flight.changeDir, "agent-smith"));
-    const meta = path.join(flight.changeDir, "agent-smith/meta.json");
+    fs.mkdirSync(path.join(flight.changeDir, "orchestrate"));
+    const meta = path.join(flight.changeDir, "orchestrate/meta.json");
     fs.writeFileSync(meta, "{}");
     const saved = snapshot(meta);
     const refs = git(flight, ["show-ref"]);
     assert.equal(success(flight, "in-flight-main").runRoot, flight.root);
     assert.deepEqual(snapshot(meta), saved);
     assert.equal(git(flight, ["show-ref"]), refs);
-    git(flight, ["branch", "agent-smith/demo"]);
+    git(flight, ["branch", "orchestrate/demo"]);
     assert.equal(success(flight, "attached").copied, false);
-    assert.equal(fs.existsSync(path.join(flight.root, ".claude/worktrees/agent-smith-demo", relChange(chain), "agent-smith/meta.json")), false);
+    assert.equal(fs.existsSync(path.join(flight.root, ".claude/worktrees/orchestrate-demo", relChange(chain), "orchestrate/meta.json")), false);
   });
 
   test(`${chain}: fresh committed copy preserves times, mode, hidden files and symlinks`, () => {
@@ -113,7 +113,7 @@ for (const { id: chain } of chains) {
     fs.writeFileSync(path.join(p.changeDir, "change.md"), "stale source");
     assert.equal(success(p, "reused").worktree, wt.top);
     const q = fixture(chain, null, true);
-    git(q, ["branch", "agent-smith/demo"]);
+    git(q, ["branch", "orchestrate/demo"]);
     fs.writeFileSync(path.join(q.changeDir, "change.md"), "stale source");
     const exclude = fs.readFileSync(path.join(q.base, ".git/info/exclude"));
     const out = success(q, "attached");
@@ -126,15 +126,15 @@ for (const { id: chain } of chains) {
   test(`${chain}: unrelated linked branch, detached HEAD and other-chain metadata follow later cases`, () => {
     const p = fixture(chain, null, true);
     const wt = linked(p, "feature/demo");
-    const currentLock = path.join(p.base, ".git/agent-smith-setup-feature%2Fdemo.lock");
+    const currentLock = path.join(p.base, ".git/orchestrate-setup-feature%2Fdemo.lock");
     fs.writeFileSync(currentLock, "leave feature lock");
-    assert.equal(success(wt, "created").branch, "agent-smith/demo");
+    assert.equal(success(wt, "created").branch, "orchestrate/demo");
     assert.equal(fs.readFileSync(currentLock, "utf8"), "leave feature lock");
     const q = fixture(chain, null, true);
     git(q, ["checkout", "--detach", "-q"]);
     success(q, "created");
     const r = fixture(chain);
-    const other = path.join(r.root, chain === "10x" ? "openspec/changes/demo" : "context/changes/demo", "agent-smith");
+    const other = path.join(r.root, chain === "10x" ? "openspec/changes/demo" : "context/changes/demo", "orchestrate");
     fs.mkdirSync(other, { recursive: true });
     fs.writeFileSync(path.join(other, "meta.json"), "{}");
     success(r, "created");
@@ -145,19 +145,19 @@ for (const { id: chain } of chains) {
     const out = success(p, "created");
     const result = run({ ...p, root: out.runRoot }, ["init", "demo", "--goal", GOAL, "--chain", chain], { env: gitEnv(p) });
     assert.equal(result.json?.action, "run", JSON.stringify(result));
-    const meta = path.join(out.runRoot, relChange(chain), "agent-smith/meta.json");
+    const meta = path.join(out.runRoot, relChange(chain), "orchestrate/meta.json");
     assert.equal(JSON.parse(fs.readFileSync(meta)).isolated, true);
     const before = snapshot(meta);
     success(p, "reused");
     assert.deepEqual(snapshot(meta), before);
-    assert.equal(fs.existsSync(path.join(p.changeDir, "agent-smith/meta.json")), false);
+    assert.equal(fs.existsSync(path.join(p.changeDir, "orchestrate/meta.json")), false);
     const q = fixture(chain);
     override(q, { isolation: { require: false }, claudeCapture: { require: false }, score: { minRigor: null } });
     const off = success(q, "opt-out");
     assert.equal(run({ ...q, root: off.runRoot }, ["init", "demo", "--goal", GOAL, "--chain", chain], { env: gitEnv(q) }).json?.action, "run");
     const r = fixture(chain);
-    fs.mkdirSync(path.join(r.changeDir, "agent-smith"));
-    fs.writeFileSync(path.join(r.changeDir, "agent-smith/meta.json"), "{}");
+    fs.mkdirSync(path.join(r.changeDir, "orchestrate"));
+    fs.writeFileSync(path.join(r.changeDir, "orchestrate/meta.json"), "{}");
     success(r, "in-flight-main");
     assert.equal(run(r, ["init", "demo", "--goal", GOAL, "--chain", chain], { env: gitEnv(r) }).json?.action, "halt");
   });
@@ -166,14 +166,14 @@ for (const { id: chain } of chains) {
     test(`${chain}: prefix ${nest} in all four worktree paths`, () => {
       const p = fixture(chain, nest, true);
       const created = success(p, "created");
-      assert.equal(created.worktree, path.join(p.root, ".claude/worktrees/agent-smith-demo"));
+      assert.equal(created.worktree, path.join(p.root, ".claude/worktrees/orchestrate-demo"));
       assert.equal(created.runRoot, path.join(created.worktree, nest));
       assert.ok(fs.existsSync(path.join(created.runRoot, relChange(chain), "change.md")));
       success({ ...p, root: created.runRoot }, "in-run-worktree");
       assert.equal(success(p, "reused").runRoot, created.runRoot);
-      assert.equal(git(p, ["-C", p.root, "check-ignore", ".claude/worktrees/agent-smith-demo/x"]), ".claude/worktrees/agent-smith-demo/x");
+      assert.equal(git(p, ["-C", p.root, "check-ignore", ".claude/worktrees/orchestrate-demo/x"]), ".claude/worktrees/orchestrate-demo/x");
       const q = fixture(chain, nest, true);
-      git(q, ["branch", "agent-smith/demo"]);
+      git(q, ["branch", "orchestrate/demo"]);
       const attached = success(q, "attached");
       assert.equal(attached.runRoot, path.join(attached.worktree, nest));
     });
@@ -399,7 +399,7 @@ for (const { id: chain } of chains) {
     const first = launchSetup(p, w.env);
     try {
       await waitFor(w.signal);
-      const top = path.join(p.root, ".claude/worktrees/agent-smith-demo");
+      const top = path.join(p.root, ".claude/worktrees/orchestrate-demo");
       assert.equal(fs.existsSync(path.join(top, "apps/widget", relChange(chain), "change.md")), false);
       for (const caller of [p, { ...p, root: path.join(top, "apps/widget") }, ...otherChains(chain).map((other) => ({ ...p, root: top, chain: other }))]) {
         assert.match(setup(caller).reason, /Setup lock exists.*inspect/);
@@ -430,7 +430,7 @@ for (const { id: chain } of chains) {
       fs.mkdirSync(path.join(p.changeDir, "empty/deep"), { recursive: true });
       const { saved, meta } = initialize(p);
       const state = originalState(p);
-      const beforeMeta = snapshot(path.join(saved.runRoot, relChange(chain), "agent-smith/meta.json"));
+      const beforeMeta = snapshot(path.join(saved.runRoot, relChange(chain), "orchestrate/meta.json"));
       const w = wrapper(p);
       assert.deepEqual(cleanSuccess(p, saved, { env: w.env }).left, []);
       assert.equal(fs.existsSync(p.changeDir), false);
@@ -440,7 +440,7 @@ for (const { id: chain } of chains) {
       const resumed = success(p, "reused");
       assert.equal(resumed.runRoot, saved.runRoot);
       assert.deepEqual(cleanSuccess(p, resumed).left, []);
-      assert.deepEqual(snapshot(path.join(saved.runRoot, relChange(chain), "agent-smith/meta.json")), beforeMeta);
+      assert.deepEqual(snapshot(path.join(saved.runRoot, relChange(chain), "orchestrate/meta.json")), beforeMeta);
       const again = run({ ...p, root: resumed.runRoot }, ["init", "demo", "--chain", chain], { env: gitEnv(p) });
       assert.match(again.json.reason, /Step 1 .* has no result/);
       assert.deepEqual(originalState(p), state);
@@ -492,17 +492,17 @@ for (const { id: chain } of chains) {
     cleanSuccess(current, success(current, "in-run-worktree"));
     assert.deepEqual(snapshot(path.join(p.changeDir, "change.md")), source);
     const q = fixture(chain, null, true);
-    git(q, ["branch", "agent-smith/demo"]);
+    git(q, ["branch", "orchestrate/demo"]);
     cleanSuccess(q, success(q, "attached"));
     const flight = fixture(chain);
-    fs.mkdirSync(path.join(flight.changeDir, "agent-smith"));
-    fs.writeFileSync(path.join(flight.changeDir, "agent-smith/meta.json"), "{}");
+    fs.mkdirSync(path.join(flight.changeDir, "orchestrate"));
+    fs.writeFileSync(path.join(flight.changeDir, "orchestrate/meta.json"), "{}");
     cleanSuccess(flight, success(flight, "in-flight-main"));
     override(flight, { isolation: { require: false }, claudeCapture: { require: false } });
     cleanSuccess(flight, success(flight, "opt-out"));
     assert.ok(fs.existsSync(path.join(flight.changeDir, "change.md")));
     const absent = fixture(chain, null, true);
-    git(absent, ["branch", "agent-smith/demo"]);
+    git(absent, ["branch", "orchestrate/demo"]);
     fs.renameSync(absent.changeDir, `${absent.changeDir}-saved`);
     const attached = success(absent, "attached");
     assert.ok(fs.existsSync(path.join(attached.runRoot, relChange(chain), "change.md")));
@@ -518,7 +518,7 @@ for (const { id: chain } of chains) {
     const orphan = git(p, ["commit-tree", git(p, ["rev-parse", "HEAD^{tree}"]), "-m", "unreachable start"]);
     for (const patch of [{ startCommit: undefined }, { startCommit: null }, { startCommit: "HEAD" },
       { startCommit: "a".repeat(40) }, { startCommit: orphan }, { isolated: false },
-      { branch: "agent-smith/other" }, { chain: chain === "10x" ? "openspec" : "10x" }, { outcome: { action: "halt" } }]) {
+      { branch: "orchestrate/other" }, { chain: chain === "10x" ? "openspec" : "10x" }, { outcome: { action: "halt" } }]) {
       fs.writeFileSync(file, JSON.stringify({ ...meta, ...patch }));
       const out = cleanup(p, saved);
       assert.equal(out.status, 0, out.stderr);
@@ -544,7 +544,7 @@ for (const { id: chain } of chains) {
     assert.equal(fs.existsSync(w.log), false);
     const other = fixture(chain);
     const elsewhere = success(other, "created");
-    for (const patch of [{ root: other.root }, { branch: "agent-smith/other" }, { worktree: p.root },
+    for (const patch of [{ root: other.root }, { branch: "orchestrate/other" }, { worktree: p.root },
       { runRoot: path.join(saved.runRoot, "context") }, { worktree: elsewhere.worktree, runRoot: elsewhere.runRoot }]) {
       const res = cleanup(p, { ...saved, ...patch });
       assert.ok(res.json.reason, JSON.stringify(patch));
@@ -591,7 +591,7 @@ for (const { id: chain } of chains) {
       const { saved, meta } = initialize(p);
       let options = {};
       if (fault === "lookup") options.env = wrapper(p, "fail", "ls-tree").env;
-      else if (fault === "lock") fs.writeFileSync(path.join(p.base, ".git/agent-smith-setup-agent-smith%2Fdemo.lock"), "keep lock");
+      else if (fault === "lock") fs.writeFileSync(path.join(p.base, ".git/orchestrate-setup-orchestrate%2Fdemo.lock"), "keep lock");
       else {
         const method = { read: "openSync", unlink: "unlinkSync", rmdir: "rmdirSync", list: "readdirSync" }[fault];
         const target = ["rmdir", "list"].includes(fault) ? p.changeDir : path.join(p.changeDir, "b");
@@ -657,7 +657,7 @@ fs.${method} = function(file, ...args) {
 }
 
 function savedIdentity(p, branch, patch = {}) {
-  const dir = path.join(p.root, relChange(p.chain), "agent-smith");
+  const dir = path.join(p.root, relChange(p.chain), "orchestrate");
   fs.mkdirSync(dir, { recursive: true });
   const meta = { id: "demo", isolated: true, branch, ...(p.chain === "openspec" ? { chain: "openspec" } : {}), ...patch };
   fs.writeFileSync(path.join(dir, "meta.json"), JSON.stringify(meta));
@@ -683,7 +683,7 @@ for (const { id: chain } of chains) {
       assert.equal(success(p, "reused").runRoot, saved.runRoot);
       assert.equal(success({ ...p, root: saved.runRoot }, "in-run-worktree").branch, "codex/demo");
       assert.deepEqual(snapshot(file), before);
-      assert.equal(spawnSync(REAL_GIT, ["show-ref", "--verify", "--quiet", "refs/heads/agent-smith/demo"], { cwd: p.base, env: gitEnv(p) }).status, 1);
+      assert.equal(spawnSync(REAL_GIT, ["show-ref", "--verify", "--quiet", "refs/heads/orchestrate/demo"], { cwd: p.base, env: gitEnv(p) }).status, 1);
     });
   }
 
@@ -701,7 +701,7 @@ for (const { id: chain } of chains) {
     assert.equal(success(q, "reused").runRoot, wt.root);
     const r = fixture(chain);
     configurePrefix(r);
-    const lock = path.join(r.base, ".git/agent-smith-setup-codex%2Fdemo.lock");
+    const lock = path.join(r.base, ".git/orchestrate-setup-codex%2Fdemo.lock");
     fs.writeFileSync(lock, "other setup");
     assert.match(setup(r).reason, /Setup lock exists/);
     assert.equal(fs.readFileSync(lock, "utf8"), "other setup");
@@ -709,7 +709,7 @@ for (const { id: chain } of chains) {
   });
 
   test(`${chain}: saved policy conflicts preserve source, run, index and refs before cleanup or replacement`, () => {
-    for (const prefix of ["agent-smith/", "codex/"]) {
+    for (const prefix of ["orchestrate/", "codex/"]) {
       const p = fixture(chain);
       configurePrefix(p, prefix);
       const { saved, file } = initialize(p);
@@ -749,8 +749,8 @@ for (const { id: chain } of chains) {
     configurePrefix(p);
     const baseline = linked(p, "codex/demo-baseline", "baseline");
     savedIdentity(baseline, "codex/demo-baseline");
-    const legacy = linked(p, "agent-smith/demo-baseline", "legacy");
-    savedIdentity(legacy, "agent-smith/demo-baseline");
+    const legacy = linked(p, "orchestrate/demo-baseline", "legacy");
+    savedIdentity(legacy, "orchestrate/demo-baseline");
     const exact = linked(p, "codex/demo", "selected");
     const exactFile = savedIdentity(exact, "codex/demo");
     fs.renameSync(p.changeDir, `${p.changeDir}-saved`);
@@ -803,14 +803,14 @@ for (const { id: chain } of chains) {
       assert.deepEqual(snapshot(file), before);
     }
     for (const partial of [{ id: "demo" }, { chain }, { branch: "codex/demo" }, { isolated: true }]) {
-      const file = path.join(selected.root, relChange(chain), "agent-smith/meta.json");
+      const file = path.join(selected.root, relChange(chain), "orchestrate/meta.json");
       fs.writeFileSync(file, JSON.stringify(partial));
       const before = snapshot(file);
       assert.ok(setup(p).reason, JSON.stringify(partial));
       assert.deepEqual(snapshot(file), before);
     }
     savedIdentity(selected, "codex/demo");
-    const source = savedIdentity(p, "agent-smith/demo");
+    const source = savedIdentity(p, "orchestrate/demo");
     const before = snapshot(source);
     assert.match(setup(p).reason, /isolation.branchPrefix/);
     assert.deepEqual(snapshot(source), before);
@@ -823,8 +823,8 @@ for (const { id: chain } of chains) {
     override(p, { isolation: { require: false }, claudeCapture: { require: false }, score: { minRigor: null } });
     const started = run(p, ["init", "demo", "--goal", GOAL, "--chain", chain], { env: gitEnv(p) });
     assert.equal(started.json?.action, "run", started.stdout + started.stderr);
-    const metaFile = path.join(p.changeDir, "agent-smith/meta.json");
-    const logFile = path.join(p.changeDir, "agent-smith/run.jsonl");
+    const metaFile = path.join(p.changeDir, "orchestrate/meta.json");
+    const logFile = path.join(p.changeDir, "orchestrate/run.jsonl");
     const meta = JSON.parse(fs.readFileSync(metaFile));
     assert.equal(meta.id, "demo");
     assert.equal(meta.chain ?? "10x", chain);
@@ -854,7 +854,7 @@ for (const { id: chain } of chains) {
     const source = snapshot(path.join(p.changeDir, "change.md"));
     const metadata = snapshot(file);
     const runInput = snapshot(path.join(saved.runRoot, relChange(chain), "change.md"));
-    const log = snapshot(path.join(saved.runRoot, relChange(chain), "agent-smith/run.jsonl"));
+    const log = snapshot(path.join(saved.runRoot, relChange(chain), "orchestrate/run.jsonl"));
     const indexFile = git(p, ["-C", saved.runRoot, "rev-parse", "--path-format=absolute", "--git-path", "index"]);
     const index = fs.readFileSync(indexFile);
     for (const prefix of [null, "", "bad..ref/"]) {
@@ -874,7 +874,7 @@ for (const { id: chain } of chains) {
       assert.deepEqual(snapshot(file), metadata);
       assert.deepEqual(snapshot(path.join(p.changeDir, "change.md")), source);
       assert.deepEqual(snapshot(path.join(saved.runRoot, relChange(chain), "change.md")), runInput);
-      assert.deepEqual(snapshot(path.join(saved.runRoot, relChange(chain), "agent-smith/run.jsonl")), log);
+      assert.deepEqual(snapshot(path.join(saved.runRoot, relChange(chain), "orchestrate/run.jsonl")), log);
     }
   });
 
@@ -919,7 +919,7 @@ for (const { id: chain } of chains) {
       fs.renameSync(replaced, `${replaced}-saved`);
       const foreign = path.join(p.base, "foreign root");
       const foreignRoot = replacement === "worktree" ? path.join(foreign, "apps/widget") : foreign;
-      const foreignMeta = path.join(foreignRoot, relChange(chain), "agent-smith/meta.json");
+      const foreignMeta = path.join(foreignRoot, relChange(chain), "orchestrate/meta.json");
       fs.mkdirSync(path.dirname(foreignMeta), { recursive: true });
       fs.writeFileSync(foreignMeta, JSON.stringify({ id: "other", isolated: true, branch: "codex/foreign-identity-marker" }));
       fs.symlinkSync(foreign, replaced);

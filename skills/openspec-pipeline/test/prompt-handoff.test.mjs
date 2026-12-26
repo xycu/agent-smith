@@ -39,7 +39,7 @@ test("terminal completion and pre-archive commit clean task; archive remains inl
     assert.equal(fs.existsSync(taskPath(p)), false);
     assert.equal(result.promptFile, undefined);
     assert.equal(pending(p).pendingHandoff, undefined);
-    if (archive) assert.doesNotMatch(git(p, ["ls-tree", "-r", "--name-only", "HEAD"]), /agent-smith\/prompt\.md/);
+    if (archive) assert.doesNotMatch(git(p, ["ls-tree", "-r", "--name-only", "HEAD"]), /orchestrate\/prompt\.md/);
   }
 });
 

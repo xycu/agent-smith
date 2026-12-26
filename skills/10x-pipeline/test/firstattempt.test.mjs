@@ -29,12 +29,12 @@ function linkedWorktree(main) {
   gitInit(main);
   git(main, ["add", "-A"]);
   git(main, ["commit", "-q", "-m", "chore: project"]);
-  const top = path.join(main.base, ".claude/worktrees", `agent-smith-${main.id}`);
-  git(main, ["worktree", "add", "-q", "-b", `agent-smith/${main.id}`, top]);
+  const top = path.join(main.base, ".claude/worktrees", `orchestrate-${main.id}`);
+  git(main, ["worktree", "add", "-q", "-b", `orchestrate/${main.id}`, top]);
   const changeDir = path.join(top, "context/changes", main.id);
   return {
     id: main.id, base: main.base, top, root: top, changeDir,
-    agentDir: path.join(changeDir, "agent-smith"), planFile: path.join(changeDir, "plan.md"),
+    agentDir: path.join(changeDir, "orchestrate"), planFile: path.join(changeDir, "plan.md"),
   };
 }
 
@@ -46,7 +46,7 @@ function fixture({ rigor = "standard", isolated = true, plan = TWO_PHASES, revie
   const project = isolated ? linkedWorktree(main) : main;
   writeReview(project, "plan-review", review);
   const meta = { id: project.id, goal: GOAL, rigor: { level: rigor, requested: rigor } };
-  if (isolated) Object.assign(meta, { isolated: true, branch: `agent-smith/${project.id}`, startCommit: null });
+  if (isolated) Object.assign(meta, { isolated: true, branch: `orchestrate/${project.id}`, startCommit: null });
   writeMetaFile(project, meta);
   writeLog(project, log ?? [entry(1, "plan", { commit: null }), pendingEntry(2, "plan-review", { commit: null })]);
   if (isolated) {
@@ -210,12 +210,12 @@ function scoredWorktree(policy) {
   for (let i = 1; i <= 9; i++) commitFiles(main, i <= 4 ? ["f9.js", "f4.js", `g${i}.js`] : ["f9.js"], { message: `c${i}` });
   git(main, ["add", "-A"]);
   git(main, ["commit", "-q", "-m", "chore: project"]);
-  const top = path.join(main.base, ".claude/worktrees", `agent-smith-${main.id}`);
-  git(main, ["worktree", "add", "-q", "-b", `agent-smith/${main.id}`, top]);
+  const top = path.join(main.base, ".claude/worktrees", `orchestrate-${main.id}`);
+  git(main, ["worktree", "add", "-q", "-b", `orchestrate/${main.id}`, top]);
   const changeDir = path.join(top, "context/changes", main.id);
   return {
     id: main.id, base: main.base, top, root: top, changeDir,
-    agentDir: path.join(changeDir, "agent-smith"), planFile: path.join(changeDir, "plan.md"),
+    agentDir: path.join(changeDir, "orchestrate"), planFile: path.join(changeDir, "plan.md"),
   };
 }
 

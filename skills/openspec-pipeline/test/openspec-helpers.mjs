@@ -23,7 +23,7 @@ function writeFresh(file, text, fresh) {
 }
 
 // Writes the artifact files of the change. `specs` is the number of specs/<cap-n>/spec.md files; `tasks` is
-// { done, open } or a raw string; `verify` is the text of agent-smith/verify.md. A missing key writes nothing.
+// { done, open } or a raw string; `verify` is the text of orchestrate/verify.md. A missing key writes nothing.
 // `fresh: false` leaves the plain mtime, for files that exist before the step starts.
 export function writeArtifacts(project, { proposal = false, design = false, specs = 0, tasks = null, verify = null } = {}, { fresh = true } = {}) {
   fs.mkdirSync(project.changeDir, { recursive: true });
@@ -57,7 +57,7 @@ export function makeOpenspecProject({ id = "demo", policy = null, change = true,
   const project = {
     ...base,
     changeDir,
-    agentDir: path.join(changeDir, "agent-smith"),
+    agentDir: path.join(changeDir, "orchestrate"),
     planFile: null,
     tenxChangeDir: path.join(base.root, "context/changes", id),
   };

@@ -161,7 +161,7 @@ test("OpenSpec 2.0.0 upgrades twelve legacy workflows, preserves inputs and trac
   fs.appendFileSync(path.join(project.root, "openspec/config.yaml"), "context: |\n  Preserve the project context.\nrules:\n  proposal:\n    - Preserve project rules.\n");
   fs.mkdirSync(project.agentDir, { recursive: true });
   fs.writeFileSync(path.join(project.agentDir, "evidence.txt"), "existing run evidence\n");
-  inputs.push("openspec/changes/demo/agent-smith/evidence.txt");
+  inputs.push("openspec/changes/demo/orchestrate/evidence.txt");
   const before = inputs.map((file) => fs.readFileSync(path.join(project.root, file)));
 
   // Representative legacy headers and customized bodies exercise upstream's preservation branch.
@@ -253,7 +253,7 @@ test("OpenSpec 2.0.0 validates artifacts and archives specs with the complete ch
     assert.equal(fs.existsSync(project.changeDir), false);
     assert.deepEqual(snapshot(archiveDir), original);
     assert.match(fs.readFileSync(path.join(project.root, "openspec/specs/cap-1/spec.md"), "utf8"), /Requirement: Thing/);
-    assert.equal(fs.readFileSync(path.join(archiveDir, "agent-smith/evidence.txt"), "utf8"), "preserved run evidence\n");
+    assert.equal(fs.readFileSync(path.join(archiveDir, "orchestrate/evidence.txt"), "utf8"), "preserved run evidence\n");
   }
 });
 

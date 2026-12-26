@@ -54,12 +54,12 @@ test("the same in an isolated run with a failed advisory score entry", { skip },
   gitInit(main);
   git(main, ["add", "-A"]);
   git(main, ["commit", "-q", "-m", "chore: project"]);
-  const top = path.join(main.base, ".claude/worktrees", `agent-smith-${main.id}`);
-  git(main, ["worktree", "add", "-q", "-b", `agent-smith/${main.id}`, top]);
+  const top = path.join(main.base, ".claude/worktrees", `orchestrate-${main.id}`);
+  git(main, ["worktree", "add", "-q", "-b", `orchestrate/${main.id}`, top]);
   const changeDir = path.join(top, "context/changes", main.id);
   const wt = {
     id: main.id, base: main.base, top, root: top, changeDir,
-    agentDir: path.join(changeDir, "agent-smith"), planFile: path.join(changeDir, "plan.md"),
+    agentDir: path.join(changeDir, "orchestrate"), planFile: path.join(changeDir, "plan.md"),
   };
   const env = gitEnv(wt);
   const nextIn = () => run(wt, ["next", wt.id], { env });

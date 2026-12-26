@@ -1,5 +1,5 @@
-// The Agent Smith co-author trailer (agent-smith-coauthor): every router commit carries
-// `Co-Authored-By: Agent Smith <agent-smith@ksycki.pl>` from policy.coAuthor; null turns it off; a malformed value halts
+// The Orchestrate co-author trailer (orchestrate-coauthor): every router commit carries
+// `Co-Authored-By: Orchestrate <orchestrate@ksycki.pl>` from policy.coAuthor; null turns it off; a malformed value halts
 // at the first router commit, before anything is staged. Real linked worktrees in scratch repositories, hermetic git.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
@@ -16,12 +16,12 @@ import { chains } from "./chains.mjs";
 after(cleanupAll);
 
 const skip = !gitAvailable() && "git is not available";
-const TRAILER = "Co-Authored-By: Agent Smith <agent-smith@ksycki.pl>";
+const TRAILER = "Co-Authored-By: Orchestrate <orchestrate@ksycki.pl>";
 const ON = { isolation: { require: true } };
 const BAD = [
-  [{ name: " ", email: "agent-smith@ksycki.pl" }, /^policy\.coAuthor name /],
-  [{ name: "Agent Smith", email: "a>b@ksycki.pl" }, /^policy\.coAuthor email /],
-  ["Agent Smith", /^policy\.coAuthor must be null or an object/],
+  [{ name: " ", email: "orchestrate@ksycki.pl" }, /^policy\.coAuthor name /],
+  [{ name: "Orchestrate", email: "a>b@ksycki.pl" }, /^policy\.coAuthor email /],
+  ["Orchestrate", /^policy\.coAuthor must be null or an object/],
 ];
 
 for (const fixture of chains) {
@@ -47,7 +47,7 @@ for (const fixture of chains) {
     const wt = isolatedRun();
     assert.equal(lines(wt)[0], "chore(demo): start run");
     assert.equal(lines(wt).at(-1), TRAILER);
-    assert.match(body(wt), /^chore\(demo\): start run\n\nCo-Authored-By: Agent Smith <agent-smith@ksycki\.pl>$/);
+    assert.match(body(wt), /^chore\(demo\): start run\n\nCo-Authored-By: Orchestrate <orchestrate@ksycki\.pl>$/);
   });
 
   test(`${chain}: a step commit carries the trailer`, { skip }, () => {
@@ -67,8 +67,8 @@ for (const fixture of chains) {
     const res = nextIn(wt);
     assert.equal(res.json.action, "run", res.stdout);
     const meta = readMetaFile(wt);
-    const ref = `refs/agent-smith/demo/${meta.startCommit.slice(0, 12)}/failed-1`;
-    assert.equal(lines(wt, ref)[0], `agent-smith: failed step 1 (${firstStep})`);
+    const ref = `refs/orchestrate/demo/${meta.startCommit.slice(0, 12)}/failed-1`;
+    assert.equal(lines(wt, ref)[0], `orchestrate: failed step 1 (${firstStep})`);
     assert.equal(lines(wt, ref).at(-1), TRAILER);
   });
 
@@ -174,7 +174,7 @@ for (const fixture of chains) {
     assert.equal(res.json.action, "halt", res.stdout);
     assert.match(res.json.reason, new RegExp(`^Rollback of step 1 [(]${firstStep}[)]: policy[.]coAuthor email `));
     assert.equal(gw(wt, ["rev-parse", "HEAD"]), head, "no reset");
-    assert.equal(gw(wt, ["for-each-ref", "refs/agent-smith/"]), "", "no snapshot ref");
+    assert.equal(gw(wt, ["for-each-ref", "refs/orchestrate/"]), "", "no snapshot ref");
     assert.ok(indexEmpty(wt), "nothing staged");
     assert.ok(fs.existsSync(path.join(wt.top, "partial.txt")), "partial edits kept");
   });
@@ -195,7 +195,7 @@ for (const fixture of chains) {
   // ---- helper values -------------------------------------------------------------------------
 
   test(`${chain}: coAuthorProblem and coAuthorTrailer`, () => {
-    const good = { coAuthor: { name: "Agent Smith", email: "agent-smith@ksycki.pl" } };
+    const good = { coAuthor: { name: "Orchestrate", email: "orchestrate@ksycki.pl" } };
     assert.equal(coAuthorProblem(good), null);
     assert.equal(coAuthorTrailer(good), TRAILER);
     for (const off of [{ coAuthor: null }, {}]) {
@@ -215,7 +215,7 @@ for (const fixture of chains) {
   test(`${chain}: open-pr.mjs coAuthorLine gives the router's trailer, and null where the router reports a problem`, async () => {
     const { coAuthorLine } = await import("../scripts/open-pr.mjs");
     const values = [
-      { name: "Agent Smith", email: "agent-smith@ksycki.pl" }, { name: " Agent Smith ", email: " a@b " }, null, undefined,
+      { name: "Orchestrate", email: "orchestrate@ksycki.pl" }, { name: " Orchestrate ", email: " a@b " }, null, undefined,
       { name: "", email: "a@b" }, { name: "A", email: "  " }, { name: "A\nB", email: "a@b" }, { name: "A", email: "a@b\r" },
       { name: "<A>", email: "a@b" }, { name: "A", email: "<a@b>" }, { name: "A" }, { name: 1, email: "a@b" }, "A", [], 5, true,
     ];

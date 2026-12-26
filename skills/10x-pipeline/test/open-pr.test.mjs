@@ -39,7 +39,7 @@ test("create: the branch lands on the bare remote and gh pr create gets --repo, 
   const res = runScript(w);
   assert.equal(res.status, 0, res.stderr);
   assert.equal(res.json.pushed, true, res.stdout);
-  assert.equal(res.json.branch, "agent-smith/demo");
+  assert.equal(res.json.branch, "orchestrate/demo");
   assert.equal(res.json.remote, "origin");
   assert.equal(res.json.base, "main");
   assert.equal(res.json.committed, null);
@@ -48,12 +48,12 @@ test("create: the branch lands on the bare remote and gh pr create gets --repo, 
   assert.deepEqual(res.json.pr, { action: "created", url: PR_URL, state: "OPEN", reason: null });
   assert.equal(remoteRef(w), head(w));
   const [list, create] = ghCalls(w);
-  assert.deepEqual(list, ["pr", "list", "--repo", "acme/demo", "--head", "agent-smith/demo", "--state", "all", "--json", "number,url,state,isCrossRepository"]);
+  assert.deepEqual(list, ["pr", "list", "--repo", "acme/demo", "--head", "orchestrate/demo", "--state", "all", "--json", "number,url,state,isCrossRepository"]);
   assert.equal(create.length, 12);
-  assert.deepEqual(create.slice(0, 11), ["pr", "create", "--repo", "acme/demo", "--head", "agent-smith/demo", "--base", "main", "--title", "chore(demo): Demo title", "--body-file"]);
+  assert.deepEqual(create.slice(0, 11), ["pr", "create", "--repo", "acme/demo", "--head", "orchestrate/demo", "--base", "main", "--title", "chore(demo): Demo title", "--body-file"]);
   assert.equal(ghCalls(w).length, 2);
   const push = gitCalls(w).filter((a) => a[0] === "push");
-  assert.deepEqual(push, [["push", "origin", "refs/heads/agent-smith/demo:refs/heads/agent-smith/demo"]]);
+  assert.deepEqual(push, [["push", "origin", "refs/heads/orchestrate/demo:refs/heads/orchestrate/demo"]]);
   const body = capturedBody(w);
   assert.ok(body.startsWith(`${markerFor("demo")}\n\n# Run report: demo\n`), body);
   assert.ok(body.includes("Goal: ship it for @​alice"));
@@ -89,8 +89,8 @@ test("base: the pushed feature branch the run was branched from, unchanged on a 
   assert.equal(res.json.base, "feature/x", res.stdout);
   assert.equal(res.json.pushed, true);
   assert.equal(ghCalls(w).find((a) => a[1] === "create")[7], "feature/x");
-  // The run branch is now on the remote (refs/remotes/origin/agent-smith/demo exists): it is not a base candidate.
-  assert.ok(g(w, w.wt, ["for-each-ref", "--format=%(refname)", "refs/remotes/origin/agent-smith/"]).includes("agent-smith/demo"));
+  // The run branch is now on the remote (refs/remotes/origin/orchestrate/demo exists): it is not a base candidate.
+  assert.ok(g(w, w.wt, ["for-each-ref", "--format=%(refname)", "refs/remotes/origin/orchestrate/"]).includes("orchestrate/demo"));
   setAnswers(w, { "pr-list": { out: JSON.stringify([{ number: 7, url: PR_URL, state: "OPEN" }]) } });
   assert.equal(runScript(w).json.base, "feature/x");
 });
@@ -265,14 +265,14 @@ test("gh missing gives pushed: true and a pull request skip with the manual comm
   assert.equal(res.json.pushed, true, res.stdout);
   assert.equal(res.json.pr.action, "skipped");
   assert.equal(res.json.pr.reason, "gh is not installed");
-  assert.match(res.json.manual, /^gh pr create --repo 'acme\/demo' --head 'agent-smith\/demo' --base 'main'/);
+  assert.match(res.json.manual, /^gh pr create --repo 'acme\/demo' --head 'orchestrate\/demo' --base 'main'/);
 });
 
 test("gh failures: not authenticated, a failed create and unexpected output are pull request skips", { skip }, () => {
   const cases = [
     { answers: { "pr-list": { code: 4, err: "To get started with GitHub CLI, please run:  gh auth login\n" } }, reason: /^gh is not authenticated$/ },
     { answers: { "pr-list": { out: "not json" } }, reason: /^unexpected gh output$/ },
-    { answers: { "pr-create": { code: 1, err: "GraphQL: No commits between main and agent-smith/demo\n" } }, reason: /^gh pr create failed: GraphQL: No commits/ },
+    { answers: { "pr-create": { code: 1, err: "GraphQL: No commits between main and orchestrate/demo\n" } }, reason: /^gh pr create failed: GraphQL: No commits/ },
     { answers: { "pr-create": { out: "\n" } }, reason: /^gh pr create failed: unexpected gh output$/ },
   ];
   for (const c of cases) {
@@ -320,7 +320,7 @@ test("main checkout, detached HEAD, wrong branch prefix and no git skip before a
   assert.ok(gitCalls(detached).every((args) => !args.includes("--git-path") && !args.includes("--unmerged")));
 
   const other = world();
-  assert.match(runScript(other, ["other"]).json.reason, /^run is not isolated: HEAD is on agent-smith\/demo, not agent-smith\/other$/);
+  assert.match(runScript(other, ["other"]).json.reason, /^run is not isolated: HEAD is on orchestrate\/demo, not orchestrate\/other$/);
 
   const prefix = world();
   g(prefix, prefix.wt, ["checkout", "-q", "-b", "feature/demo"]);
@@ -338,7 +338,7 @@ test("main checkout, detached HEAD, wrong branch prefix and no git skip before a
   const res = runScript(other, ["other"]);
   assert.equal(res.json.pushed, false);
   assert.equal(res.json.pr.action, "skipped");
-  assert.match(res.json.manual, /run worktree on agent-smith\/other/);
+  assert.match(res.json.manual, /run worktree on orchestrate\/other/);
 });
 
 test("no remote of the given name is a skip that names it", { skip }, () => {
@@ -353,14 +353,14 @@ test("a diverged remote branch gives pushed: false with git's line, and no force
   const w = world();
   const tree = g(w, w.repo, ["rev-parse", "HEAD^{tree}"]);
   const stray = g(w, w.repo, ["commit-tree", tree, "-p", "HEAD", "-m", "stray"]);
-  g(w, w.repo, ["push", "-q", "origin", `${stray}:refs/heads/agent-smith/demo`]);
+  g(w, w.repo, ["push", "-q", "origin", `${stray}:refs/heads/orchestrate/demo`]);
   const res = runScript(w);
   assert.equal(res.status, 0, res.stderr);
   assert.equal(res.json.pushed, false, res.stdout);
   assert.match(res.json.reason, /^push failed: /);
   assert.equal(remoteRef(w), stray, "the remote branch is untouched");
   assert.equal(gitCalls(w).filter((a) => a[0] === "push").length, 1, "no second push");
-  assert.match(res.json.manual, /push 'origin' 'refs\/heads\/agent-smith\/demo:refs\/heads\/agent-smith\/demo'/);
+  assert.match(res.json.manual, /push 'origin' 'refs\/heads\/orchestrate\/demo:refs\/heads\/orchestrate\/demo'/);
   assert.deepEqual(ghCalls(w), []);
 });
 
@@ -368,8 +368,8 @@ test("a diverged remote branch gives pushed: false with git's line, and no force
 
 test("leftover edits are committed once as the final run state and pushed", { skip }, () => {
   const w = world();
-  fs.appendFileSync(path.join(w.wt, "context/changes/demo/agent-smith/report.md"), "late line\n");
-  fs.writeFileSync(path.join(w.wt, "context/changes/demo/agent-smith/meta.json"), "{}\n");
+  fs.appendFileSync(path.join(w.wt, "context/changes/demo/orchestrate/report.md"), "late line\n");
+  fs.writeFileSync(path.join(w.wt, "context/changes/demo/orchestrate/meta.json"), "{}\n");
   const res = runScript(w);
   assert.equal(res.json.committed, true, res.stdout);
   assert.equal(res.json.commit, head(w));
@@ -486,7 +486,7 @@ test("a successful Git probe with an unusable marker path blocks the leftover co
 
 test("swept names the code a leftover commit holds outside the change folder", { skip }, () => {
   const w = world();
-  fs.appendFileSync(path.join(w.wt, "context/changes/demo/agent-smith/report.md"), "late line\n");
+  fs.appendFileSync(path.join(w.wt, "context/changes/demo/orchestrate/report.md"), "late line\n");
   fs.mkdirSync(path.join(w.wt, "src"), { recursive: true });
   fs.writeFileSync(path.join(w.wt, "src/x.js"), "export const x = 1;\n");
   const res = runScript(w);
@@ -498,17 +498,17 @@ test("swept leaves out both sides of a staged archive move of the change folder"
   const w = world();
   fs.mkdirSync(path.join(w.wt, "context/archive"), { recursive: true });
   g(w, w.wt, ["mv", "context/changes/demo", "context/archive/2026-11-09-demo"]);
-  const res = runScript(w, ["demo", "--report", path.join(w.wt, "context/archive/2026-11-09-demo/agent-smith/report.md")]);
+  const res = runScript(w, ["demo", "--report", path.join(w.wt, "context/archive/2026-11-09-demo/orchestrate/report.md")]);
   assert.equal(res.json.committed, true, res.stdout);
   assert.deepEqual(res.json.swept, []);
 });
 
-test("the leftover commit carries the Agent Smith trailer by default, none with coAuthor null, none with a malformed value", { skip }, () => {
-  const TRAILER = "Co-Authored-By: Agent Smith <agent-smith@ksycki.pl>";
+test("the leftover commit carries the Orchestrate trailer by default, none with coAuthor null, none with a malformed value", { skip }, () => {
+  const TRAILER = "Co-Authored-By: Orchestrate <orchestrate@ksycki.pl>";
   const cases = [
-    [undefined, TRAILER], [null, null], [{ name: "", email: "a@b" }, null], ["Agent Smith", null],
+    [undefined, TRAILER], [null, null], [{ name: "", email: "a@b" }, null], ["Orchestrate", null],
     // merged into the default as the router's deepMerge does
-    [{ name: "Someone" }, "Co-Authored-By: Someone <agent-smith@ksycki.pl>"],
+    [{ name: "Someone" }, "Co-Authored-By: Someone <orchestrate@ksycki.pl>"],
   ];
   for (const [override, want] of cases) {
     const w = world();
@@ -517,7 +517,7 @@ test("the leftover commit carries the Agent Smith trailer by default, none with 
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, JSON.stringify({ coAuthor: override }));
     }
-    fs.appendFileSync(path.join(w.wt, "context/changes/demo/agent-smith/report.md"), "late line\n");
+    fs.appendFileSync(path.join(w.wt, "context/changes/demo/orchestrate/report.md"), "late line\n");
     const res = runScript(w);
     assert.equal(res.json.committed, true, `${JSON.stringify(override)}: ${res.stdout}`);
     assert.equal(res.json.pushed, true);
@@ -530,7 +530,7 @@ test("a failing pre-commit hook gives committed: false, unstages its add, and th
   const w = world();
   const hook = path.join(w.repo, ".git/hooks/pre-commit");
   fs.writeFileSync(hook, "#!/bin/sh\necho 'hook says no' >&2\nexit 1\n", { mode: 0o755 });
-  fs.appendFileSync(path.join(w.wt, "context/changes/demo/agent-smith/report.md"), "late line\n");
+  fs.appendFileSync(path.join(w.wt, "context/changes/demo/orchestrate/report.md"), "late line\n");
   const before = head(w);
   const res = runScript(w);
   assert.equal(res.json.committed, false, res.stdout);
@@ -549,8 +549,8 @@ test("a failed leftover commit unstages only its own add: an entry staged before
   fs.writeFileSync(hook, "#!/bin/sh\necho 'hook says no' >&2\nexit 1\n", { mode: 0o755 });
   fs.writeFileSync(path.join(w.wt, "unrelated.txt"), "staged by a human\n");
   g(w, w.wt, ["add", "--", "unrelated.txt"]);
-  fs.appendFileSync(path.join(w.wt, "context/changes/demo/agent-smith/report.md"), "late line\n");
-  fs.writeFileSync(path.join(w.wt, "context/changes/demo/agent-smith/meta.json"), "{}\n");
+  fs.appendFileSync(path.join(w.wt, "context/changes/demo/orchestrate/report.md"), "late line\n");
+  fs.writeFileSync(path.join(w.wt, "context/changes/demo/orchestrate/meta.json"), "{}\n");
   const before = head(w);
   const res = runScript(w, ["demo"], { cwd: path.join(w.wt, "context") });
   assert.equal(res.json.committed, false, res.stdout);
@@ -559,8 +559,8 @@ test("a failed leftover commit unstages only its own add: an entry staged before
   assert.equal(g(w, w.wt, ["diff", "--cached", "--name-only"]), "unrelated.txt", "the earlier staged entry stays staged");
   const status = spawnSync(REAL_GIT, ["status", "--porcelain", "--untracked-files=all"], { cwd: w.wt, encoding: "utf8", env: envFor(w) });
   assert.deepEqual(status.stdout.split("\n").filter(Boolean).sort(), [
-    " M context/changes/demo/agent-smith/report.md",
-    "?? context/changes/demo/agent-smith/meta.json",
+    " M context/changes/demo/orchestrate/report.md",
+    "?? context/changes/demo/orchestrate/meta.json",
     "A  unrelated.txt",
   ]);
   assert.equal(res.json.pushed, true);
@@ -597,10 +597,10 @@ test("pathsToStage: the worktree column decides, untracked and renamed entries i
 test("--report names the archived report and its change folder holds the title", { skip }, () => {
   const w = world();
   const archived = path.join(w.wt, "context/archive/2026-11-09-demo");
-  fs.mkdirSync(path.join(archived, "agent-smith"), { recursive: true });
+  fs.mkdirSync(path.join(archived, "orchestrate"), { recursive: true });
   fs.writeFileSync(path.join(archived, "change.md"), CHANGE_MD.replace("Demo title", "Archived title"));
-  fs.writeFileSync(path.join(archived, "agent-smith/report.md"), REPORT.replace("Outcome: done", "Outcome: archived"));
-  const res = runScript(w, ["demo", "--report", path.join(archived, "agent-smith/report.md")]);
+  fs.writeFileSync(path.join(archived, "orchestrate/report.md"), REPORT.replace("Outcome: done", "Outcome: archived"));
+  const res = runScript(w, ["demo", "--report", path.join(archived, "orchestrate/report.md")]);
   assert.equal(res.json.committed, true);
   const create = ghCalls(w).find((a) => a[1] === "create");
   assert.equal(create[9], "chore(demo): Archived title");
@@ -612,7 +612,7 @@ test("body: marker, header lines only, mentions neutralized, emails kept, missin
   assert.equal(body, `${markerFor("demo")}\n\n# Run report: demo\n\nGoal: ask @​alice (@​bob) mail a@b.com\nOutcome: done\n`);
   assert.equal(buildBody("demo", null, "x/report.md"), `${markerFor("demo")}\n\nRun report not found: x/report.md\n`);
   assert.match(buildBody("demo", "# Run report: other\n", "x/report.md"), /Run report not found/);
-  assert.equal(markerFor("demo"), "<!-- agent-smith:pr change=demo -->");
+  assert.equal(markerFor("demo"), "<!-- orchestrate:pr change=demo -->");
 });
 
 test("body: the cap keeps 60000 code units, names the omitted count and never splits a pair", () => {
@@ -738,7 +738,7 @@ test("guard: the script source names no merge, review, delete or force operation
 test("configured publication preserves missing and empty legacy identity while requiring the exact generated branch", { skip }, () => {
   for (const empty of [false, true]) {
     const w = world({ prefix: "codex/" });
-    if (empty) fs.writeFileSync(path.join(w.changeDir, "agent-smith/meta.json"), "{}");
+    if (empty) fs.writeFileSync(path.join(w.changeDir, "orchestrate/meta.json"), "{}");
     assert.equal(runScript(w).json.pushed, true);
     assert.equal(remoteRef(w), head(w));
   }
@@ -769,7 +769,7 @@ test("configured publication validates active prefixes, policy parsing and defau
 test("configured base discovery excludes both run namespaces and keeps feature, tie and older-Git behavior", { skip }, () => {
   for (const oldGit of [false, true]) {
     const w = world({ prefix: "codex/", feature: true, identity: true });
-    g(w, w.wt, ["push", "-q", "origin", "HEAD:refs/heads/codex/other-run", "HEAD:refs/heads/agent-smith/older-run"]);
+    g(w, w.wt, ["push", "-q", "origin", "HEAD:refs/heads/codex/other-run", "HEAD:refs/heads/orchestrate/older-run"]);
     commitFile(w, w.wt, "later.txt", "later", "fix: later");
     if (oldGit) fs.writeFileSync(path.join(w.bin, "git"), GIT_SHIM(REAL_GIT).replace("exec ", 'case "$*" in *ahead-behind*) exit 128;; esac\nexec '));
     assert.equal(runScript(w).json.base, "feature/x");
@@ -783,7 +783,7 @@ test("configured base discovery excludes both run namespaces and keeps feature, 
 test("configured short prefix keeps the default base eligible and excludes nearer run refs", { skip }, () => {
   const w = world({ prefix: "ma", identity: true });
   g(w, w.repo, ["push", "-q", "origin", "main:refs/heads/aaa-copy"]);
-  g(w, w.wt, ["push", "-q", "origin", "HEAD:refs/heads/maother", "HEAD:refs/heads/maretry.retry", "HEAD:refs/heads/agent-smith/older-run"]);
+  g(w, w.wt, ["push", "-q", "origin", "HEAD:refs/heads/maother", "HEAD:refs/heads/maretry.retry", "HEAD:refs/heads/orchestrate/older-run"]);
   commitFile(w, w.wt, "later.txt", "later", "fix: later");
 
   assert.equal(runScript(w).json.base, "main");
@@ -832,7 +832,7 @@ for (const source of ["remote HEAD", "GitHub"]) {
 }
 
 test("configured automatic fallback bases validate names and exclude both run namespaces", { skip }, () => {
-  for (const fallback of ["main", "codex/other-run", "agent-smith/older-run", "-option", "bad..ref"]) {
+  for (const fallback of ["main", "codex/other-run", "orchestrate/older-run", "-option", "bad..ref"]) {
     const w = world({ prefix: "codex/" });
     g(w, w.wt, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/codex/other-run"]);
     suppressAncestorEnumeration(w);

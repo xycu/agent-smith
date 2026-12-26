@@ -5,6 +5,16 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const SHARED_DIR = path.resolve(import.meta.dirname, "..");
+// The run folder inside a change folder. Version 1 called it agent-smith. Archives keep that name.
+export const STATE_DIR = "orchestrate";
+export const OLD_STATE_DIR = "agent-smith";
+
+// Only readers of finished runs accept the old folder. The new one wins when both exist.
+export function runStateDir(changeDir) {
+  const dirs = [STATE_DIR, OLD_STATE_DIR].map(name => path.join(changeDir, name));
+  return dirs.find(dir => fs.existsSync(dir)) ?? dirs[0];
+}
+
 export const DATED_ID = /^\d{4}-\d{2}-\d{2}-/;
 const dated = (name, id) => DATED_ID.test(name) && name.slice(11) === id;
 export const CHAINS = [

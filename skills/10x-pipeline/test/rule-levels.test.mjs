@@ -215,7 +215,7 @@ test("(g) the ruleFiles provenance section is a hash and changes when a rule fil
 // ---- (h) the precedence rules of top.md -----------------------------------------
 
 test("(h) top.md opens with its always-true heading and holds both precedence rules, the higher-level-wins clause included", () => {
-  assert.match(TOP_LINES[0], /^Always-true rules for every step of agent-smith\./);
+  assert.match(TOP_LINES[0], /^Always-true rules for every step of a run\./);
   const rules = TOP_LINES.filter((l) => l.includes("**GIVEN**"));
   const always = rules.filter((l) => l.includes("at least one of them stands under an always-true heading"));
   assert.equal(always.length, 1);

@@ -103,7 +103,7 @@ export function readVerdict(file) {
   try { st = fs.lstatSync(file); } catch { return { ok: false, error: "missing or unreadable" }; }
   if (!st.isFile()) return { ok: false, error: "not a regular file" };
   if (st.size > VERIFY_MAX_BYTES) return { ok: false, error: `larger than ${VERIFY_MAX_BYTES} bytes` };
-  // verify.md lives in <change>/agent-smith/, so its real path must lie inside the real change folder.
+  // verify.md lives in <change>/orchestrate/, so its real path must lie inside the real change folder.
   const text = readGuarded(file, path.dirname(path.dirname(file)), VERIFY_MAX_BYTES);
   if (text === null) return { ok: false, error: "missing, unreadable or outside the change folder" };
   const lines = text.replace(/^﻿/, "").split(/\r?\n/);

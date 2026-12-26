@@ -102,7 +102,7 @@ function prepareToolkit(chain, routedCodex, source, env, toolkit, toolkitRef) {
 }
 
 function configureCodex(source, env) {
-  const expected = path.join(source, ".claude/worktrees", `agent-smith-${fixtureId}`);
+  const expected = path.join(source, ".claude/worktrees", `orchestrate-${fixtureId}`);
   fs.mkdirSync(path.join(env.CODEX_HOME, "rules"), { recursive: true });
   fs.writeFileSync(path.join(env.CODEX_HOME, "config.toml"), [
     'approval_policy = "never"', 'default_permissions = "kpi"',

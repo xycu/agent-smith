@@ -77,7 +77,7 @@ test("direct Git discard, hook bypass, unique-ref deletion and publication forms
     "git merge --no-verify branch",
     "git branch -D unique", "git branch --delete unique", "git tag -d unique",
     "git update-ref -d refs/heads/unique", "git worktree remove scratch", "git worktree prune",
-    "git update-ref refs/agent-smith/run/failed-1 HEAD",
+    "git update-ref refs/orchestrate/run/failed-1 HEAD", "git update-ref refs/agent-smith/run/failed-1 HEAD",
     "gh pr create", "gh pr comment 1 --body hello", "gh pr merge 1", "gh repo delete",
     "node shared/scripts/open-pr.mjs demo",
     "node -- shared/scripts/pr-comment.mjs demo",
@@ -527,7 +527,7 @@ test("every shipped hook starts on Claude Code and Codex from a plugin path with
       hook_event_name: "SessionStart", source: "startup", cwd: p.root },
     { [claudeEnv.session]: "bound", [claudeEnv.agent]: stepAgent });
     assert.equal(bound.status, 0, bound.stderr);
-    assert.match(bound.stderr, /^agent-smith-hook \{"session":"bound","event":"SessionStart"/, host);
+    assert.match(bound.stderr, /^orchestrate-hook \{"session":"bound","event":"SessionStart"/, host);
     const guard = hooks.hooks.PreToolUse[0].hooks[0];
     const denial = start(guard, payload("git push"));
     assert.equal(denial.status, 0, denial.stderr);

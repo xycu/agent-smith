@@ -4,7 +4,7 @@
 // It never merges, never reviews, never force-pushes, never deletes a branch, worktree or ref and never writes git config.
 // Prints exactly one JSON object and exits 0 for every runtime outcome; exit 2 is for usage errors only.
 // Plain node: built-ins and standalone helpers only; no router module.
-import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, loadChains } from "./chains.mjs";
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -17,7 +17,7 @@ const USAGE = "usage: node open-pr.mjs <change-id> [--chain 10x|openspec] [--rep
 const REMOTE_RE = /^[A-Za-z0-9._][A-Za-z0-9._-]*$/;
 const BRANCH_RE = /^[A-Za-z0-9._][A-Za-z0-9._/-]*$/;
 const GIT_TIMEOUT_MS = 120000;
-const BRANCH_PREFIX = "agent-smith/";
+const BRANCH_PREFIX = "orchestrate/";
 const TITLE_CAP = 256;
 const COMMIT_MESSAGE = (id) => `chore(${id}): final run state`;
 
@@ -380,7 +380,7 @@ function changeDir(opts) {
 }
 
 function reportPath(opts) {
-  return opts.report ?? path.join(changeDir(opts), "agent-smith", "report.md");
+  return opts.report ?? path.join(changeDir(opts), STATE_DIR, "report.md");
 }
 
 function readFile(file) {
@@ -426,7 +426,7 @@ export function prTitleFor(id, text, subjects) {
 }
 
 export function markerFor(id) {
-  return `<!-- agent-smith:pr change=${id} -->`;
+  return `<!-- orchestrate:pr change=${id} -->`;
 }
 
 // Marker line, blank line, the report lines before its first table row, mentions neutralized, capped like pr-comment.mjs.

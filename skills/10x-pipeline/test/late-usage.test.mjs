@@ -173,7 +173,7 @@ test("1.4 an ended done run: report.md shows the figure, the totals count it and
   const project = ended("done");
   const res = usage(project, 2);
   assert.equal(res.status, 0, res.stdout);
-  assert.equal(res.json.report, "context/changes/demo/agent-smith/report.md");
+  assert.equal(res.json.report, "context/changes/demo/orchestrate/report.md");
   const report = readReportFile(project);
   assert.match(report, /\| 2 \| plan-review \| claude \| sonnet \| high \| 3 \| no \| ok \| 1200 \|/);
   assert.match(report, /Tokens: 1501200 \(figures for 3 of 3 steps\)/);
@@ -244,7 +244,7 @@ test("1.7 a 10x change stamped archived with its folder in place, and a moved on
 
 const ON = { isolation: { require: true } };
 const CHANGE = "context/changes/demo";
-const LOG = `${CHANGE}/agent-smith/run.jsonl`;
+const LOG = `${CHANGE}/orchestrate/run.jsonl`;
 
 function repo() {
   const project = makeProject({ policy: ON });
@@ -256,12 +256,12 @@ function repo() {
 }
 
 function worktree(main) {
-  const top = path.join(main.base, ".claude/worktrees", `agent-smith-${main.id}`);
-  git(main, ["worktree", "add", "-q", "-b", `agent-smith/${main.id}`, top]);
+  const top = path.join(main.base, ".claude/worktrees", `orchestrate-${main.id}`);
+  git(main, ["worktree", "add", "-q", "-b", `orchestrate/${main.id}`, top]);
   const changeDir = path.join(top, "context/changes", main.id);
   return {
     id: main.id, base: main.base, top, root: top, changeDir,
-    agentDir: path.join(changeDir, "agent-smith"), planFile: path.join(changeDir, "plan.md"),
+    agentDir: path.join(changeDir, "orchestrate"), planFile: path.join(changeDir, "plan.md"),
   };
 }
 
@@ -348,11 +348,11 @@ test("2.1 10x --archive: after the archive action the figure commits the folder 
   assert.equal(subject(project), MESSAGE);
   const names = showNames(project);
   assert.ok(names.length > 0 && names.every((n) => n.startsWith(`${rel(project)}/`)), names.join(", "));
-  assert.ok(names.includes(`${rel(project)}/agent-smith/report.md`));
+  assert.ok(names.includes(`${rel(project)}/orchestrate/report.md`));
   assert.equal(folderStatus(project), "");
   git(project, ["diff", "--cached", "--quiet"]);
-  assert.match(blob(project, "agent-smith/report.md"), /\| 4 \| impl-review \| claude \| sonnet \| high \| 3 \| no \| ok \| 1200 \|/);
-  assert.deepEqual(JSON.parse(blob(project, "agent-smith/run.jsonl").split("\n")[3]).usage, FIG);
+  assert.match(blob(project, "orchestrate/report.md"), /\| 4 \| impl-review \| claude \| sonnet \| high \| 3 \| no \| ok \| 1200 \|/);
+  assert.deepEqual(JSON.parse(blob(project, "orchestrate/run.jsonl").split("\n")[3]).usage, FIG);
   // The same figure again is a no-op and makes no commit.
   const count = git(project, ["rev-list", "--count", "HEAD"]);
   const again = usage(project, 4);
@@ -374,7 +374,7 @@ test("2.1 a failing pre-commit hook: attached false, exit 1, the folder is as co
   assert.equal(git(project, ["rev-parse", "HEAD"]), head);
   assert.equal(folderStatus(project), "");
   git(project, ["diff", "--cached", "--quiet"]);
-  for (const file of ["agent-smith/run.jsonl", "agent-smith/report.md"]) assert.equal(onDisk(project, file).trim(), blob(project, file).trim(), file);
+  for (const file of ["orchestrate/run.jsonl", "orchestrate/report.md"]) assert.equal(onDisk(project, file).trim(), blob(project, file).trim(), file);
   assert.equal(readLogEntries(project)[3].usage, undefined);
 });
 
@@ -451,10 +451,10 @@ test("2.2 isolated --archive run: the commit lands on the run branch and a follo
   const res = usage(wt, 4);
   assert.equal(res.status, 0, res.stdout + res.stderr);
   assert.equal(gw(wt, ["log", "-1", "--format=%s"]), MESSAGE);
-  assert.equal(gw(wt, ["rev-parse", "--abbrev-ref", "HEAD"]), "agent-smith/demo");
+  assert.equal(gw(wt, ["rev-parse", "--abbrev-ref", "HEAD"]), "orchestrate/demo");
   assert.equal(res.json.commit, gw(wt, ["rev-parse", "--short", "HEAD"]));
   assert.equal(gw(wt, ["status", "--porcelain", "--", CHANGE]), "");
-  assert.match(gw(wt, ["show", `HEAD:${CHANGE}/agent-smith/report.md`]), /\| 4 \| impl-review \| .* \| 1200 \|/);
+  assert.match(gw(wt, ["show", `HEAD:${CHANGE}/orchestrate/report.md`]), /\| 4 \| impl-review \| .* \| 1200 \|/);
 
   // The resume path of archiveDone: HEAD is not the pre-archive commit, so it writes the report again, finds nothing to
   // stage and returns the action with commit null; the folder stays clean.
@@ -471,7 +471,7 @@ test("2.2 an isolated run in the main checkout is refused before writing", { ski
   const wt = worktree(main);
   assert.equal(run(wt, ["init", wt.id, "--goal", GOAL, "--archive"], { env: gitEnv(wt) }).status, 0);
   writeLog(main, [entry(1, "plan")]);
-  writeMetaFile(main, { id: "demo", goal: GOAL, archive: true, isolated: true, branch: "agent-smith/demo", outcome: { action: "done", reason: "ok", manualPending: [] } });
+  writeMetaFile(main, { id: "demo", goal: GOAL, archive: true, isolated: true, branch: "orchestrate/demo", outcome: { action: "done", reason: "ok", manualPending: [] } });
   git(main, ["add", "-A"]);
   git(main, ["commit", "-q", "-m", "state"]);
   const before = snapshot(main.changeDir);

@@ -102,8 +102,8 @@ for (const { id: chain } of chains) {
   test(`${chain}: an archived comment respects the live lock through the final request`, { skip: win }, () => {
     const w = postWorld({ project: chainFixture(chain).makeProject() });
     const root = fs.realpathSync(w.project.root);
-    const live = path.join(root, chainFixture(chain).liveRoot, w.id, "agent-smith");
-    const archive = path.join(root, chainFixture(chain).archiveRoot, "2026-11-19-demo", "agent-smith");
+    const live = path.join(root, chainFixture(chain).liveRoot, w.id, "orchestrate");
+    const archive = path.join(root, chainFixture(chain).archiveRoot, "2026-11-19-demo", "orchestrate");
     fs.mkdirSync(path.dirname(archive), { recursive: true });
     fs.renameSync(w.project.agentDir, archive);
     const lock = path.join(w.fake, path.basename(runLockPath(live)));

@@ -26,7 +26,7 @@ const APPLY_GUIDE = fs.readFileSync(path.join(SKILL_DIR, "prompts/os-apply.md"),
 const GOAL = "Add a thing";
 const PROPOSED = { proposal: true, specs: 1, tasks: { done: 0, open: 2 } };
 const TICKED = { proposal: true, specs: 1, tasks: { done: 2, open: 0 } };
-const VERIFY_FILE = "openspec/changes/demo/agent-smith/verify.md";
+const VERIFY_FILE = "openspec/changes/demo/orchestrate/verify.md";
 const CAP_HALT = `OpenSpec verify FAIL after 2 fix loops. Needs a human. Fix the issues, set the first lines of ${VERIFY_FILE} ` +
   'to "Verdict: PASS" and "Critical: 0", and remove the `- ` lines under `## Critical`. ' +
   `Then run /${pluginName}:openspec-pipeline demo again.`;
@@ -169,7 +169,7 @@ test("PASS and PASS WITH WARNINGS end the run done", () => {
     const res = answer(project, done(), () => writeVerify(project, text));
     assert.equal(res.json.action, "done", res.stdout);
     assert.equal(res.json.reason, `OpenSpec verify ${verdict}`);
-    assert.equal(res.json.report, "openspec/changes/demo/agent-smith/report.md");
+    assert.equal(res.json.report, "openspec/changes/demo/orchestrate/report.md");
     assert.equal(readMetaFile(project).outcome.action, "done");
     assert.equal(readLogEntries(project)[0].review.verdict, verdict);
   }

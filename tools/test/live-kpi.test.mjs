@@ -15,7 +15,7 @@ function fixture(t, config = {}) {
   t.after(() => removeTree(scratch));
   const runRoot = path.join(scratch, "worktree");
   const input = { ...identity, toolkitCommit: privateCommit, runRoot, streamFile: path.join(scratch, "stream"), ...config };
-  const directory = path.join(runRoot, input.chain === "10x" ? "context" : "openspec", "changes/collapse-dashes/agent-smith");
+  const directory = path.join(runRoot, input.chain === "10x" ? "context" : "openspec", "changes/collapse-dashes/orchestrate");
   fs.mkdirSync(directory, { recursive: true });
   const meta = { id: "collapse-dashes", host: "claude", providerMode: input.providerMode, rigor: { requested: "lean", level: "lean" },
     ...(input.chain === "openspec" ? { chain: input.chain } : {}), outcome: { action: "done", reason: privateText } };

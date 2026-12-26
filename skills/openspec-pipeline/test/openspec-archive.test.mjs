@@ -68,7 +68,7 @@ test("PASS with --archive commits only openspec/changes/<id>/ and returns the os
   assert.ok([earliest, latest].some((day) => j.archivePath === `openspec/changes/archive/${day}-demo`), j.archivePath);
   assert.match(j.commit, /^[0-9a-f]{7,}$/);
   assert.deepEqual(j.ignored, []);
-  assert.equal(j.report, "openspec/changes/demo/agent-smith/report.md");
+  assert.equal(j.report, "openspec/changes/demo/orchestrate/report.md");
   assert.deepEqual(j.summary, { reason: "OpenSpec verify PASS", manualPending: [], steps: 2 });
   // The os-archive template at the tier of steps["os-archive"].
   const tier = POLICY.steps["os-archive"].baseTier;
@@ -85,7 +85,7 @@ test("PASS with --archive commits only openspec/changes/<id>/ and returns the os
   assert.equal(commitCount(project), 2);
   const names = showNames(project);
   assert.ok(names.every((n) => n.startsWith("openspec/changes/demo/")), names.join(", "));
-  for (const f of ["tasks.md", "proposal.md", "agent-smith/verify.md", "agent-smith/report.md", "agent-smith/meta.json", "agent-smith/run.jsonl"]) {
+  for (const f of ["tasks.md", "proposal.md", "orchestrate/verify.md", "orchestrate/report.md", "orchestrate/meta.json", "orchestrate/run.jsonl"]) {
     assert.ok(names.includes(`openspec/changes/demo/${f}`), f);
   }
   assert.equal(folderStatus(project), "");
@@ -189,7 +189,7 @@ test("the archive action, a simulated move, verify-archive and next after the mo
   assert.deepEqual(verified.json, {
     archived: true,
     path: res.json.archivePath,
-    report: `${res.json.archivePath}/agent-smith/report.md`,
+    report: `${res.json.archivePath}/orchestrate/report.md`,
   });
   const halted = nextIn(project);
   assert.equal(halted.status, 1, halted.stdout);
@@ -218,7 +218,7 @@ test("verify-archive: archived true with the folder and the report", () => {
   assert.deepEqual(res.json, {
     archived: true,
     path: "openspec/changes/archive/2026-02-03-demo",
-    report: "openspec/changes/archive/2026-02-03-demo/agent-smith/report.md",
+    report: "openspec/changes/archive/2026-02-03-demo/orchestrate/report.md",
   });
   // Without the flag the chain comes from the archived meta.json.
   assert.equal(run(project, ["verify-archive", "demo"]).json.archived, true);
@@ -253,7 +253,7 @@ test("verify-archive --path picks one folder, and a --path that misses lists the
   const missed = verify(project, "--path", "openspec/changes/archive/2026-02-05-demo");
   assert.equal(missed.json.archived, false);
   assert.equal(missed.json.reason, "--path openspec/changes/archive/2026-02-05-demo is not an archive folder of demo. Archive folders of demo: openspec/changes/archive/2026-02-03-demo, openspec/changes/archive/2026-02-04-demo.");
-  for (const bad of ["context/archive/2026-02-03-demo", "openspec/changes/archive/2026-02-03-demo/agent-smith", "openspec/changes/archive/2026-02-03-other"]) {
+  for (const bad of ["context/archive/2026-02-03-demo", "openspec/changes/archive/2026-02-03-demo/orchestrate", "openspec/changes/archive/2026-02-03-other"]) {
     const res = verify(project, "--path", bad);
     assert.equal(res.json.archived, false, bad);
     assert.match(res.json.reason, /is not an archive folder of demo/, bad);
@@ -306,15 +306,15 @@ test("compare --chain openspec reads a live and an archived side", () => {
   const res = run(routed, ["compare", "demo", "--chain", "openspec", "--baseline", baseline.root]);
   assert.equal(res.status, 0, res.stdout);
   assert.equal(res.json.baseline.source, "changes");
-  assert.equal(res.json.baseline.dir, path.join(baseline.changeDir, "agent-smith"));
+  assert.equal(res.json.baseline.dir, path.join(baseline.changeDir, "orchestrate"));
   assert.equal(res.json.routed.source, "archive");
-  assert.equal(res.json.routed.dir, path.join(routed.root, "openspec/changes/archive/2026-02-03-demo/agent-smith"));
+  assert.equal(res.json.routed.dir, path.join(routed.root, "openspec/changes/archive/2026-02-03-demo/orchestrate"));
   assert.equal(res.json.comparable, true, JSON.stringify(res.json.reasons));
   assert.equal(res.json.dropPercent, 50);
   assert.equal(res.json.baseline.plan, null);
   // A live folder wins over an archived one, with the same warning as the 10x chain.
   const both = compareSide({ tokens: [100] });
-  const archivedDir = path.join(both.root, "openspec/changes/archive/2026-02-03-demo/agent-smith");
+  const archivedDir = path.join(both.root, "openspec/changes/archive/2026-02-03-demo/orchestrate");
   fs.mkdirSync(archivedDir, { recursive: true });
   fs.writeFileSync(path.join(archivedDir, "run.jsonl"), JSON.stringify(entry(1, "os-apply", { usage: { totalTokens: 9999 } })) + "\n");
   const res2 = run(both, ["compare", "demo", "--chain", "openspec", "--baseline", baseline.root]);
@@ -328,12 +328,12 @@ test("compare --chain openspec does not read a 10x side", () => {
   const routed = compareSide({ tokens: [300] });
   // A 10x run log of the same id in the routed project is not the OpenSpec side.
   removeTree(routed.agentDir);
-  const tenx = path.join(routed.root, "context/changes/demo/agent-smith");
+  const tenx = path.join(routed.root, "context/changes/demo/orchestrate");
   fs.mkdirSync(tenx, { recursive: true });
   fs.writeFileSync(path.join(tenx, "run.jsonl"), JSON.stringify(entry(1, "plan")) + "\n");
   const res = run(routed, ["compare", "demo", "--chain", "openspec", "--baseline", baseline.root]);
   assert.equal(res.status, 1, res.stdout);
-  assert.match(res.json.reason, /^routed: no run\.jsonl found for demo\. Looked in: .*openspec\/changes\/demo\/agent-smith\/run\.jsonl/);
+  assert.match(res.json.reason, /^routed: no run\.jsonl found for demo\. Looked in: .*openspec\/changes\/demo\/orchestrate\/run\.jsonl/);
 });
 
 function initSnapshot(root) {

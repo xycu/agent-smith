@@ -1,5 +1,5 @@
 // Shared pre-init setup. Router state and recovery remain owned by the router.
-import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, loadChains } from "./chains.mjs";
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, loadChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ID_RE, firstLine, spawn, isEntryPoint } from "./pr-common.mjs";
@@ -155,7 +155,7 @@ function outsidePaths(prefix, change) {
 }
 
 function addExclude(prefix, id, result) {
-  const ignored = checked(git(["check-ignore", "-q", "--", `.claude/worktrees/agent-smith-${id}/x`]), "check local ignore", [0, 1]);
+  const ignored = checked(git(["check-ignore", "-q", "--", `.claude/worktrees/orchestrate-${id}/x`]), "check local ignore", [0, 1]);
   if (ignored.status === 0) return;
   const file = gitText(["rev-parse", "--path-format=absolute", "--git-path", "info/exclude"]);
   let text = "";
@@ -207,7 +207,7 @@ function copyChange(source, destination, worktree) {
 }
 
 function setupMarkerBase(common, branch) {
-  return path.join(common, `agent-smith-setup-${encodeURIComponent(branch)}`);
+  return path.join(common, `orchestrate-setup-${encodeURIComponent(branch)}`);
 }
 
 function acquireSetupLock(common, branch) {
@@ -295,7 +295,7 @@ function writePending(file, pending) {
 }
 
 function routerState(changeDir) {
-  const state = path.join(changeDir, "agent-smith");
+  const state = path.join(changeDir, STATE_DIR);
   return { meta: lstat(path.join(state, "meta.json")), log: lstat(path.join(state, "run.jsonl")) };
 }
 
@@ -372,7 +372,7 @@ async function prepare(opts, result, signal) {
     const runs = saved.map((record) => `${record.meta.branch ?? record.branch} at ${record.worktree}`).sort().join(", ");
     throw new Error(`${error.message}. Restore isolation.branchPrefix to match the recorded branch of the saved run (${runs}) and resume its original worktree`);
   }
-  const inRun = gitDir !== common && current.startsWith(config.branchPrefix ?? "agent-smith/");
+  const inRun = gitDir !== common && current.startsWith(config.branchPrefix ?? "orchestrate/");
   let branch = inRun ? current : invocation?.branch ?? generated;
   const validateSelected = (worktree, expected) => {
     const root = path.resolve(worktree, prefix);
@@ -405,7 +405,7 @@ async function prepare(opts, result, signal) {
     const registered = registrations.find((entry) => entry.branch === branch)?.worktree ?? null;
     const exists = branchExists(branch);
     const source = path.join(result.root, change);
-    const expectedWorktree = path.join(result.root, ".claude/worktrees", `agent-smith-${opts.id}`);
+    const expectedWorktree = path.join(result.root, ".claude/worktrees", `orchestrate-${opts.id}`);
     const isExpectedPath = (entry) => path.resolve(entry.worktree) === expectedWorktree;
     let pending = readPending(file);
     if (pending) {
@@ -435,7 +435,7 @@ async function prepare(opts, result, signal) {
       result.case = "in-run-worktree";
       result.worktree = gitText(["rev-parse", "--show-toplevel"]);
     } else if (!exists) {
-      if (fs.existsSync(path.join(source, "agent-smith/meta.json"))) {
+      if (fs.existsSync(path.join(source, STATE_DIR, "meta.json"))) {
         result.case = "in-flight-main";
         result.branch = null;
         result.runRoot = result.root;
@@ -472,7 +472,7 @@ async function prepare(opts, result, signal) {
         };
         const projectPolicy = branchObject(`${prefix}context/foundation/agent-smith-policy.json`) ?? {};
         const selectedConfig = readIsolationPolicy(result.root, undefined, projectPolicy);
-        const meta = branchObject(`${prefix}${change}/agent-smith/meta.json`);
+        const meta = branchObject(`${prefix}${change}/${STATE_DIR}/meta.json`);
         if (meta && ["id", "chain", "isolated", "branch"].some((key) => Object.hasOwn(meta, key))) {
           validateRunIdentity(meta, config, opts.id, opts.chain, branch, git);
           if (!isolationEnabled(selectedConfig)) throw new Error("Restore isolation.require in the saved run before attachment");
@@ -480,7 +480,7 @@ async function prepare(opts, result, signal) {
         }
 
         result.case = "attached";
-        result.worktree = path.join(result.root, ".claude/worktrees", `agent-smith-${opts.id}`);
+        result.worktree = path.join(result.root, ".claude/worktrees", `orchestrate-${opts.id}`);
         checked(git(["worktree", "add", result.worktree, branch]), "attach run worktree");
       }
     }
@@ -519,7 +519,7 @@ async function prepare(opts, result, signal) {
         if (!meta?.isFile() || (log && !log.isFile()) || fs.realpathSync(runRoot) !== runRoot) {
           throw new Error(`Pending setup found ambiguous router state in ${destination}. Inspect ${file} and preserve worktree inputs before recovery`);
         }
-        checkAncestors(runRoot, path.join(destination, "agent-smith/meta.json"));
+        checkAncestors(runRoot, path.join(destination, STATE_DIR, "meta.json"));
         initialized = true;
       }
     }
@@ -623,7 +623,7 @@ function cleanup(opts, result) {
   const prefix = gitText(["rev-parse", "--show-prefix"]);
   const top = gitText(["rev-parse", "--show-toplevel"]);
   const common = gitText(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-  const expected = path.join(result.root, ".claude/worktrees", `agent-smith-${opts.id}`);
+  const expected = path.join(result.root, ".claude/worktrees", `orchestrate-${opts.id}`);
   const selectedRoot = path.resolve(expected, prefix);
   if (fs.realpathSync(selectedRoot) !== selectedRoot) throw new Error("Cleanup run root is not canonical");
   const original = readRunIdentity(path.join(selectedRoot, change));
@@ -646,7 +646,7 @@ function cleanup(opts, result) {
       || gitText(["-C", result.runRoot, "rev-parse", "--show-prefix"]) !== prefix) {
       throw new Error("Cleanup run is not the registered worktree of this repository and branch");
     }
-    const meta = readPolicyObject(path.join(result.runRoot, change, "agent-smith/meta.json"));
+    const meta = readPolicyObject(path.join(result.runRoot, change, STATE_DIR, "meta.json"));
     validateRunIdentity(meta, config, opts.id, opts.chain, branch, git);
     const selectedConfig = readIsolationPolicy(result.runRoot);
     if (!isolationEnabled(selectedConfig)) throw new Error("Cleanup needs the original active isolation policy in the run");

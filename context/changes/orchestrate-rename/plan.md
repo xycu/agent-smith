@@ -105,7 +105,7 @@ The hook variables `AGENT_SMITH_*` need no edit. Since v1.20.0 they come from th
 `CHANGELOG.md`, `context/`, `openspec/changes/archive/`, `docs/ADR/`, and:
 
 - `shared/scripts/chains.mjs`: the old folder name, prefix and policy path as constants, and the text of the two halt messages. Other scripts import them.
-- `shared/scripts/step-guard.mjs` keeps `refs/agent-smith/` protected through that constant, and `init-permissions.mjs` keeps recognising old worktree grants.
+- `shared/scripts/step-guard.mjs` keeps `refs/agent-smith/` protected with a literal of its own, because the hook hash covers each file that the hook loads, and `init-permissions.mjs` keeps recognising old worktree grants.
 - `.claude-plugin/marketplace.json`: the `renames` entry.
 - `README.md` and `docs/REFERENCE.md`: only inside the upgrade section.
 - `tools/live-kpi-diagnostics.mjs` and `tools/live-kpi.mjs`: one protocol label each.
@@ -593,9 +593,9 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [ ] 1.1 The tests of the changed files pass
-- [ ] 1.2 Old archives work in `verify-archive`, `compare` and archived-name ownership
-- [ ] 1.3 The search for `agent-smith/` in the scripts shows only allowed places and the policy path
+- [x] 1.1 The tests of the changed files pass
+- [x] 1.2 Old archives work in `verify-archive`, `compare` and archived-name ownership
+- [x] 1.3 The search for `agent-smith/` in the scripts shows only allowed places and the policy path
 
 ### Phase 2: One policy file per chain
 

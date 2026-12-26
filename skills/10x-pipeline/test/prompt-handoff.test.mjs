@@ -198,10 +198,10 @@ test("isolated success and rollback commits exclude consumed prompt and exact ow
     gitInit(main);
     git(main, ["add", "--", "context"]);
     git(main, ["commit", "-qm", "test: project"]);
-    const root = path.join(main.base, ".claude/worktrees/agent-smith-demo");
-    git(main, ["worktree", "add", "-qb", "agent-smith/demo", root]);
+    const root = path.join(main.base, ".claude/worktrees/orchestrate-demo");
+    git(main, ["worktree", "add", "-qb", "orchestrate/demo", root]);
     const changeDir = path.join(root, "context/changes/demo");
-    const p = { ...main, root, changeDir, agentDir: path.join(changeDir, "agent-smith"), planFile: path.join(changeDir, "plan.md") };
+    const p = { ...main, root, changeDir, agentDir: path.join(changeDir, "orchestrate"), planFile: path.join(changeDir, "plan.md") };
     const cli = args => run(p, args, { env: gitEnv(p) });
     canonical(p, cli(["init", p.id, "--goal", "fix typo"]).json);
     writePlan(p, planText());
@@ -214,7 +214,7 @@ test("isolated success and rollback commits exclude consumed prompt and exact ow
     const ref = failed ? first.rolledBack : first.commit;
     assert.ok(ref);
     const files = git(main, ["-C", root, "ls-tree", "-r", "--name-only", ref]);
-    assert.doesNotMatch(files, /agent-smith\/prompt\.md(?:\n|$|\.12345\.tmp)/);
+    assert.doesNotMatch(files, /orchestrate\/prompt\.md(?:\n|$|\.12345\.tmp)/);
     assert.match(files, /prompt\.md\.user\.tmp/);
   }
 });
@@ -364,7 +364,7 @@ test("actual emitted sizes fit normal roots and quantify long path/reason overhe
       : undefined,
     sourceState: "working tree; final phase commit records the test source",
     node: process.version,
-    command: 'TMPDIR="$PWD/.agent-smith-test-tmp" HANDOFF_MEASUREMENTS=context/changes/step-prompt-by-file/evidence/size-measurements.json node --test --test-name-pattern="actual emitted sizes" skills/10x-pipeline/test/prompt-handoff.test.mjs',
+    command: 'TMPDIR="$PWD/.orchestrate-test-tmp" HANDOFF_MEASUREMENTS=context/changes/step-prompt-by-file/evidence/size-measurements.json node --test --test-name-pattern="actual emitted sizes" skills/10x-pipeline/test/prompt-handoff.test.mjs',
     goal: "fix typo", id: "demo", normalCeilingBytes, normalRootLimitBytes: bytes(normalRoot),
     archive: "excluded; inline by contract", livePairs: 0,
     fixtureDefaults: { score: { minRigor: null }, isolation: { require: false }, claudeCapture: { require: false }, manualVerify: { minRigor: null } },

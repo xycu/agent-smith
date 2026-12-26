@@ -30,7 +30,7 @@ test("the GPT overlay preserves all eight tier/effort positions without changing
   assert.equal(DEFAULT.ladder.every((r) => providerOf(r) === "claude"), true);
   assert.deepEqual(DEFAULT.codex, { profile: null, permissions: null });
   assert.equal(policyProblems({ ...DEFAULT, ...GPT }), null);
-  for (const permissions of [null, "agent-smith"]) {
+  for (const permissions of [null, "orchestrate"]) {
     assert.equal(policyProblems({ ...DEFAULT, ...PRESET, codex: { profile: null, permissions } }), null);
   }
   for (const permissions of ["a.b", ":workspace", "", 42]) {

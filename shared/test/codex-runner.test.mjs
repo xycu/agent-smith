@@ -127,7 +127,7 @@ for (const { id: chain } of chains) {
   test(`${chain}: an archived name in another chain does not capture a live run`, () => {
     const w = codexFixture(chain);
     const other = chain === "10x" ? "openspec/changes/archive" : "context/archive";
-    const target = path.join(w.project.root, other, "2026-01-01-demo/agent-smith");
+    const target = path.join(w.project.root, other, "2026-01-01-demo/orchestrate");
     fs.mkdirSync(target, { recursive: true });
     fs.writeFileSync(path.join(target, "meta.json"), JSON.stringify({ id: "demo", chain: chain === "10x" ? "openspec" : "10x" }));
     assert.equal(execute(w).status, 0);
@@ -343,7 +343,7 @@ for (const { id: chain } of chains) {
     assert.equal(result.json.result.status, "done");
     assert.match(result.json.reply, /^RESULT:/);
     assert.equal(fs.existsSync(p.changeDir), false);
-    assert.deepEqual(snapshot(path.join(moved, "agent-smith")), before);
+    assert.deepEqual(snapshot(path.join(moved, "orchestrate")), before);
     assert.equal(git(p, ["rev-parse", "HEAD"]), oldHead, "runner does not commit or sweep child work");
     assert.equal(execute(w).json.launched, false, "moved archive cannot run twice");
     assert.deepEqual(runnerLeftovers(w), []);

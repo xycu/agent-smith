@@ -74,7 +74,7 @@ export async function discoverCodex({ skill, family, effort, cwd, env }) {
     let expected = 1;
     let resolved;
     try {
-      send({ method: "initialize", id: 1, params: { clientInfo: { name: "agent-smith", version: "1" }, capabilities: {} } });
+      send({ method: "initialize", id: 1, params: { clientInfo: { name: "orchestrate", version: "1" }, capabilities: {} } });
       const requestModels = () => {
         expected = 3;
         send({ method: "model/list", id: expected, params: {} });

@@ -776,7 +776,7 @@ describe("implementation review routing on open findings", () => {
 describe("halt text in an isolated run", { skip: !gitAvailable() && "git is not available" }, () => {
   const ON = { isolation: { require: true } };
 
-  // A real linked worktree on agent-smith/demo, a first init and a plan step answered as done, so the next call asks for the plan review.
+  // A real linked worktree on orchestrate/demo, a first init and a plan step answered as done, so the next call asks for the plan review.
   function isolatedRun(policy = {}, { nest = null, crlf = false, ident = false } = {}) {
     const main = makeProject({ policy: { ...ON, ...policy }, nest });
     gitInit(main);
@@ -784,11 +784,11 @@ describe("halt text in an isolated run", { skip: !gitAvailable() && "git is not 
     if (ident) fs.writeFileSync(path.join(main.base, ".gitattributes"), "plan-review.md ident\n");
     git(main, ["add", "-A"]);
     git(main, ["commit", "-q", "-m", "chore: project"]);
-    const top = path.join(main.base, ".claude/worktrees", "agent-smith-demo");
-    git(main, ["worktree", "add", "-q", "-b", "agent-smith/demo", top]);
+    const top = path.join(main.base, ".claude/worktrees", "orchestrate-demo");
+    git(main, ["worktree", "add", "-q", "-b", "orchestrate/demo", top]);
     const root = path.join(top, nest ?? "");
     const changeDir = path.join(root, "context/changes/demo");
-    const wt = { id: "demo", base: main.base, root, changeDir, agentDir: path.join(changeDir, "agent-smith"), planFile: path.join(changeDir, "plan.md") };
+    const wt = { id: "demo", base: main.base, root, changeDir, agentDir: path.join(changeDir, "orchestrate"), planFile: path.join(changeDir, "plan.md") };
     const env = gitEnv(main);
     const first = run(wt, ["init", "demo", "--goal", GOAL, "--rigor", "standard"], { env });
     assert.equal(first.status, 0, first.stdout + first.stderr);
@@ -1335,7 +1335,7 @@ describe("report: Review findings section", () => {
     const project = reportProject([
       entry(1, "plan"),
       entry(2, "plan-review", { review: { verdict: "SOUND", critical: 0, warnings: 0 } }),
-      entry(3, "implement", { ok: false, rolledBack: "refs/agent-smith/demo/abc/failed-1", startSha: "abcdef1234567" }),
+      entry(3, "implement", { ok: false, rolledBack: "refs/orchestrate/demo/abc/failed-1", startSha: "abcdef1234567" }),
     ]);
     const report = reportOf(project);
     assert.ok(report.indexOf("## Rolled-back steps") > 0);

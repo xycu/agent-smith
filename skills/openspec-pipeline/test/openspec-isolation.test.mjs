@@ -31,12 +31,12 @@ function repo(artifacts = PROPOSED, { setup = () => {} } = {}) {
   return project;
 }
 
-// A linked worktree of `main` under .claude/worktrees/ on agent-smith/<id>, as the orchestrator makes it.
+// A linked worktree of `main` under .claude/worktrees/ on orchestrate/<id>, as the orchestrator makes it.
 function worktree(main) {
-  const top = path.join(main.base, ".claude/worktrees", `agent-smith-${main.id}`);
-  git(main, ["worktree", "add", "-q", "-b", `agent-smith/${main.id}`, top]);
+  const top = path.join(main.base, ".claude/worktrees", `orchestrate-${main.id}`);
+  git(main, ["worktree", "add", "-q", "-b", `orchestrate/${main.id}`, top]);
   const changeDir = path.join(top, CHANGE);
-  return { id: main.id, base: main.base, top, root: top, changeDir, agentDir: path.join(changeDir, "agent-smith") };
+  return { id: main.id, base: main.base, top, root: top, changeDir, agentDir: path.join(changeDir, "orchestrate") };
 }
 
 const gw = (wt, args) => git(wt, ["-C", wt.top, ...args]);
@@ -69,14 +69,14 @@ test("the start commit of an isolated OpenSpec run holds only openspec/changes/<
   assert.equal(res.json.step, "os-apply");
   const meta = readMetaFile(wt);
   assert.equal(meta.isolated, true);
-  assert.equal(meta.branch, "agent-smith/demo");
+  assert.equal(meta.branch, "orchestrate/demo");
   assert.equal(meta.baseSha, base);
   assert.match(meta.startCommit, /^[0-9a-f]{40,64}$/);
   assert.equal(meta.startCommit, head(wt));
   assert.equal(subject(wt), "chore(demo): start run");
   const files = names(wt);
   assert.ok(files.every((f) => f.startsWith(`${CHANGE}/`)), files.join(", "));
-  for (const f of [`${CHANGE}/agent-smith/meta.json`, `${CHANGE}/proposal.md`, `${CHANGE}/notes.md`]) assert.ok(files.includes(f), f);
+  for (const f of [`${CHANGE}/orchestrate/meta.json`, `${CHANGE}/proposal.md`, `${CHANGE}/notes.md`]) assert.ok(files.includes(f), f);
   assert.equal(readLogEntries(wt)[0].startSha, meta.startCommit);
   // The prompt opens with the working-directory rules of an isolated run.
   assert.ok(res.json.prompt.includes(wt.top), res.json.prompt.slice(0, 300));
@@ -93,14 +93,14 @@ test("a verified os-apply gets a step commit", { skip }, () => {
   assert.equal(res.json.step, "os-verify");
   assert.equal(subject(wt), "chore(demo): step 1 os-apply");
   const files = names(wt);
-  for (const f of ["src/hello.sh", `${CHANGE}/tasks.md`, `${CHANGE}/agent-smith/run.jsonl`]) assert.ok(files.includes(f), f);
+  for (const f of ["src/hello.sh", `${CHANGE}/tasks.md`, `${CHANGE}/orchestrate/run.jsonl`]) assert.ok(files.includes(f), f);
   const [applied, verify] = readLogEntries(wt);
   assert.equal(applied.ok, true);
   assert.equal(applied.commit, head(wt));
   assert.equal(verify.startSha, head(wt));
   assert.deepEqual(Object.keys(verify.before.mtimes).sort(), ["tasks", "verify"]);
   // The committed run.jsonl holds the step's result.
-  assert.match(showFile(wt, "HEAD", `${CHANGE}/agent-smith/run.jsonl`), /"note":"applied"/);
+  assert.match(showFile(wt, "HEAD", `${CHANGE}/orchestrate/run.jsonl`), /"note":"applied"/);
   // The code file is recorded as swept; nothing under the change folder is.
   assert.deepEqual(applied.swept, ["src/hello.sh"]);
   assert.equal(Object.hasOwn(verify, "swept"), false);
@@ -140,11 +140,11 @@ fs.futimesSync = (...args) => {
   assert.equal(res.status, 0, res.stdout + res.stderr);
   assert.equal(res.json.step, "os-apply");
   const token = readMetaFile(wt).startCommit.slice(0, 12);
-  const ref = `refs/agent-smith/demo/${token}/failed-1`;
+  const ref = `refs/orchestrate/demo/${token}/failed-1`;
   assert.ok(refExists(wt, ref));
   assert.equal(showFile(wt, ref, "src/half.sh"), "echo half");
   assert.match(showFile(wt, ref, `${CHANGE}/tasks.md`), /- \[x\] 1\.1/);
-  assert.equal(subject(wt, ref), "agent-smith: failed step 1 (os-apply)");
+  assert.equal(subject(wt, ref), "orchestrate: failed step 1 (os-apply)");
   // The worktree is back at startSha: no code, no tick.
   assert.equal(head(wt), start);
   assert.equal(fs.existsSync(path.join(wt.top, "src/half.sh")), false);
@@ -182,13 +182,13 @@ test("next --chain openspec halts and writes nothing when init never ran", { ski
   assert.equal(res.status, 1, res.stdout + res.stderr);
   assert.equal(res.json.action, "halt");
   assert.match(res.json.reason, /init/);
-  assert.equal(fs.existsSync(path.join(main.base, CHANGE, "agent-smith")), false);
+  assert.equal(fs.existsSync(path.join(main.base, CHANGE, "orchestrate")), false);
 });
 
 test("the fix-loop halt of an isolated run adds the commit rule", () => {
   // Run state only: the last entry is a verified os-verify with a step commit, so next makes no git call.
   const project = makeOpenspecProject({ policy: ON, ...TICKED });
-  writeMetaFile(project, { id: "demo", goal: GOAL, chain: "openspec", isolated: true, branch: "agent-smith/demo", startCommit: null });
+  writeMetaFile(project, { id: "demo", goal: GOAL, chain: "openspec", isolated: true, branch: "orchestrate/demo", startCommit: null });
   const fix = { template: "os-apply-fix", commit: null };
   writeLog(project, [
     entry(1, "os-verify", { commit: null }),
@@ -201,7 +201,7 @@ test("the fix-loop halt of an isolated run adds the commit rule", () => {
   const res = run(project, ["next", "demo"]);
   assert.equal(res.json.action, "halt", res.stdout);
   assert.equal(res.json.reason,
-    `OpenSpec verify FAIL after 2 fix loops. Needs a human. Fix the issues, set the first lines of ${CHANGE}/agent-smith/verify.md ` +
+    `OpenSpec verify FAIL after 2 fix loops. Needs a human. Fix the issues, set the first lines of ${CHANGE}/orchestrate/verify.md ` +
     'to "Verdict: PASS" and "Critical: 0", and remove the `- ` lines under `## Critical`. ' +
     `Then run /${pluginName}:openspec-pipeline demo again. ` +
     "Commit the edit in the run worktree first: a failed step rolls back uncommitted edits.");

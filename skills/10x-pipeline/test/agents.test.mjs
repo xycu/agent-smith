@@ -348,7 +348,7 @@ test("2.6 SKILL.md dispatches with the router's agent when present, else general
   assert.ok(agentAt >= 0 && fallbackAt > agentAt, line);
   const dispatch = loop.split("\n  2. ")[1].split("\n  3. ")[0];
   assert.match(dispatch, /Never retry with another agent type/);
-  assert.ok(line.includes('description: "agent-smith <change-id> step <n> <step>"'));
+  assert.ok(line.includes('description: "orchestrate <change-id> step <n> <step>"'));
   assert.match(line, /`model: <model>`, `effort: <effort>`/);
   assert.ok(line.includes("`prompt` set to the router's `prompt`, copied verbatim"));
   assert.equal(skill.includes("subagent_type: general-purpose"), false, "no hard-coded type is left");

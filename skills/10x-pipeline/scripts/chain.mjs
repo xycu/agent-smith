@@ -1,6 +1,7 @@
 // The 10x side of the router. Stored runs of this chain omit meta.chain.
 import fs from "node:fs";
 import path from "node:path";
+import { runStateDir } from "../../../shared/scripts/chains.mjs";
 import { ROOT, out, archiveDirs, hostOf, isFailure, isObject, frontmatterField } from "../../../shared/scripts/state.mjs";
 import { promptText } from "../../../shared/scripts/flow.mjs";
 import { render } from "../../../shared/scripts/steps.mjs";
@@ -191,13 +192,14 @@ export function verifyArchive(id, flags, no, diagnostics, p) {
   const status = frontmatterField(changeFile, "status");
   if (status !== "archived") no(`${rel}/change.md has status ${status === null ? "(none)" : status}, not archived.`);
   if (stillThere) no(`context/changes/${id} still exists next to ${rel}.`);
+  const report = `${rel}/${path.basename(runStateDir(path.join(ROOT, rel)))}/report.md`;
   const archivedAt = frontmatterField(changeFile, "archived_at");
   out({
     archived: true,
     ...diagnostics,
     path: rel,
     archivedAt: archivedAt === "null" ? null : archivedAt,
-    report: fs.existsSync(path.join(ROOT, rel, "agent-smith/report.md")) ? `${rel}/agent-smith/report.md` : null,
+    report: fs.existsSync(path.join(ROOT, report)) ? report : null,
   });
 }
 

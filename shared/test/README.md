@@ -16,6 +16,7 @@ These files cover the shared scripts and provide scratch fixtures for both pipel
 | `helpers-timeout.test.mjs` | the `run` and `git` helpers of `helpers.mjs` report timeouts and signals with the command that failed. Successful subprocess status and parsed JSON are covered by `route.test.mjs` and the explicit-script cases in `helpers-env.test.mjs` |
 | `helpers.mjs` | Scratch projects, chain-specific CLI calls, repositories, linked worktrees, override and run file fixtures, cleanup |
 | `isolation.test.mjs` | the isolation gate of `init` and `next`. Builds real linked worktrees with hermetic git; turn on with `isolation: { require: true }` |
+| `old-runs.test.mjs` | archives of version 1, whose run folder is `agent-smith/`: `verify-archive`, `compare` and the ownership of the change name |
 | `override-json.test.mjs` | a project override that does not parse, or is not an object, halts every command with the file name; a missing file is no override |
 | `policy-layers.test.mjs` | Each installed chain with only shared defaults, including missing and unreadable policy files |
 | `pr-common.test.mjs` | `pr-common.mjs`, the helpers shared by both PR scripts |

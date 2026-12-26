@@ -87,9 +87,9 @@ test("skip: gh pr view past the timeout is gh timed out", { skip: win }, () => {
 test("skip: missing report carries the archive hint on the default path", { skip: win }, () => {
   const w = world({ report: null, answers: { "pr-view": { out: PR_OPEN } } });
   const res = runScript(w, ["demo"]);
-  assertSkip(res, /report not found: context[\\/]changes[\\/]demo[\\/]agent-smith[\\/]report\.md/);
-  assert.match(res.json.reason, /after an archive pass --report context\/archive\/<date>-demo\/agent-smith\/report\.md/);
-  const explicit = path.join(w.project.root, "gone", "agent-smith", "report.md");
+  assertSkip(res, /report not found: context[\\/]changes[\\/]demo[\\/]orchestrate[\\/]report\.md/);
+  assert.match(res.json.reason, /after an archive pass --report context\/archive\/<date>-demo\/orchestrate\/report\.md/);
+  const explicit = path.join(w.project.root, "gone", "orchestrate", "report.md");
   const res2 = runScript(w, ["demo", "--report", explicit]);
   assertSkip(res2, /report not found: /);
   assert.doesNotMatch(res2.json.reason, /archive pass/);
@@ -144,7 +144,7 @@ test("usage errors exit 2 with no JSON on stdout", { skip: win }, () => {
     "timeout without value": ["demo", "--timeout-ms"],
     "report not named report.md": ["demo", "--report", notes],
     "report in a directory named other": ["demo", "--report", inAgentSmith("other")],
-    "report in a directory named xagent-smith": ["demo", "--report", inAgentSmith("xagent-smith")],
+    "report in a directory named xorchestrate": ["demo", "--report", inAgentSmith("xorchestrate")],
     "second positional": ["demo", "extra"],
   };
   for (const [name, args] of Object.entries(cases)) {
@@ -158,9 +158,9 @@ test("usage errors exit 2 with no JSON on stdout", { skip: win }, () => {
   assert.equal(runScript(w, ["a".repeat(100)]).status, 0);
 });
 
-test("--report inside a directory named agent-smith is accepted", { skip: win }, () => {
+test("--report inside a directory named orchestrate is accepted", { skip: win }, () => {
   const w = world({ answers: { "pr-view": { out: PR_OPEN } } });
-  const archived = path.join(w.project.root, "context", "archive", "2026-10-31-demo", "agent-smith");
+  const archived = path.join(w.project.root, "context", "archive", "2026-10-31-demo", "orchestrate");
   fs.mkdirSync(archived, { recursive: true });
   fs.writeFileSync(path.join(archived, "report.md"), "# Run report: demo\n\nGoal: x\n");
   const res = runScript(w, ["demo", "--report", path.join(archived, "report.md")]);
@@ -641,7 +641,7 @@ test("live: a branch with no pull request is skipped", { skip: !live && "set GH_
   };
   git("init", "-q");
   git("remote", "add", "origin", "https://github.com/cli/cli.git");
-  git("checkout", "-q", "-b", `agent-smith-live-${Math.random().toString(36).slice(2, 10)}`);
+  git("checkout", "-q", "-b", `orchestrate-live-${Math.random().toString(36).slice(2, 10)}`);
   const res = spawnSync(process.execPath, [SCRIPT, "demo"], { cwd: project.root, encoding: "utf8", env: cleanEnv() });
   assert.equal(res.status, 0, res.stderr);
   const json = JSON.parse(res.stdout);

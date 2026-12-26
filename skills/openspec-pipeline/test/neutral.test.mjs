@@ -59,7 +59,7 @@ test("OpenSpec chain: an archived-run report keeps the Neutral reruns section", 
   const res = run(project, ["next", project.id], { env: gitEnv(project) });
   assert.equal(res.json.action, "archive", res.stdout);
   const moved = moveToArchive(project);
-  const report = fs.readFileSync(path.join(moved, "agent-smith/report.md"), "utf8");
+  const report = fs.readFileSync(path.join(moved, "orchestrate/report.md"), "utf8");
   assert.match(report, /^## Neutral reruns$/m);
   assert.match(report, /^- step 1 os-apply: 1 rerun after an orchestrator fault$/m);
   assert.match(report, /^ {2}- Agent call refused$/m);

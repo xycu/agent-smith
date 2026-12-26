@@ -244,7 +244,7 @@ function legacyReviewProblem(file, attempt, policy) {
   try {
     let commit = attempt.startSha;
     if (attempt.kept) {
-      if (!ref.startsWith("refs/agent-smith/")) throw new Error("invalid snapshot ref");
+      if (!ref.startsWith("refs/orchestrate/")) throw new Error("invalid snapshot ref");
       const result = runGit(["rev-parse", "--verify", `${ref}^{commit}`], { timeout });
       if (result.status !== 0) throw new Error(`cannot read snapshot: ${gitMessage(result)}`);
       commit = result.stdout.trim();

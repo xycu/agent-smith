@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { DEFAULT_CHAIN, pluginPolicyFiles } from "./chains.mjs";
+import { DEFAULT_CHAIN, STATE_DIR, pluginPolicyFiles } from "./chains.mjs";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -35,7 +35,7 @@ export function readIsolationPolicy(root, files = pluginPolicyFiles(), projectPo
 export const isolationEnabled = (config) => isObject(config) && config.require === true;
 
 function branchPrefix(config) {
-  const prefix = Object.hasOwn(config, "branchPrefix") ? config.branchPrefix : "agent-smith/";
+  const prefix = Object.hasOwn(config, "branchPrefix") ? config.branchPrefix : "orchestrate/";
   if (typeof prefix !== "string" || !prefix.trim()) {
     throw new Error("isolation.branchPrefix must be a non-blank string when isolation is required");
   }
@@ -105,7 +105,7 @@ export function validateRunBranch(config, id, branch, g, saved = false) {
 }
 
 export function readRunIdentity(changeDir) {
-  const file = path.join(changeDir, "agent-smith/meta.json");
+  const file = path.join(changeDir, STATE_DIR, "meta.json");
   let meta;
   try { meta = readPolicyObject(file); } catch (error) {
     if (error.code === "ENOENT") return null;

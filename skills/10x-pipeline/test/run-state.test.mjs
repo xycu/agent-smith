@@ -239,7 +239,7 @@ test("nested project recovery uses a project-relative Git revision path", () => 
   const p = seed(makeProject({ nest: "packages/app" }), "10x");
   gitInit(p);
   commitAll(p);
-  const rel = "context/changes/demo/agent-smith/run.jsonl";
+  const rel = "context/changes/demo/orchestrate/run.jsonl";
   assert.equal(JSON.parse(git(p, ["-C", p.root, "show", `HEAD:./${rel}`])).n, 1);
   fs.appendFileSync(path.join(p.agentDir, "run.jsonl"), "{damaged\n");
   const before = gitSnapshot(p);

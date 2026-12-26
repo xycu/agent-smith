@@ -550,7 +550,7 @@ function gitProblem(words) {
       (["rm", "checkout-index"].includes(sub) && (shortFlag(flags, "f") || anyLongFlag(flags, "--force"))) ||
       (sub === "read-tree" && anyLongFlag(flags, "--reset")) ||
       (sub === "update-ref" && (deletes || anyLongFlag(flags, "--stdin") ||
-        beforePaths(args).some((arg) => arg.startsWith("refs/agent-smith/")))) ||
+        beforePaths(args).some((arg) => /^refs\/(?:orchestrate|agent-smith)\//.test(arg)))) ||
       (sub === "worktree" && ["remove", "prune"].includes(args[0]))) {
     return PRESERVATION;
   }
@@ -890,7 +890,7 @@ async function readEventProblem(identity) {
     if (session && typeof event?.tool_input?.command === "string") {
       const bytes = await crypto.subtle.digest("SHA-256", Buffer.from(event.tool_input.command));
       const hash = Buffer.from(bytes).toString("hex");
-      process.stderr.write(`agent-smith-bash ${session} ${hash}\n`);
+      process.stderr.write(`orchestrate-bash ${session} ${hash}\n`);
     }
     return problem;
   }

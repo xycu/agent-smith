@@ -139,7 +139,7 @@ async function settledDescendants(threadId, rejectedResult, onSettled) {
     server.stdin.write(JSON.stringify({ id, method, params }) + "\n");
   });
   try {
-    await request("initialize", { clientInfo: { name: "agent-smith", version: "1" }, capabilities: { experimentalApi: true } });
+    await request("initialize", { clientInfo: { name: "orchestrate", version: "1" }, capabilities: { experimentalApi: true } });
     server.stdin.write(JSON.stringify({ method: "initialized", params: {} }) + "\n");
     const settledTurn = async (id, allowFailed) => {
       const page = await request("thread/turns/list", { threadId: id, limit: 1, sortDirection: "desc", itemsView: "notLoaded" });
@@ -303,7 +303,7 @@ export async function runCodex(id, chain, action, { terminationGraceMs = 5000 } 
       }
     }
     const tempRoot = fs.realpathSync(os.tmpdir());
-    temp = fs.mkdtempSync(path.join(tempRoot, "agent-smith-codex-"));
+    temp = fs.mkdtempSync(path.join(tempRoot, "orchestrate-codex-"));
     const probe = path.join(temp, "permission-probe.mjs");
     // Writes are synchronous: on Linux, Codex's seccomp filter drops a sandboxed Node child's async stdout and stderr
     // when they are the socketpair Node's spawn gives it, so the proof and every failure would vanish.

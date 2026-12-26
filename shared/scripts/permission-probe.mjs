@@ -18,7 +18,7 @@ const gitDir = fs.realpathSync(git(["rev-parse", "--path-format=absolute", "--gi
 const common = fs.realpathSync(git(["rev-parse", "--path-format=absolute", "--git-common-dir"]));
 const dirs = [...new Set([gitDir, path.join(common, "objects"), path.join(common, "refs"), path.join(common, "refs/heads"), ...(fs.existsSync(path.join(common, "logs")) ? [path.join(common, "logs")] : [])])];
 for (const dir of dirs) {
-  const file = path.join(fs.realpathSync(dir), ".agent-smith-probe-" + crypto.randomUUID());
+  const file = path.join(fs.realpathSync(dir), ".orchestrate-probe-" + crypto.randomUUID());
   let fd;
   try { fd = fs.openSync(file, "wx", 0o600); fs.writeSync(fd, "permission probe"); }
   finally { if (fd !== undefined) { fs.closeSync(fd); fs.unlinkSync(file); } }
@@ -31,13 +31,13 @@ const fixture = path.join(scratch, "git-proof");
 fs.mkdirSync(fixture);
 try {
   git(["init", "--quiet", "--initial-branch=main", "--separate-git-dir", path.join(fixture, "repo"), fixture]);
-  const identity = ["-c", "user.name=Agent Smith permission probe", "-c", "user.email=agent-smith@example.invalid", ...signing];
+  const identity = ["-c", "user.name=Orchestrate permission probe", "-c", "user.email=orchestrate@example.invalid", ...signing];
   git([...identity, "commit", "--quiet", "--allow-empty", "-m", "chore: initialize permission proof"], fixture);
   const linked = path.join(fixture, "linked");
   git(["worktree", "add", "--quiet", "--detach", linked, "HEAD"], fixture);
   fs.writeFileSync(path.join(linked, "proof.txt"), "child-owned commit proof\\n");
   git(["add", "--", "proof.txt"], linked);
-  git([...identity, "commit", "--quiet", "-m", "test: prove child commit permissions", "-m", "Co-Authored-By: Agent Smith <agent-smith@example.invalid>"], linked);
+  git([...identity, "commit", "--quiet", "-m", "test: prove child commit permissions", "-m", "Co-Authored-By: Orchestrate <orchestrate@example.invalid>"], linked);
   if (git(["log", "-1", "--format=%s"], linked) !== "test: prove child commit permissions") throw new Error("Commit proof was not retained");
   if (git(["status", "--porcelain"], linked)) throw new Error("Commit proof left uncommitted changes");
   fs.writeSync(1, JSON.stringify({ gitDir, commonDir: common, commit: git(["rev-parse", "HEAD"], linked) }) + "\\n");

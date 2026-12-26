@@ -55,8 +55,8 @@ for (const fixture of chains) {
     assert.equal(subject(wt), "chore(demo): start run");
     assert.equal(gw(wt, ["rev-parse", "HEAD^"]), base);
     const held = names(wt);
-    for (const f of ["research.md", changeFile, "agent-smith/meta.json"]) assert.ok(held.includes(`${liveRoot}/demo/${f}`), f);
-    assert.equal(held.includes(`${liveRoot}/demo/agent-smith/run.jsonl`), false, "the first entry is written after the commit");
+    for (const f of ["research.md", changeFile, "orchestrate/meta.json"]) assert.ok(held.includes(`${liveRoot}/demo/${f}`), f);
+    assert.equal(held.includes(`${liveRoot}/demo/orchestrate/run.jsonl`), false, "the first entry is written after the commit");
     assert.ok(held.every((n) => n.startsWith(`${liveRoot}/demo/`)), held.join(", "));
     const [first] = readLogEntries(wt);
     assert.equal(first.startSha, meta.startCommit);
@@ -178,9 +178,9 @@ for (const fixture of chains) {
     const sha = head(wt);
     assert.equal(subject(wt), `chore(demo): step 1 ${firstStep}`);
     const held = names(wt);
-    for (const f of [firstFile, "agent-smith/run.jsonl"]) assert.ok(held.includes(`${liveRoot}/demo/${f}`), f);
+    for (const f of [firstFile, "orchestrate/run.jsonl"]) assert.ok(held.includes(`${liveRoot}/demo/${f}`), f);
     // The commit holds the step's own result; its commit hash lands in the following commit.
-    const committedLog = gw(wt, ["show", `HEAD:${liveRoot}/demo/agent-smith/run.jsonl`]);
+    const committedLog = gw(wt, ["show", `HEAD:${liveRoot}/demo/orchestrate/run.jsonl`]);
     assert.match(committedLog, /"ok":true/);
     assert.doesNotMatch(committedLog, /"commit":/);
     const entries = readLogEntries(wt);
@@ -258,11 +258,11 @@ for (const fixture of chains) {
   test(`${chain}: 3.1 HEAD off the run branch halts before any write`, { skip }, () => {
     const { wt } = freshRun();
     firstDone(wt);
-    gw(wt, ["checkout", "-q", "-b", "agent-smith/other"]);
+    gw(wt, ["checkout", "-q", "-b", "orchestrate/other"]);
     const before = head(wt);
     const res = nextIn(wt);
     assert.equal(res.json.action, "halt", res.stdout);
-    assert.match(res.json.reason, /HEAD is on agent-smith\/other, not on the run branch agent-smith\/demo/);
+    assert.match(res.json.reason, /HEAD is on orchestrate\/other, not on the run branch orchestrate\/demo/);
     assert.equal(head(wt), before);
     assert.equal(Object.hasOwn(readLogEntries(wt)[0], "commit"), false);
   });
@@ -305,7 +305,7 @@ for (const fixture of chains) {
       writeLog(wt, [firstStep, codeStep, "os-verify"].map((step, i) => entry(i + 1, step, { startSha: start, commit: null })));
       fs.mkdirSync(path.join(wt.root, fixture.archiveRoot, wt.id), { recursive: true });
     }
-    writeMetaFile(wt, { chain, id: wt.id, goal: GOAL, archive: true, isolated: true, branch: `agent-smith/${wt.id}`, startCommit: null });
+    writeMetaFile(wt, { chain, id: wt.id, goal: GOAL, archive: true, isolated: true, branch: `orchestrate/${wt.id}`, startCommit: null });
     // The first done halts on the pre-check and writes report.md and meta.json; a step commit takes them by hand.
     const first = nextIn(wt);
     assert.equal(first.json.committed, false, first.stdout);
