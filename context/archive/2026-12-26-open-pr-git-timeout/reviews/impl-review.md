@@ -31,4 +31,4 @@ Evidence: `gitTimeoutOf(config)` and the optional `timeout` on `runGit` match th
 - **Location**: shared/test/README.md:53
 - **Detail**: The row lists what the file covers; the new slow-hook cases (gitTimeoutMs for commit and push, fallback on a non-integer) are not named. The plan lists no README change and the file already has a row, so this is a nicety.
 - **Fix**: Append "the `isolation.gitTimeoutMs` limit on the final commit and push" to the row.
-- **Decision**: PENDING — outside the plan's file list and not a CRITICAL or WARNING; the owner decides whether to extend the row.
+- **Decision**: FIXED on 2026-12-26, approved by the owner before the archive.

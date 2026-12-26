@@ -1,10 +1,10 @@
 ---
 change_id: orchestrate-rename
 title: Rename to orchestrate, migrate old runs and policy, and release (issue 323, stage 3)
-status: impl_reviewed
+status: archived
 created: 2026-12-25
 updated: 2026-12-26
-archived_at: null
+archived_at: 2026-12-26T20:02:02Z
 ---
 
 ## Notes

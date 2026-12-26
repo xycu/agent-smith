@@ -1,10 +1,10 @@
 ---
 change_id: open-pr-git-timeout
 title: Let open-pr.mjs use isolation.gitTimeoutMs for its commit and push
-status: impl_reviewed
+status: archived
 created: 2026-12-26
 updated: 2026-12-26
-archived_at: null
+archived_at: 2026-12-26T20:02:02Z
 ---
 
 ## Notes
