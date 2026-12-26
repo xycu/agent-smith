@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-12-26
+goal: Report a failed final commit at the end of a run (issue 353)
