@@ -70,6 +70,6 @@ The new tests use a real hook with local git and the fake `gh`; no network. Low 
 
 #### Automated
 
-- [ ] 1.1 open-pr tests pass, including the slow-hook tests (fail under a low limit, pass under a higher one)
-- [ ] 1.2 docs/REFERENCE.md no longer says open-pr.mjs has no override
-- [ ] 1.3 agents-md-size and no-recursive-delete guards pass
+- [x] 1.1 open-pr tests pass, including the slow-hook tests (fail under a low limit, pass under a higher one)
+- [x] 1.2 docs/REFERENCE.md no longer says open-pr.mjs has no override
+- [x] 1.3 agents-md-size and no-recursive-delete guards pass
