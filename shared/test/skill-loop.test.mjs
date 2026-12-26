@@ -231,6 +231,10 @@ for (const { id: chain, skill } of chains) {
     assert.match(publication, /On nonzero exit or no JSON object, print `Pull request: NOT pushed, script error\. Branch <branch> is local only/);
     assert.doesNotMatch(setup + publication, /orchestrate\/<change-(?:id|name)>/);
   });
+  test(`${chain}: a failed final commit names commitError and the run worktree`, () => {
+    const publication = source.split("## Pull request (always)")[1].split("\n## ")[0];
+    assert.ok(publication.includes("When `commitError` is not null, print `Pull request: the final commit failed, <commitError>. Uncommitted files remain only in the run worktree <run root>`"));
+  });
   test(`${chain}: cleanup uses saved fresh setup after successful init and before each dispatch`, () => {
     for (const text of [
       "Save original setup JSON verbatim, independently of cleanup",
