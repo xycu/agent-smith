@@ -601,18 +601,18 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [x] 2.1 The tests of the changed files pass
-- [x] 2.2 A leftover old policy file stops every reader and changes nothing
-- [x] 2.3 An OpenSpec run completes without `context/` and with its own policy file
-- [x] 2.4 An override of one chain does not change the other chain
+- [x] 2.1 The tests of the changed files pass — f22b0aeb
+- [x] 2.2 A leftover old policy file stops every reader and changes nothing — f22b0aeb
+- [x] 2.3 An OpenSpec run completes without `context/` and with its own policy file — f22b0aeb
+- [x] 2.4 An override of one chain does not change the other chain — f22b0aeb
 
 ### Phase 3: Stop on unfinished old runs
 
 #### Automated
 
-- [ ] 3.1 The tests of the changed files pass
-- [ ] 3.2 Every command and place stops with the path and changes nothing
-- [ ] 3.3 With an old run and an old policy file, the message about the run comes first
+- [x] 3.1 The tests of the changed files pass
+- [x] 3.2 Every command and place stops with the path and changes nothing
+- [x] 3.3 With an old run and an old policy file, the message about the run comes first
 
 ### Phase 4: Public names
 

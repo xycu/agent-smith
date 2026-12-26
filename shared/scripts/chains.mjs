@@ -14,6 +14,8 @@ export const OLD_POLICY_HALT = `Found ${OLD_POLICY_FILE}, which this version doe
   "Finish open agent-smith runs with the last 1.x release first. " +
   "Then move the keys to context/foundation/orchestrate-policy.json (10x) or openspec/orchestrate-policy.json (OpenSpec), " +
   "remove the old file and commit the change. Nothing was written.";
+export const oldRunHalt = (id, place) => `Change ${id} has an agent-smith run at ${place}. This version cannot continue it. ` +
+  "Finish it with the last 1.x release. If the run has ended, archive the change. Nothing was written.";
 
 // Only readers of finished runs accept the old folder. The new one wins when both exist.
 export function runStateDir(changeDir) {

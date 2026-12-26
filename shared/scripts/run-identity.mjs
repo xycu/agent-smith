@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { DEFAULT_CHAIN, OLD_POLICY_FILE, OLD_POLICY_HALT, STATE_DIR, chainInfo, pluginPolicyFiles } from "./chains.mjs";
+import { CHAINS, DEFAULT_CHAIN, OLD_POLICY_FILE, OLD_POLICY_HALT, OLD_STATE_DIR, STATE_DIR, chainInfo, pluginPolicyFiles } from "./chains.mjs";
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -13,6 +13,18 @@ export function readPolicyObject(file) {
 }
 
 const present = (file) => fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
+
+// Where version 1 kept the live state of a change, relative to the project root, for every chain.
+export const oldRunFiles = (id) => CHAINS.flatMap(({ liveRoot }) =>
+  ["meta.json", "run.jsonl"].map((name) => `${liveRoot}/${id}/${OLD_STATE_DIR}/${name}`));
+
+// The first of those files under `root`, or null. One that cannot be read counts too.
+export function oldRunAt(root, id) {
+  const found = oldRunFiles(id).map((file) => path.join(root, file)).find((file) => {
+    try { return present(file); } catch { return true; }
+  });
+  return found ?? null;
+}
 
 // The policy file of the selected chain under `root`, which may be absent. The file of version 1 stops the caller.
 export function projectPolicyFile(root, chain) {

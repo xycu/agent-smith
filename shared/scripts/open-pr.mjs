@@ -4,13 +4,13 @@
 // It never merges, never reviews, never force-pushes, never deletes a branch, worktree or ref and never writes git config.
 // Prints exactly one JSON object and exits 0 for every runtime outcome; exit 2 is for usage errors only.
 // Plain node: built-ins and standalone helpers only; no router module.
-import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, loadChains } from "./chains.mjs";
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, loadChains, oldRunHalt } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
   ID_RE, DEFAULT_TIMEOUT_MS, GH_HOST, firstLine, spawn, runGh, ghFailure, checkReportArg, capBody, withTempDir, isEntryPoint, withPublicationLock, PublicationSuspended,
 } from "./pr-common.mjs";
-import { readIsolationPolicy, isolationEnabled, runBranch, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
+import { readIsolationPolicy, isolationEnabled, runBranch, oldRunAt, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
 import { gitOperationProblem } from "./git-operation.mjs";
 
 const USAGE = "usage: node open-pr.mjs <change-id> [--chain 10x|openspec] [--report <path>] [--remote <name>] [--base <branch>] [--draft] [--timeout-ms <n>]";
@@ -553,7 +553,9 @@ async function main() {
   let out;
   try {
     await loadChains(opts.chain);
-    out = withPublicationLock(opts.id, () => run(opts));
+    const old = oldRunAt(process.cwd(), opts.id);
+    const reason = old && oldRunHalt(opts.id, old);
+    out = old ? result({ reason, pr: prSkip(reason) }) : withPublicationLock(opts.id, () => run(opts));
   } catch (e) {
     const suspended = e instanceof PublicationSuspended;
     const reason = suspended ? e.message : `internal error: ${firstLine(e?.message) || "unknown"}`;

@@ -15,7 +15,7 @@
 //   (or that of its archive folder) holds chain "openspec" is an OpenSpec run; any other run is 10x.
 //
 // Policy and rules are layered across shared/ and the installed skill folders.
-import { CHAINS, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, OLD_STATE_DIR, chainInfo, chainModule, loadChains, runStateDir } from "./chains.mjs";
+import { CHAINS, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, OLD_STATE_DIR, chainInfo, chainModule, loadChains, oldRunHalt, runStateDir } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -37,6 +37,7 @@ import {
   isolationOn, isolationCheck, worktreeLine, startCommit, stepCommit, resumeTimes, rollback, undoRollback,
   archiveDone, lateUsagePrecheck, lateUsageCommit,
 } from "./isolation.mjs";
+import { oldRunAt } from "./run-identity.mjs";
 import { initPermissionWarnings } from "./init-permissions.mjs";
 import { initUsageWarning, claudeUsagePreflight } from "./init-usage.mjs";
 
@@ -910,6 +911,11 @@ async function main() {
   const requestedMode = flags["provider-mode"];
   if (requestedMode !== undefined && (cmd !== "init" || !["claude", "codex", "split"].includes(requestedMode))) {
     halt("--provider-mode is an init option and needs claude, codex or split. Nothing was written.");
+  }
+  // A run of version 1 stops every command that works on a live run. The other two only read finished ones.
+  if (!["verify-archive", "compare"].includes(cmd)) {
+    const old = oldRunAt(ROOT, id);
+    if (old) halt(oldRunHalt(id, old));
   }
   // The chain owns the path of the project policy, so it is resolved first. verify-archive reads files only.
   const chain = resolveChain(cmd, id, flags);

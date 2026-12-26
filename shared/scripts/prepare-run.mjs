@@ -1,10 +1,10 @@
 // Shared pre-init setup. Router state and recovery remain owned by the router.
-import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, OLD_POLICY_FILE, OLD_POLICY_HALT, STATE_DIR, loadChains } from "./chains.mjs";
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, OLD_POLICY_FILE, OLD_POLICY_HALT, OLD_STATE_DIR, STATE_DIR, loadChains, oldRunHalt } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ID_RE, firstLine, spawn, isEntryPoint } from "./pr-common.mjs";
 import { prepareProjectGates } from "./prepare-run-gates.mjs";
-import { readPolicyObject, readIsolationPolicy, isolationEnabled, integrationBranch, runBranch, runBranchName, validateRunBranch, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
+import { readPolicyObject, readIsolationPolicy, isolationEnabled, integrationBranch, runBranch, runBranchName, validateRunBranch, oldRunAt, oldRunFiles, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
 
 const USAGE = "Usage: prepare-run.mjs <id> [--chain 10x|openspec] [--cleanup]";
 // The timeout regression test lowers the per-call limit to exercise subprocess termination quickly.
@@ -109,8 +109,9 @@ function branchExists(branch) {
 }
 
 // `file` is relative to the top of the repository. Without --full-tree Git reads it relative to the current folder.
-function inTree(commit, file) {
-  return gitText(["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit, "--", `:(literal)${file}`]).split("\0").includes(file);
+function inTree(commit, ...files) {
+  const found = gitText(["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit, "--", ...files.map((file) => `:(literal)${file}`)]).split("\0");
+  return files.find((file) => found.includes(file)) ?? null;
 }
 
 function registeredWorktrees() {
@@ -141,6 +142,29 @@ function savedRunCandidates(opts, prefix, change, common, current) {
     candidates.push({ ...record, meta });
   }
   return candidates;
+}
+
+function refuseOldRun(id, place) {
+  if (place) throw new Error(oldRunHalt(id, place));
+}
+
+function refuseOldRunOnBranch(id, prefix, branch) {
+  if (!branchExists(branch)) return;
+  const file = inTree(`refs/heads/${branch}`, ...oldRunFiles(id).map((name) => `${prefix}${name}`));
+  refuseOldRun(id, file && `branch ${branch}, ${file}`);
+}
+
+// Git keeps the registration of a worktree whose folder is gone, so the branches are always searched too.
+function refuseOldRunElsewhere(id, prefix) {
+  for (const { worktree } of registeredWorktrees()) refuseOldRun(id, oldRunAt(path.resolve(worktree, prefix), id));
+  for (const suffix of ["", "-baseline"]) refuseOldRunOnBranch(id, prefix, `${OLD_STATE_DIR}/${id}${suffix}`);
+}
+
+// With a custom prefix both versions use the same branch. The copy of an interrupted old setup may be incomplete.
+function refuseOldSetup(id, prefix, common, branch) {
+  refuseOldRunOnBranch(id, prefix, branch);
+  const marker = path.join(common, `${OLD_STATE_DIR}-setup-${encodeURIComponent(branch)}.pending`);
+  if (lstat(marker)) throw new Error(`An agent-smith setup of branch ${branch} is not complete, see ${marker}. Finish that setup with the last 1.x release. Nothing was written.`);
 }
 
 function outsidePaths(prefix, change) {
@@ -331,6 +355,7 @@ function pendingOrigin(pending, file) {
 }
 
 async function prepare(opts, result, signal) {
+  refuseOldRun(opts.id, oldRunAt(result.root, opts.id));
   const inside = git(["rev-parse", "--is-inside-work-tree"]);
   if (inside.missing || (inside.status === 128 && /not a git repository/i.test(inside.stderr))) {
     result.case = "opt-out";
@@ -343,6 +368,8 @@ async function prepare(opts, result, signal) {
     result.runRoot = result.root;
     return;
   }
+  const prefix = gitText(["rev-parse", "--show-prefix"]);
+  refuseOldRunElsewhere(opts.id, prefix);
   const config = readIsolationPolicy(result.root, opts.chain);
   const gitDir = gitText(["rev-parse", "--absolute-git-dir"]);
   const common = gitText(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
@@ -361,7 +388,6 @@ async function prepare(opts, result, signal) {
     return;
   }
   const baseBranch = integrationBranch(config, git);
-  const prefix = gitText(["rev-parse", "--show-prefix"]);
   const change = `${chainInfo(opts.chain).liveRoot}/${opts.id}`;
   let invocation = readRunIdentity(path.join(result.root, change));
   if (invocation && !Object.hasOwn(invocation, "isolated") && !Object.hasOwn(invocation, "branch")
@@ -405,6 +431,7 @@ async function prepare(opts, result, signal) {
   // An incomplete checkout may carry a different isolation policy than its origin.
   if (!inRun && current !== branch) checkCurrentPending();
   validateRunBranch(config, opts.id, branch, git, savedBranch);
+  refuseOldSetup(opts.id, prefix, common, branch);
   await withSetupLock(common, branch, async (file) => {
     const registrations = registeredWorktrees();
     const registered = registrations.find((entry) => entry.branch === branch)?.worktree ?? null;
