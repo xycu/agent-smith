@@ -1,6 +1,6 @@
 # ADR-010: Run every change in its own worktree, commit each step, roll back a failed step, and make the first implement attempt cheaper
 
-- **Status:** Accepted (owner, 2026-11-08), amended through Amendment 5. Isolated edits, step commits and scratch rollback have recorded results. The permission prompt and first-attempt savings still need evidence. [Live checks](#live-checks) · [First-attempt experiment](#ab-result)
+- **Status:** Accepted (owner, 2026-11-08), amended through Amendment 5. Isolated edits, step commits and scratch rollback have recorded results. The first-attempt drop is measured and ships for one rung (Amendment 9). The permission prompt still needs evidence. [Live checks](#live-checks) · [First-attempt experiment](#ab-result)
 - **Date:** 2026-11-04
 - **Deciders:** unattended implementation run of change `worktree-step-commits`; the repository owner confirms or changes the readings below
 - **Origin:** change `worktree-step-commits` (`context/changes/worktree-step-commits/change.md`, `plan.md`, `research.md` and `reviews/plan-review.md`). It widens the router's git-write rule in `AGENTS.md` (Hard Rules), which before this change allowed only the pre-archive commit of ADR-003 ("Archive adapter"). That commit is unchanged.
@@ -61,7 +61,7 @@ Rules, written as scenarios (the form of ADR-004):
 
 ### Cheaper first implement attempt
 
-**GIVEN** an isolated run and a step whose template `escalation.firstAttempt.templates` lists **WHEN** that step has no failed entry in the run and no simple-change discount applies **THEN** the router **MUST** lower its tier by `escalation.firstAttempt.drop` before the clamp and the effort floor.
+**GIVEN** an isolated run and a step whose template `escalation.firstAttempt.templates` lists **WHEN** that step has no failed entry in the run, no simple-change discount applies and Amendment 9 does not rule it out **THEN** the router **MUST** lower its tier by `escalation.firstAttempt.drop` before the clamp and the effort floor.
 
 **GIVEN** a first-attempt drop that survived the score shift, the clamp and the floor (the final tier is below the tier the step gets without the drop and without the shift) **WHEN** that attempt fails **THEN** the router **MUST NOT** count the failure for `rigor.fromFailures` or the step budget.
 
@@ -87,7 +87,7 @@ Rules, written as scenarios (the form of ADR-004):
 - File times: each entry of an isolated run records `before.mtimes` for `plan.md`, `reviews/plan-review.md` and `reviews/impl-review.md` (0 when absent). The rollback sets them back after the reset; the undo sets the times the failed step left. A run that starts with a reviewed plan therefore keeps its review fresh after a rolled-back implement, and a rolled-back plan review that rewrote its file runs again.
 - Not rolled back: a `blocked` fallback step, a failed `score` attempt, an entry with `uncommitted` rows (the `implement-retry` step needs those ticks and that code), an entry with `signals.needsHuman` (the run halts on it). What a fallback or a failed score attempt leaves goes into the next successful step's commit; when the next step fails instead, its rollback resets those leftovers too, and its side ref keeps them.
 - `report.md` lists rolled-back and kept steps under `## Rolled-back steps` with their side ref; `status` shows `rolledBack`, `kept` and the short `commit`.
-- `escalation.firstAttempt` ships `drop: 0` while measurement is pending. Projects can set `drop: 1` to enable a one-tier discount for eligible first attempts of `implement`, `implement-segment`, `implement-tdd` and `implement-e2e`. `implement-retry`, re-plans and `fix` never get it. A drop the clamp or the floor absorbed (a tdd or e2e step on the floor, a step on its `minTier`) sets no `cheap` flag, reads `-1 first attempt not applied (clamp or floor)` in `tierWhy`, and its failure counts as usual. A drop that an execution-sum up shift cancels (+1 and -1, so the step runs on the tier it gets without both) sets no `cheap` flag either and reads `-1 first attempt not applied (cancelled by the score shift)`. The retry of a cheap attempt runs two tiers above it.
+- `escalation.firstAttempt` ships `drop: 1` with `fromRungs` limited to `opus/medium` (Amendment 9). It lowers eligible first attempts of `implement`, `implement-segment`, `implement-tdd` and `implement-e2e` by one tier. `implement-retry`, re-plans and `fix` never get it. A drop the clamp or the floor absorbed (a tdd or e2e step on the floor, a step on its `minTier`) sets no `cheap` flag, reads `-1 first attempt not applied (clamp or floor)` in `tierWhy`, and its failure counts as usual. A drop that an execution-sum up shift cancels (+1 and -1, so the step runs on the tier it gets without both) sets no `cheap` flag either and reads `-1 first attempt not applied (cancelled by the score shift)`. The retry of a cheap attempt runs two tiers above it.
 - Intended interactions of a failed cheap attempt (owner decision, review F10): it is neutral only for `rigor.fromFailures` and the step budget. It still counts as a failed implement attempt everywhere else, so the implementation review that follows it runs one tier up (the `struggled` bump), the simple-change discount is withheld for the rest of the run, and the score down shift is blocked for the rest of the run (both read "no failed step").
 
 ## Decisions taken for the owner
@@ -146,7 +146,7 @@ A failed step is reset to its `startSha`, as the change notes decide ("hard-rese
 - A subagent of a live run works in the worktree. The docs say a subagent starts in the main conversation's working directory; an orchestrator that itself runs inside a subagent never carries a `cd` over. The router therefore names the run root in every prompt, and the orchestrator runs each router call with `cd` into it. Row 2.5 subsequently recorded edits confined to the worktree. [Archived isolation check](../../context/archive/2026-11-03-worktree-step-commits/plan.md#progress)
 - Claude Desktop refused native Write into a sibling worktree and beneath the protected `.claude/` directory of a worktree shared with a linked session. The owner session was able to resume linked runs. These observations apply to those Desktop session arrangements. Whether plain `git worktree add` generally qualifies for the documented exemption for Claude's own worktrees under `.claude/worktrees/` remains unverified. Both skills now check native Write in the selected change directory before `init`. [Issue #243](https://github.com/xycu/agent-smith/issues/243) · [Claude Write preflight](../REFERENCE.md#claude-write-preflight)
 - Hooks: git runs no hook on `git add -A`, `write-tree`, `commit-tree` or `update-ref`. A hook on the step commit can stage or write files; the post-commit checks halt on that.
-- Cost: no run has measured whether the cheaper first attempt saves tokens once its failures, retries and redone phases are counted.
+- Cost: the measured saving of the cheaper first attempt includes no failed attempt, so what a failure, its retry and redone phases cost is still unknown (Amendment 9).
 
 ## Live checks
 
@@ -170,7 +170,7 @@ The archived plan records outcomes at the original implementation revisions for 
 
 ## Decision rule
 
-Fixed before any run. The cost claim of the cheaper first attempt is a hypothesis, and no pair has run yet.
+Fixed before any run. Amendment 9 replaced this rule before the runs that decided; the text below is kept as the record.
 
 Each A/B pair is one change run twice from the same `baseSha`, both arms isolated, `escalation.firstAttempt.drop` `0` as the baseline and `1` as the routed side, compared with `compare --unpinned`. The arms alternate which runs first and run close in time. Record each exclusion and its reason. The pair's token total includes every redone phase after a reset. Ship `1` only when all three conditions hold:
 
@@ -182,9 +182,21 @@ Anything else, including fewer than 5 comparable pairs, sets `escalation.firstAt
 
 ## A/B result
 
-**Pending.** The shipped drop is `0` during measurement. Record each pair's change ID and `baseSha`, arm IDs, redacted evidence pointers, versions and configuration, provider mode, run order and timestamps, eligibility and warnings, per-arm outcome and rigor, verified counts and totals, `tokens.byModel`, `tokens.byTier`, `dropPercent`, and applied-drop and rollback observations. Include failed, retried and redone work in the raw dispatch token totals. Count failed implement attempts from executed entries with `step === "implement"` that satisfy `isFailure` (`ok === false && !fallback && !advisory`), including cheap failures and retries. The comparator's aggregate `failedAttempts` covers other roles too. Retain raw runs and evidence privately.
+**The drop ships as `1` for one rung, `opus/medium` to `sonnet/high` (2026-12-26).** Five A/B pairs and one A/A pair ran with an amended design. The rule that decided is in [Amendment 9](#amendment-9--cost-rule-result-and-scope-of-the-first-attempt-drop-2026-12-26).
 
-Record the decision using the first five eligible A/B pairs and an eligible A/A control. Keep `0` for an adverse or inconclusive outcome, including an exhausted sample, missing A/A control or unresolved routed noncompletion. Align the policy and documentation with the result and the host, mode and usage scope tested. If `1` returns, update the shipped-default regression and keep both explicit `0` and `1` cases. Run the focused tests and the recorded local closeout suite before marking the decision complete. [Change record and closeout command](../../context/changes/first-attempt-drop-unmeasured/change.md) · [Separate scorer experiment](ADR-007-llm-complexity-scorer-as-a-routed-step.md#ab-result)
+All arms: plugin build of `d3f305de`, Claude Code 2.1.352 in print mode through the capture launcher, mode `claude`, isolated, disposable repositories at base `19abbfc1731b9ca156ef0c4840ea879b89fd220b`, verified `claude-native` figures. Every arm ended `done` with an approved review at rigor `standard`, needed one implement attempt and passed its own tests and a fixed test. All pairs were `comparable: true`, with the warnings `baseline-unpinned` and, for A/B, `provenance-differs:escalation`. Times are UTC on 2026-12-26. Costs are list prices in USD for the steps after the plan review, and for the whole run with the orchestrator.
+
+| Pair | Start `0` / `1` | Tokens `0` / `1` | `dropPercent` | Steps `0` / `1` | Saving | Whole run `0` / `1` | Saving |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `slug-prefix` | 13:12 / 13:17 | 1,901,260 / 1,571,320 | 17.35 | 1.3842 / 0.9304 | 32.8% | 2.0370 / 1.5966 | 21.6% |
+| `slug-options` | 13:33 / 13:29 | 1,826,612 / 1,410,347 | 22.78 | 1.3377 / 0.8990 | 32.8% | 1.9992 / 1.6291 | 18.5% |
+| `slug-unique` | 15:30 / 15:36 | 1,562,407 / 1,655,510 | -5.96 | 1.2810 / 0.9638 | 24.8% | 1.9212 / 1.6490 | 14.2% |
+| `slug-cli` | 15:46 / 15:40 | 1,508,688 / 2,843,989 | -88.51 | 1.2630 / 1.2182 | 3.5% | 2.0197 / 2.0318 | -0.6% |
+| `slug-trim` | 15:50 / 15:54 | 1,625,414 / 1,392,772 | 14.31 | 1.2145 / 0.8531 | 29.8% | 1.8608 / 1.5118 | 18.8% |
+| **Median A/B** | | | **14.31** | | **29.8%** | **1.9992 / 1.6291** | **18.5%** |
+| A/A `slug-prefix`, `0` / `0` | 13:20 / 13:25 | 1,800,783 / 1,619,749 | 10.05 | 1.3000 / 1.2971 | 0.2% | 1.9814 / 1.9742 | 0.4% |
+
+An earlier design was stopped after three changes. Each arm made its own plan and review there, so chance decided the implement tier. Its runs are no evidence for the decision. All runs together cost 39.11 USD. [Evidence folder](../../context/changes/first-attempt-drop-unmeasured/evidence/cohort-stage-2-results.md) · [Separate scorer experiment](ADR-007-llm-complexity-scorer-as-a-routed-step.md#ab-result)
 
 ## Amendment 1: the step commit records the code it takes (change step-commit-code-under-chore)
 
@@ -275,3 +287,44 @@ Finish any `copyComplete` recovery with a version that understands it (Amendment
 ## Note of 2026-12-26 — Names and old runs
 
 Since version 2 the default branch prefix is `orchestrate/`, the worktree is `.claude/worktrees/orchestrate-<id>` and the snapshots lie under `refs/orchestrate/`. Setup stops when it finds a run of version 1 in a worktree or on a branch. [ADR-026, Amendment 4](ADR-026-shared-core-and-chain-interface.md#amendment-4--public-names-and-migration-2026-12-26)
+
+## Amendment 9 — Cost rule, result and scope of the first-attempt drop (2026-12-26)
+
+The owner approved this design in steps. Each version was committed before the runs it covers. The amendment of stage 2 came after the results of stage 1.
+
+### What changed in the experiment
+
+- **Shared start.** Both arms of a pair start from the same plan and plan review, byte for byte, and the router begins at implement.
+- **Cost decides.** The drop saves through a cheaper model, so the figure of a pair is the list-price cost of every executed step after the shared start. `compare` still has to report `comparable: true` with verified usage.
+- **Fixed tests.** The examples of each `change.md` run as a test against both arms.
+- **Stage 2 setup.** The three new plans had a review without a warning, which already lowers implement by one tier. Both arms therefore ran with `escalation.cleanReviewDrop: 0`, which restores the comparison of `opus/medium` with `sonnet/high`.
+
+### Decision
+
+The drop ships only if all four conditions hold. All four held.
+
+| Condition | Result |
+| --- | --- |
+| The median cost saving of the five A/B pairs is above 0 and above the A/A difference | 29.8% against 0.2% |
+| In every pair the routed arm has at most one more failed implement attempt | no failed attempt in any arm |
+| No routed arm halts, ends at a higher rigor or fails the fixed test where its baseline does not | none did |
+| The median cost of the whole run is not higher with the drop | 1.63 against 2.00 USD |
+
+The token condition of the first rule holds as well, by a small margin: a median `dropPercent` of 14.31 against 10.05 in the A/A pair.
+
+### Rules
+
+**GIVEN** `escalation.firstAttempt.fromRungs` lists ladder rungs **WHEN** the tier of the step before the drop is on another rung **THEN** the router **MUST NOT** apply the drop. `null` allows any rung.
+
+**GIVEN** the discount for a clean plan review (`escalation.cleanReviewDrop`) applies **WHEN** the router computes the first implement attempt **THEN** it **MUST NOT** add the first-attempt drop.
+
+The shipped list holds `opus` at `medium` only, because that is the one rung the experiment measured. A plan of three to five phases whose review had a warning gets there. Smaller plans, plans of six or more phases and OpenAI steps keep their tier.
+
+### Limits
+
+- All five tasks are small three-phase changes to one module. Larger changes were not measured.
+- No cheap attempt failed, so the cost of a failed one was not measured.
+- `slug-cli` saved almost nothing: its review cost more than the baseline's and fixed one warning.
+- Three `slug-prefix` arms with drop `0` differed by up to 6.7%, more than the A/A pair shows.
+
+To turn the drop off, set `{ "escalation": { "firstAttempt": { "drop": 0 } } }` in the project policy file.

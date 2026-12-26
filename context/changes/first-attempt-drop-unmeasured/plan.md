@@ -149,6 +149,6 @@ Deploy the interim policy and its docs together. Existing project overrides keep
 
 #### Manual
 
-- [ ] 2.1 Qualify the exact live host and provider mode with verified step-tree figures
-- [ ] 2.2 Record the five eligible A/B pairs and A/A control in ADR-010, or document exclusions and an exhausted or stopped measurement
-- [ ] 2.3 Apply the ADR-010 decision rule, reconcile policy and docs, and record passing local closeout tests
+- [x] 2.1 Qualify the exact live host and provider mode with verified step-tree figures — evidence: evidence/cohort-stage-1-results.md
+- [x] 2.2 Record the five eligible A/B pairs and A/A control in ADR-010, or document exclusions and an exhausted or stopped measurement — evidence: evidence/cohort-stage-2-results.md
+- [x] 2.3 Apply the ADR-010 decision rule, reconcile policy and docs, and record passing local closeout tests — evidence: evidence/cohort-stage-2-results.md

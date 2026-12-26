@@ -14,7 +14,7 @@ Two plugins for Claude Code and Codex. `10x-orchestrate` runs the 10xDevs workfl
 - 🎚️ **Rigor that fits.** `lean`, `standard` or `thorough`, rising with risk: more research, scoring and checks where they pay off.
 - 🔍 **Proof for manual checks.** Evidence saved for every Manual row it proves (10xDevs).
 - 📊 **A report to share.** Model, tokens and result per step, posted to your PR with `--pr-comment`.
-- 📉 **Compare token usage.** Use `compare` to measure a routed run against a baseline. The first-attempt discount defaults to `0` while its experiment is pending. [First-attempt experiment](docs/ADR/ADR-010-run-worktree-step-commits-and-rollback.md#ab-result)
+- 📉 **Compare token usage.** Use `compare` to measure a routed run against a baseline. On five small changes, starting `implement` one tier lower cut the cost of the steps after the plan by a median of 30%. The router now does this for the one tier it was measured on. [First-attempt result](docs/ADR/ADR-010-run-worktree-step-commits-and-rollback.md#ab-result)
 - ⏯️ **Resume anytime.** Run the same command again and it picks up where it stopped.
 - 🔧 **Yours to tune.** Dependency-free Node.js router, every threshold in a policy file.
 

@@ -1,5 +1,5 @@
 import { chainModule, installedChains } from "./chains.mjs";
-import { goalClass, isFailure, isObject, trailingFailures } from "./state.mjs";
+import { goalClass, isFailure, isObject, providerOf, trailingFailures } from "./state.mjs";
 
 // A change is simple when the plan stays small and nothing has failed yet.
 // Any failed step ends the discount for the rest of the run.
@@ -98,7 +98,7 @@ export function tierFor(d, log, policy, plan, meta, level, context = null) {
     return { final, notes };
   };
   // The cheaper first attempt of an isolated run (a failed one is rolled back): the retry pays the failure bump on the base.
-  const drop = firstAttemptDrop(d, log, policy, meta, fails, discount);
+  const drop = firstAttemptDrop(d, log, policy, meta, fails, discount, tier);
   tier -= drop;
   // The score shift goes in before settle, so the clamp and, for interactive steps, the effort floor bound it.
   // The first-attempt drop counts as a discount for its guards: no down shift stacks on it.
@@ -132,13 +132,20 @@ export function tierFor(d, log, policy, plan, meta, level, context = null) {
 }
 
 // The tier drop of a first attempt (escalation.firstAttempt), or 0. Only in an isolated run, for a listed template, when
-// the step has no earlier failed entry and no trailing failure, and no simple-change discount applies. A `drop` that is
-// not a positive integer, or a block of another shape, turns it off.
-function firstAttemptDrop(d, log, policy, meta, fails, discount) {
+// the step has no earlier failed entry and no trailing failure, and neither the simple-change discount nor the discount
+// for a clean plan review (a negative bump) applies. `fromRungs` lists the ladder rungs a drop may start from; null means
+// any. A `drop` that is not a positive integer, or a block of another shape, turns it off.
+function firstAttemptDrop(d, log, policy, meta, fails, discount, tier) {
   const cfg = policy.escalation?.firstAttempt;
   if (meta.isolated !== true || !isObject(cfg) || !Number.isInteger(cfg.drop) || cfg.drop <= 0) return 0;
   if (!Array.isArray(cfg.templates) || !cfg.templates.includes(d.template ?? d.step)) return 0;
-  if (fails !== 0 || discount > 0 || log.some((e) => e.step === d.step && isFailure(e))) return 0;
+  if (fails !== 0 || discount > 0 || d.bump < 0 || log.some((e) => e.step === d.step && isFailure(e))) return 0;
+  if (cfg.fromRungs != null) {
+    const rung = policy.ladder[tier];
+    const listed = Array.isArray(cfg.fromRungs) && rung && cfg.fromRungs.some((r) =>
+      providerOf(r) === providerOf(rung) && r?.model === rung.model && r?.effort === rung.effort);
+    if (!listed) return 0;
+  }
   return cfg.drop;
 }
 

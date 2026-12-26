@@ -1,5 +1,5 @@
-// With drop: 1, escalation.firstAttempt drops the first attempt of a listed implement template one tier in an
-// isolated run. A failed cheap attempt is neutral for rigor and the step budget. The retry pays the failure bump on
+// escalation.firstAttempt drops the first attempt of a listed implement template one tier in an isolated run. The shipped
+// policy does so only from the rungs in fromRungs. A failed cheap attempt is neutral for rigor and the step budget. The retry pays the failure bump on
 // the base tier. An isolated fixture uses a real linked worktree so the router can read the start commit of a step.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +17,10 @@ after(cleanupAll);
 const GOAL = "Add a retry counter to the status output so the report shows how often each step ran again";
 const ONE_WARNING = { findings: "0 critical, 1 warnings" };
 const TWO_PHASES = planText({ phases: 2 });
-const ENABLE_FIRST_ATTEMPT_DROP = { escalation: { firstAttempt: { drop: 1 } } };
+// The drop from any rung, so the rules around it can be tested on the cheap end of the ladder. The shipped policy limits it.
+const ENABLE_FIRST_ATTEMPT_DROP = { escalation: { firstAttempt: { drop: 1, fromRungs: null } } };
+const THREE_PHASES = planText({ phases: 3 });
+const NO_FINDINGS = { findings: "0 critical, 0 warnings" };
 const lastRan = (project) => readLogEntries(project).filter((e) => !e.skipped).at(-1);
 const gitSkip = gitAvailable() ? false : "git is not available";
 
@@ -41,11 +44,11 @@ function linkedWorktree(main) {
 // A run at `rigor` whose plan review waits for its result; `isolated` sets meta.isolated and moves the run into a
 // linked worktree, where the fixture files are committed, so a rollback resets to a commit that holds them. The
 // entries carry a `commit` key, so no step commit runs for them.
-function fixture({ rigor = "standard", isolated = true, plan = TWO_PHASES, review = ONE_WARNING, policy = null, log = null } = {}) {
+function fixture({ rigor = "standard", isolated = true, plan = TWO_PHASES, review = ONE_WARNING, policy = null, log = null, meta: extra = {} } = {}) {
   const main = makeProject({ plan, policy });
   const project = isolated ? linkedWorktree(main) : main;
   writeReview(project, "plan-review", review);
-  const meta = { id: project.id, goal: GOAL, rigor: { level: rigor, requested: rigor } };
+  const meta = { id: project.id, goal: GOAL, rigor: { level: rigor, requested: rigor }, ...extra };
   if (isolated) Object.assign(meta, { isolated: true, branch: `orchestrate/${project.id}`, startCommit: null });
   writeMetaFile(project, meta);
   writeLog(project, log ?? [entry(1, "plan", { commit: null }), pendingEntry(2, "plan-review", { commit: null })]);
@@ -158,11 +161,10 @@ test("5.1 a cheap fallback is no failure: it uses step budget", { skip: gitSkip 
 });
 
 test("5.1 a drop that the clamp absorbed sets no cheap flag and its failure counts for rigor", { skip: gitSkip }, () => {
-  // A clean plan review already moves implement to its minTier of 2.
   const { project, e } = firstImplement({
-    rigor: "lean", review: { findings: "0 critical, 0 warnings" }, policy: ENABLE_FIRST_ATTEMPT_DROP,
+    rigor: "lean", policy: { ...ENABLE_FIRST_ATTEMPT_DROP, steps: { implement: { minTier: 3 } } },
   });
-  assert.equal(e.tier, 2, e.tierWhy);
+  assert.equal(e.tier, 3, e.tierWhy);
   assert.match(e.tierWhy, /-1 first attempt not applied \(clamp or floor\)/);
   assert.equal(Object.hasOwn(e, "cheap"), false);
   writeResult(project, { status: "failed", note: "tests red" });
@@ -185,16 +187,43 @@ test("5.1 the effort floor holds for a tdd step at thorough: no cheap flag", { s
   assert.equal(Object.hasOwn(e, "cheap"), false);
 });
 
-test("5.1 the shipped policy gives an isolated run's first implement attempt its base tier", { skip: gitSkip }, () => {
-  const { e } = firstImplement();
-  assert.equal(e.tier, 3, e.tierWhy);
-  assert.doesNotMatch(e.tierWhy, /first attempt/);
+test("5.1 the shipped policy runs the first attempt on sonnet/high instead of opus/medium", { skip: gitSkip }, () => {
+  const { e } = firstImplement({ plan: THREE_PHASES });
+  assert.deepEqual([e.model, e.effort], ["sonnet", "high"], e.tierWhy);
+  assert.match(e.tierWhy, /^base 3, \+1 for 3 phases, -1 first attempt/);
+  assert.equal(e.cheap, true);
+});
+
+for (const [name, opts, rung] of [
+  ["a two-phase plan stays on sonnet/high", { plan: TWO_PHASES }, ["sonnet", "high"]],
+  ["a six-phase plan stays on opus/high", { plan: planText({ phases: 6 }) }, ["opus", "high"]],
+  ["a clean review of three phases is discounted once", { plan: THREE_PHASES, review: NO_FINDINGS }, ["sonnet", "high"]],
+  ["a clean review of six phases is discounted once", { plan: planText({ phases: 6 }), review: NO_FINDINGS }, ["opus", "medium"]],
+]) {
+  test(`5.1 the shipped policy adds no first-attempt drop: ${name}`, { skip: gitSkip }, () => {
+    const { e } = firstImplement(opts);
+    assert.deepEqual([e.model, e.effort], rung, e.tierWhy);
+    assert.doesNotMatch(e.tierWhy, /first attempt/);
+    assert.equal(Object.hasOwn(e, "cheap"), false);
+  });
+}
+
+test("5.1 the shipped policy leaves an OpenAI step on its tier: fromRungs names Claude rungs", { skip: gitSkip }, () => {
+  const { e } = firstImplement({ plan: THREE_PHASES, meta: { host: "codex", providerMode: "codex" } });
+  assert.equal(e.provider, "openai");
+  assert.equal(e.tier, 4, e.tierWhy);
   assert.equal(Object.hasOwn(e, "cheap"), false);
 });
 
-test("5.1 explicit drop 0 turns it off", { skip: gitSkip }, () => {
-  const { e } = firstImplement({ policy: { escalation: { firstAttempt: { drop: 0 } } } });
+test("5.1 no drop on top of the clean-review discount, from any rung", { skip: gitSkip }, () => {
+  const { e } = firstImplement({ plan: THREE_PHASES, review: NO_FINDINGS, policy: ENABLE_FIRST_ATTEMPT_DROP });
   assert.equal(e.tier, 3, e.tierWhy);
+  assert.doesNotMatch(e.tierWhy, /first attempt/);
+});
+
+test("5.1 explicit drop 0 turns it off", { skip: gitSkip }, () => {
+  const { e } = firstImplement({ plan: THREE_PHASES, policy: { escalation: { firstAttempt: { drop: 0 } } } });
+  assert.equal(e.tier, 4, e.tierWhy);
   assert.doesNotMatch(e.tierWhy, /first attempt/);
   assert.equal(Object.hasOwn(e, "cheap"), false);
 });

@@ -27,7 +27,7 @@
   "escalation": {
     "perFailure": 1,
     "maxAttemptsPerStep": 3,
-    "firstAttempt": { "drop": 0, "templates": [] }
+    "firstAttempt": { "drop": 1, "fromRungs": [{ "model": "opus", "effort": "medium" }], "templates": [] }
   },
   "rigor": {
     "levels": ["lean", "standard", "thorough"],
