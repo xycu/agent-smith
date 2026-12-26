@@ -146,6 +146,20 @@ test("removeTree refuses an empty path, the root, home, the cwd and their ancest
   assert.throws(() => removeTree("."), /refusing/);
 });
 
+test("removeTree refuses a folder that holds the current folder under a name starting with two dots", () => {
+  const base = fs.realpathSync(scratch());
+  const current = path.join(base, "..b", "c");
+  fs.mkdirSync(current, { recursive: true });
+  const before = process.cwd();
+  process.chdir(current);
+  try {
+    assert.throws(() => removeTree(base), /refusing/);
+  } finally {
+    process.chdir(before);
+  }
+  assert.equal(fs.existsSync(current), true, "nothing was deleted");
+});
+
 // Guard (ADR-016): no recursive or forced directory delete in the files agents follow or run.
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(SKILL_DIR, "../..");
