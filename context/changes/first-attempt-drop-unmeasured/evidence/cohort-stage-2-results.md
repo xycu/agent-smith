@@ -39,3 +39,7 @@ The A/A pair differed by 0.2% after the plan and 0.4% on the whole run. The thre
 ## Cost
 
 Stage 2 cost 14.52 USD: 3.53 for the plans and 10.99 for the arms. Both designs together cost 39.11 of 50 USD.
+
+## Closeout tests
+
+The full suite ran locally on commit `00b30a92` on 2026-12-26 with Node's test runner: 2859 tests, 2856 passed, 0 failed, 3 skipped. A build of that commit, asked for the first step without models, chose implement on `sonnet` at `high` for the two stage 1 plans with a warning, and kept the tier for the three stage 2 plans with a clean review.
