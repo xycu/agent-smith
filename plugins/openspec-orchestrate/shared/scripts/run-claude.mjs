@@ -27,7 +27,7 @@ const denied = reason => ({ hookSpecificOutput: { hookEventName: "PreToolUse", p
 const CLAUDE_MIN_VERSION = "2.1.304";
 
 function capabilityProbe(required, scorer) {
-  const scratch = fs.mkdtempSync(path.join(required.paths.change, ".agent-smith-probe-"));
+  const scratch = fs.mkdtempSync(path.join(required.paths.change, ".orchestrate-probe-"));
   try {
     // A cancelled preflight keeps the lock and so this folder; git then ignores the folder and everything in it.
     fs.writeFileSync(path.join(scratch, ".gitignore"), "*\n", { flag: "wx" });
@@ -232,13 +232,13 @@ export async function runClaude(id, chain, action) {
           if (["PreToolUse","SessionStart","SubagentStart","SubagentStop","Stop"].includes(e.hook_event)) fail("Claude session guard failed.");
           return;
         }
-        if (e.hook_event === "PreToolUse" && !envelope.launched && e.stderr?.trim() === "agent-smith-bash " + session + " " + digest(probe.reject)) {
+        if (e.hook_event === "PreToolUse" && !envelope.launched && e.stderr?.trim() === "orchestrate-bash " + session + " " + digest(probe.reject)) {
           let decision;
           try { decision = JSON.parse(e.stdout).hookSpecificOutput; } catch { /* unrelated hook output */ }
           if (decision?.permissionDecision === "deny" && decision.permissionDecisionReason?.includes("Step publication belongs")) proven.add("denial");
         }
-        if (!e.stderr?.startsWith("agent-smith-hook ")) return;
-        const record = JSON.parse(e.stderr.slice("agent-smith-hook ".length));
+        if (!e.stderr?.startsWith("orchestrate-hook ")) return;
+        const record = JSON.parse(e.stderr.slice("orchestrate-hook ".length));
         if (record.session !== session || record.event !== e.hook_event) fail("Mismatched Claude lifecycle receipt.");
         switch (record.event) {
           case "SessionStart":

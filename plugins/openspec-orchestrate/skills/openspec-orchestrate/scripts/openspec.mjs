@@ -103,7 +103,7 @@ export function readVerdict(file) {
   try { st = fs.lstatSync(file); } catch { return { ok: false, error: "missing or unreadable" }; }
   if (!st.isFile()) return { ok: false, error: "not a regular file" };
   if (st.size > VERIFY_MAX_BYTES) return { ok: false, error: `larger than ${VERIFY_MAX_BYTES} bytes` };
-  // verify.md lives in <change>/agent-smith/, so its real path must lie inside the real change folder.
+  // verify.md lives in <change>/orchestrate/, so its real path must lie inside the real change folder.
   const text = readGuarded(file, path.dirname(path.dirname(file)), VERIFY_MAX_BYTES);
   if (text === null) return { ok: false, error: "missing, unreadable or outside the change folder" };
   const lines = text.replace(/^﻿/, "").split(/\r?\n/);
@@ -195,12 +195,12 @@ export function decideOpenspec(p, log, policy, meta) {
   const file = rel(p.verify);
   const read = readVerdict(p.verify);
   if (!read.ok) {
-    return { halt: `The OpenSpec verify verdict cannot be read from ${file}: ${read.error}. Needs a human: fix the file, then run ${pluginIdentity().command("openspec-pipeline")} ${id} again.` };
+    return { halt: `The OpenSpec verify verdict cannot be read from ${file}: ${read.error}. Needs a human: fix the file, then run ${pluginIdentity().command("openspec-orchestrate")} ${id} again.` };
   }
   if (read.verdict !== "FAIL") return { done: true, reason: `OpenSpec verify ${read.verdict}` };
   const loops = ran.filter((e) => e.step === "os-apply" && e.template === "os-apply-fix" && e.ok === true).length;
   if (loops >= policy.limits.maxFixLoops) {
-    let text = `OpenSpec verify FAIL after ${loops} fix loops. Needs a human. Fix the issues, set the first lines of ${file} to "Verdict: PASS" and "Critical: 0", and remove the \`- \` lines under \`## Critical\`. Then run ${pluginIdentity().command("openspec-pipeline")} ${id} again.`;
+    let text = `OpenSpec verify FAIL after ${loops} fix loops. Needs a human. Fix the issues, set the first lines of ${file} to "Verdict: PASS" and "Critical: 0", and remove the \`- \` lines under \`## Critical\`. Then run ${pluginIdentity().command("openspec-orchestrate")} ${id} again.`;
     if (meta.isolated === true) text += " Commit the edit in the run worktree first: a failed step rolls back uncommitted edits.";
     return { halt: text };
   }

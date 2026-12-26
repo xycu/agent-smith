@@ -4,20 +4,20 @@
 // It never merges, never reviews, never force-pushes, never deletes a branch, worktree or ref and never writes git config.
 // Prints exactly one JSON object and exits 0 for every runtime outcome; exit 2 is for usage errors only.
 // Plain node: built-ins and standalone helpers only; no router module.
-import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, loadChains } from "./chains.mjs";
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, OLD_STATE_DIR, STATE_DIR, loadChains, oldRunHalt } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
   ID_RE, DEFAULT_TIMEOUT_MS, GH_HOST, firstLine, spawn, runGh, ghFailure, checkReportArg, capBody, withTempDir, isEntryPoint, withPublicationLock, PublicationSuspended,
 } from "./pr-common.mjs";
-import { readIsolationPolicy, isolationEnabled, runBranch, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
+import { readIsolationPolicy, isolationEnabled, runBranch, oldRunAt, readRunIdentity, validateRunIdentity } from "./run-identity.mjs";
 import { gitOperationProblem } from "./git-operation.mjs";
 
 const USAGE = "usage: node open-pr.mjs <change-id> [--chain 10x|openspec] [--report <path>] [--remote <name>] [--base <branch>] [--draft] [--timeout-ms <n>]";
 const REMOTE_RE = /^[A-Za-z0-9._][A-Za-z0-9._-]*$/;
 const BRANCH_RE = /^[A-Za-z0-9._][A-Za-z0-9._/-]*$/;
 const GIT_TIMEOUT_MS = 120000;
-const BRANCH_PREFIX = "agent-smith/";
+const BRANCH_PREFIX = "orchestrate/";
 const TITLE_CAP = 256;
 const COMMIT_MESSAGE = (id) => `chore(${id}): final run state`;
 
@@ -32,13 +32,13 @@ export function coAuthorLine(policy) {
   return ok(c.name) && ok(c.email) ? `Co-Authored-By: ${c.name.trim()} <${c.email.trim()}>` : null;
 }
 
-// coAuthor of the plugin policy.json and the project override, merged as the router's deepMerge does: an override
+// coAuthor of the plugin policy.json and the project override of the chain, merged as the router's deepMerge does: an override
 // object is merged into the default object, any other override value (null included) replaces it.
 // An unreadable file or bad JSON counts as no key.
-function readCoAuthor() {
+function readCoAuthor(chain) {
   const read = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } };
   const plugin = read(path.resolve(import.meta.dirname, "../policy.json"));
-  const override = read(path.join("context", "foundation", "agent-smith-policy.json"));
+  const override = read(chainInfo(chain).policyFile);
   const plain = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
   const has = (o) => plain(o) && Object.hasOwn(o, "coAuthor");
   const base = has(plugin) ? plugin.coAuthor : null;
@@ -141,7 +141,7 @@ function checkIsolated(opts) {
   let expected = null;
   let config;
   try {
-    config = readIsolationPolicy(process.cwd());
+    config = readIsolationPolicy(process.cwd(), opts.chain);
     if (!isolationEnabled(config)) return { skip: "run is not isolated: isolation.require is not true", branch };
     const meta = readRunIdentity(changeDir(opts));
     if (meta) {
@@ -213,7 +213,7 @@ function ancestorCounts(prefix) {
 
 function automaticBase(name, branch, config, defaultBranch) {
   if (typeof name !== "string" || !name || name === "HEAD" || name === branch
-    || name.startsWith("-") || name.startsWith(BRANCH_PREFIX)) return false;
+    || name.startsWith("-") || name.startsWith(BRANCH_PREFIX) || name.startsWith(`${OLD_STATE_DIR}/`)) return false;
   const prefix = config.branchPrefix ?? BRANCH_PREFIX;
   if (name.startsWith(prefix)) {
     if (prefix.endsWith("/") || prefix.endsWith("-")) return false;
@@ -338,7 +338,7 @@ function secretStop(remote, ref, leftovers = []) {
 
 // Commits what the worktree holds after the router's last write, unless a new file has a secret name.
 // On failure it unstages only what its own add staged.
-function commitLeftovers(id) {
+function commitLeftovers(id, chain) {
   const operation = gitOperationProblem((args) => runGit(args, { encoding: "buffer" }));
   if (operation) return { committed: false, error: operation };
   const status = runGit(["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"]);
@@ -353,7 +353,7 @@ function commitLeftovers(id) {
     unstage(added);
     return { committed: false, error: gitError(add, "git add") };
   }
-  const trailer = readCoAuthor();
+  const trailer = readCoAuthor(chain);
   const commit = runGit(["commit", "-q", "-m", COMMIT_MESSAGE(id), ...(trailer ? ["--trailer", trailer] : [])]);
   if (commit.status !== 0) {
     unstage(added);
@@ -380,7 +380,7 @@ function changeDir(opts) {
 }
 
 function reportPath(opts) {
-  return opts.report ?? path.join(changeDir(opts), "agent-smith", "report.md");
+  return opts.report ?? path.join(changeDir(opts), STATE_DIR, "report.md");
 }
 
 function readFile(file) {
@@ -426,7 +426,7 @@ export function prTitleFor(id, text, subjects) {
 }
 
 export function markerFor(id) {
-  return `<!-- agent-smith:pr change=${id} -->`;
+  return `<!-- orchestrate:pr change=${id} -->`;
 }
 
 // Marker line, blank line, the report lines before its first table row, mentions neutralized, capped like pr-comment.mjs.
@@ -519,7 +519,7 @@ function run(opts) {
     const reason = "no commits on the run branch";
     return result({ ...base0, base, reason, pr: prSkip(reason), manual: `nothing to push: no commit beyond ${base}` });
   }
-  const left = commitLeftovers(opts.id);
+  const left = commitLeftovers(opts.id, opts.chain);
   const committed = {
     committed: left.committed, commit: left.commit ?? null, commitError: left.error ?? null,
     swept: left.committed === true ? sweptOf(opts, top) : null,
@@ -553,7 +553,9 @@ async function main() {
   let out;
   try {
     await loadChains(opts.chain);
-    out = withPublicationLock(opts.id, () => run(opts));
+    const old = oldRunAt(process.cwd(), opts.id);
+    const reason = old && oldRunHalt(opts.id, old);
+    out = old ? result({ reason, pr: prSkip(reason) }) : withPublicationLock(opts.id, () => run(opts));
   } catch (e) {
     const suspended = e instanceof PublicationSuspended;
     const reason = suspended ? e.message : `internal error: ${firstLine(e?.message) || "unknown"}`;

@@ -1,6 +1,6 @@
 {
   "name": "openspec-orchestrate",
-  "version": "1.21.1",
+  "version": "2.0.0",
   "description": "Run the OpenSpec pipeline with a dedicated subagent and model routing for each step.",
   "keywords": [
     "openspec",

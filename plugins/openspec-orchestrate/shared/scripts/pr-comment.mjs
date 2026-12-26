@@ -3,12 +3,13 @@
 // Opt-in: the orchestrator runs it only for a run started with --pr-comment. The router never calls it.
 // Prints exactly one JSON object and exits 0 for every runtime outcome; exit 2 is for usage errors only.
 // Plain node: built-ins and the standalone helpers in pr-common.mjs; no router module.
-import { chainInfo, loadChains } from "./chains.mjs";
+import { chainInfo, loadChains, oldRunHalt, STATE_DIR } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
   ID_RE, DEFAULT_TIMEOUT_MS, GH_HOST, firstLine, runGh, ghFailure, checkReportArg, capBody, withTempDir, isEntryPoint, withPublicationLock, PublicationSuspended,
 } from "./pr-common.mjs";
+import { oldRunAt } from "./run-identity.mjs";
 
 const USAGE = "usage: node pr-comment.mjs <change-id> [--report <path>] [--pr <url>] [--timeout-ms <n>]";
 const PR_URL_RE = /^https:\/\/([^/]+)\/([^/]+)\/([^/]+)\/pull\/(\d+)/;
@@ -70,7 +71,7 @@ function skip(reason, pr = null) {
 }
 
 function readReport(opts) {
-  const defaultPath = path.join(chainInfo().liveRoot, opts.id, "agent-smith", "report.md");
+  const defaultPath = path.join(chainInfo().liveRoot, opts.id, STATE_DIR, "report.md");
   const file = opts.report ?? defaultPath;
   let text = null;
   try {
@@ -78,7 +79,7 @@ function readReport(opts) {
   } catch { /* text stays null */ }
   if (text === null) {
     const hint = opts.report === null
-      ? ` (after an archive pass --report ${chainInfo().archiveRoot}/<date>-${opts.id}/agent-smith/report.md)`
+      ? ` (after an archive pass --report ${chainInfo().archiveRoot}/<date>-${opts.id}/${STATE_DIR}/report.md)`
       : "";
     return { skip: `report not found: ${file}${hint}` };
   }
@@ -108,7 +109,7 @@ function findPullRequest(opts) {
 }
 
 function markerFor(id) {
-  return `<!-- agent-smith:pr-report change=${id} -->`;
+  return `<!-- orchestrate:pr-report change=${id} -->`;
 }
 
 // Marker line, blank line, report with mentions neutralized and capped.
@@ -196,7 +197,8 @@ async function main() {
   let out;
   try {
     await loadChains(opts.report === null ? chainInfo().id : undefined);
-    out = withPublicationLock(opts.id, () => run(opts));
+    const old = oldRunAt(process.cwd(), opts.id);
+    out = old ? skip(oldRunHalt(opts.id, old)) : withPublicationLock(opts.id, () => run(opts));
   } catch (e) {
     out = skip(e instanceof PublicationSuspended ? e.message : `internal error: ${firstLine(e?.message) || "unknown"}`);
   }

@@ -244,7 +244,7 @@ function legacyReviewProblem(file, attempt, policy) {
   try {
     let commit = attempt.startSha;
     if (attempt.kept) {
-      if (!ref.startsWith("refs/agent-smith/")) throw new Error("invalid snapshot ref");
+      if (!ref.startsWith("refs/orchestrate/")) throw new Error("invalid snapshot ref");
       const result = runGit(["rev-parse", "--verify", `${ref}^{commit}`], { timeout });
       if (result.status !== 0) throw new Error(`cannot read snapshot: ${gitMessage(result)}`);
       commit = result.stdout.trim();
@@ -304,7 +304,7 @@ function openFindingsHalt(label, skillName, file, oc, policy, meta) {
     text += ` Plus ${oc.unparsed} counted in the Findings header with no ### F<n> block: add a block with a Decision line for each, or lower the header count.`;
   }
   const words = joinWords([...openFindingsConfig(policy).closed]);
-  text += ` Set each finding's Decision in ${rel} (${words}) or triage with /${skillName} ${rel}, then run ${pluginIdentity().command("10x-pipeline")} ${meta.id} again.`;
+  text += ` Set each finding's Decision in ${rel} (${words}) or triage with /${skillName} ${rel}, then run ${pluginIdentity().command("10x-orchestrate")} ${meta.id} again.`;
   if (meta.isolated === true) text += " Commit the edit in the run worktree first: a failed step rolls back uncommitted edits.";
   return { halt: text };
 }

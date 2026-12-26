@@ -1,11 +1,11 @@
 {
-  "name": "agent-smith-plugins",
+  "name": "10x-orchestrate",
   "owner": {
     "name": "xycu"
   },
   "metadata": {
-    "version": "1.21.1",
-    "description": "Preview plugins for the 10xDevs and OpenSpec pipelines."
+    "version": "2.0.0",
+    "description": "Orchestration plugins for the 10xDevs and OpenSpec pipelines."
   },
   "plugins": [
     {

@@ -1,5 +1,5 @@
 import { pluginIdentity } from "./plugin-identity.mjs";
-import { CHAIN_DIRS, SHARED_DIR, SKILL_DIR, DEFAULT_CHAIN, chainModule, installedChains } from "./chains.mjs";
+import { CHAIN_DIRS, SHARED_DIR, SKILL_DIR, DEFAULT_CHAIN, chainInfo, chainModule, installedChains } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -68,7 +68,7 @@ function buildReport(id, meta, fullLog) {
   const outcome = o ? `${o.action}${o.reason ? ` - ${oneLine(o.reason)}` : ""}` : "not ended";
   const tokens = (e) => (typeof e.usage?.totalTokens === "number" ? e.usage.totalTokens : null);
   // The cost estimate, only when the merged policy prices a model; without prices the report is as before.
-  const prices = loadPrices();
+  const prices = loadPrices(meta.chain ?? DEFAULT_CHAIN);
   const cost = prices ? estimateCost(log, prices) : null;
   const rows = log.map((e) => {
     const shown = e.result ? (e.ok ? "ok" : e.fallback ? "fallback" : "failed") : "-";
@@ -364,7 +364,7 @@ export function neutralRetry(p, id, meta, log, policy, visibility = {}, adapter)
       action: "halt",
       reason: `Step ${last.n} (${last.step}) hit its limit of ${cap} neutral reruns after orchestrator faults (limits.maxNeutralRetries). Needs a human. ` +
         "Fix the harness, then either write a result file with the real status (the router verifies the step by its files), " +
-        "or raise limits.maxNeutralRetries in context/foundation/agent-smith-policy.json and write the orchestrator-error result file again, then run next.",
+        `or raise limits.maxNeutralRetries in ${chainInfo(meta.chain).policyFile} and write the orchestrator-error result file again, then run next.`,
       steps: ran.length,
     });
   }
@@ -587,7 +587,7 @@ export function ruleTail(policy, { chain = DEFAULT_CHAIN, step, vars = {}, dirs 
 // The first {name} in a prompt template that the router never fills for it (PROMPT_PLACEHOLDERS, or its own shorter
 // list in narrowPlaceholders()), as a halt text, else null. A template that does not resolve is skipped: checkPrompts
 // reports it with its own text. Never throws.
-export function promptProblem(policy) {
+export function promptProblem(policy, chain) {
   const narrow = narrowPlaceholders();
   const prompts = isObject(policy?.prompts) ? policy.prompts : {};
   for (const template of Object.keys(prompts).filter((key) => key !== "byFile")) {
@@ -601,7 +601,7 @@ export function promptProblem(policy) {
     for (const [, name] of text.matchAll(/\{(\w+)\}/g)) {
       if (!known.includes(name)) {
         return `policy.prompts.${template} uses {${name}}, which the router never fills. Known placeholders: ${known.join(", ") || "none"}. ` +
-          "Fix it in context/foundation/agent-smith-policy.json. Nothing was written.";
+          `Fix it in ${chainInfo(chain).policyFile}. Nothing was written.`;
       }
     }
   }

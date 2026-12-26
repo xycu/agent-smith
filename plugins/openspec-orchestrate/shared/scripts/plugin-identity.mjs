@@ -30,6 +30,6 @@ export function pluginIdentity() {
       commit: prefix + "_CLAUDE_COMMIT",
       capture: prefix + "_CLAUDE_CAPTURE",
     },
-    command: skill => `/${name}:${skill}`,
+    command: skill => `/${skill}`,
   };
 }

@@ -54,7 +54,7 @@ async function receipt() {
     default: throw new Error("Unexpected Claude lifecycle event.");
   }
   // Hook result stream comes from the CLI. Don't add evidence or transcripts to the model's context.
-  process.stderr.write("agent-smith-hook " + JSON.stringify(record) + "\n");
+  process.stderr.write("orchestrate-hook " + JSON.stringify(record) + "\n");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -5,11 +5,31 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const SHARED_DIR = path.resolve(import.meta.dirname, "..");
+// The run folder inside a change folder. Version 1 called it agent-smith. Archives keep that name.
+export const STATE_DIR = "orchestrate";
+export const OLD_STATE_DIR = "agent-smith";
+// The project policy of version 1, for both chains. A project that still has it gets this halt from every reader.
+export const OLD_POLICY_FILE = "context/foundation/agent-smith-policy.json";
+export const OLD_POLICY_HALT = `Found ${OLD_POLICY_FILE}, which this version does not read. ` +
+  "Finish open agent-smith runs with the last 1.x release first. " +
+  "Then move the keys to context/foundation/orchestrate-policy.json (10x) or openspec/orchestrate-policy.json (OpenSpec), " +
+  "remove the old file and commit the change. Nothing was written.";
+export const oldRunHalt = (id, place) => `Change ${id} has an agent-smith run at ${place}. This version cannot continue it. ` +
+  "Finish it with the last 1.x release. If the run has ended, archive the change. Nothing was written.";
+
+// Only readers of finished runs accept the old folder. The new one wins when both exist.
+export function runStateDir(changeDir) {
+  const dirs = [STATE_DIR, OLD_STATE_DIR].map(name => path.join(changeDir, name));
+  return dirs.find(dir => fs.existsSync(dir)) ?? dirs[0];
+}
+
 export const DATED_ID = /^\d{4}-\d{2}-\d{2}-/;
 const dated = (name, id) => DATED_ID.test(name) && name.slice(11) === id;
 export const CHAINS = [
-  { id: "10x", skill: "10x-pipeline", liveRoot: "context/changes", archiveRoot: "context/archive", isArchiveName: dated },
-  { id: "openspec", skill: "openspec-pipeline", liveRoot: "openspec/changes", archiveRoot: "openspec/changes/archive",
+  { id: "10x", skill: "10x-orchestrate", liveRoot: "context/changes", archiveRoot: "context/archive",
+    policyFile: "context/foundation/orchestrate-policy.json", isArchiveName: dated },
+  { id: "openspec", skill: "openspec-orchestrate", liveRoot: "openspec/changes", archiveRoot: "openspec/changes/archive",
+    policyFile: "openspec/orchestrate-policy.json",
     isArchiveName: (name, id) => dated(name, id) || (DATED_ID.test(id) && name === id) },
 ];
 export const DEFAULT_CHAIN = CHAINS[0].id;

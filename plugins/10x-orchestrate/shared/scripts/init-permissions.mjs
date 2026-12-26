@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { OLD_STATE_DIR, STATE_DIR } from "./chains.mjs";
 import { ROOT, isObject, providerOf, providersByStep, runGit } from "./state.mjs";
 import { readBoundedFile } from "./usage.mjs";
 import { codexChildEnv, codexProfileArgs } from "./codex-startup.mjs";
@@ -69,7 +70,7 @@ const STALE_SHOWN = 20;
 const FILESYSTEM_TABLE = /^\s*\[\s*permissions\.(?:[A-Za-z0-9_-]+|"[^"\\]*")\.filesystem\s*\]\s*(#.*)?$/;
 const WRITE_ENTRY = /^\s*("(?:[^"\\]|\\.)*")\s*=\s*"write"\s*(#.*)?$/;
 
-// Read-only: lists write grants in the Codex user config on this repository's agent-smith worktree gitdirs that no
+// Read-only: lists write grants in the Codex user config on this repository's run worktree gitdirs that no
 // longer exist. Per-run grants replace them; nothing is written and any read failure prints nothing.
 function staleGrantWarning(common) {
   const printed = runGit(["rev-parse", "--path-format=absolute", "--git-common-dir"], { timeout: TIMEOUT_MS });
@@ -90,12 +91,12 @@ function staleGrantWarning(common) {
     if (!quoted) continue;
     let key;
     try { key = JSON.parse(quoted); } catch { continue; }
-    if (!safeText(key) || !parents.has(path.dirname(key)) || !path.basename(key).startsWith("agent-smith-")) continue;
+    if (!safeText(key) || !parents.has(path.dirname(key)) || ![STATE_DIR, OLD_STATE_DIR].some(name => path.basename(key).startsWith(`${name}-`))) continue;
     try { fs.lstatSync(key); } catch (error) { if (error.code === "ENOENT") stale.push(key); }
   }
   if (!stale.length || !safeText(file)) return null;
   return [
-    `Warning: ${JSON.stringify(file)} grants write on ${stale.length} agent-smith worktree gitdir(s) that no longer exist. Per-run grants make these lines unnecessary; they can be deleted by hand.`,
+    `Warning: ${JSON.stringify(file)} grants write on ${stale.length} run worktree gitdir(s) that no longer exist. Per-run grants make these lines unnecessary; they can be deleted by hand.`,
     ...stale.slice(0, STALE_SHOWN).map(key => `${JSON.stringify(key)} = "write"`),
     ...(stale.length > STALE_SHOWN ? [`... and ${stale.length - STALE_SHOWN} more`] : []),
   ].join("\n");

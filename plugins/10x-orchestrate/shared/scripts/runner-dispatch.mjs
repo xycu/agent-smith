@@ -1,5 +1,5 @@
 // Both external transports consume the exact dispatch retained by the router under its run lock.
-import { chainModule, DEFAULT_CHAIN } from "./chains.mjs";
+import { chainModule, DEFAULT_CHAIN, STATE_DIR } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -22,8 +22,8 @@ export function sanitizedTail(source) {
 
 export function validateAction(action, id, chain, provider, preflight) {
   const mod = chainModule(chain);
-  const policy = loadPolicy(refuse);
-  const problem = policyProblems(policy, false);
+  const policy = loadPolicy(chain, refuse);
+  const problem = policyProblems(policy, false, chain);
   if (problem) refuse(problem);
   if (!isObject(action) || !["run", "archive"].includes(action.action) || action.provider !== provider) {
     refuse(`Expected ${provider === "openai" ? "an OpenAI" : "a Claude"} run or archive action from the router.`);
@@ -38,7 +38,7 @@ export function validateAction(action, id, chain, provider, preflight) {
   if (fs.realpathSync(p.change) !== path.join(fs.realpathSync(ROOT), path.relative(ROOT, p.change))) {
     refuse("The change folder must belong to the run root without symlink redirects.");
   }
-  if (fs.realpathSync(p.dir) !== path.join(fs.realpathSync(p.change), "agent-smith")
+  if (fs.realpathSync(p.dir) !== path.join(fs.realpathSync(p.change), STATE_DIR)
     || !guardedStat(p.meta, p.change) || !guardedStat(p.log, p.change)) refuse("Run state must be regular files inside this change.");
   const meta = readMeta(p.meta, null);
   if (!meta || meta.id !== id || (meta.chain ?? DEFAULT_CHAIN) !== chain || hostOf(meta) !== action.host) {

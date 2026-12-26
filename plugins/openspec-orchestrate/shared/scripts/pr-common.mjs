@@ -1,6 +1,6 @@
 // Helpers shared by open-pr.mjs and pr-comment.mjs (issue #95). Neither the router nor any router module imports it.
 // Standalone Node.js helpers.
-import { CHAIN_IDS } from "./chains.mjs";
+import { CHAIN_IDS, STATE_DIR } from "./chains.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -56,8 +56,8 @@ export function ghFailure(res, what) {
 // Throws a plain Error; the caller wraps it into its own usage error.
 export function checkReportArg(report) {
   const resolved = path.resolve(report);
-  if (path.basename(resolved) !== "report.md" || path.basename(path.dirname(resolved)) !== "agent-smith") {
-    throw new Error("--report must name a file report.md inside a directory agent-smith");
+  if (path.basename(resolved) !== "report.md" || path.basename(path.dirname(resolved)) !== STATE_DIR) {
+    throw new Error(`--report must name a file report.md inside a directory ${STATE_DIR}`);
   }
 }
 

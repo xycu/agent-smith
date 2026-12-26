@@ -1,5 +1,5 @@
 // Standalone lock shared by router commands, external execution and terminal publication.
-import { chainInfo } from "./chains.mjs";
+import { chainInfo, STATE_DIR } from "./chains.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,12 +8,12 @@ import crypto from "node:crypto";
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 export function liveRunDirectory(root, id, chain) {
-  return path.join(root, chainInfo(chain).liveRoot, id, "agent-smith");
+  return path.join(root, chainInfo(chain).liveRoot, id, STATE_DIR);
 }
 
 // The lock lives in the OS temp directory, outside the change folder, so no step commit or archive-state check sees it.
 export function runLockPath(dir) {
-  return path.join(os.tmpdir(), `agent-smith-${crypto.createHash("sha256").update(dir).digest("hex").slice(0, 16)}.lock`);
+  return path.join(os.tmpdir(), `orchestrate-${crypto.createHash("sha256").update(dir).digest("hex").slice(0, 16)}.lock`);
 }
 
 const GROUP_DRAIN_MS = 5000;

@@ -1,13 +1,13 @@
 {
   "name": "openspec-orchestrate",
   "displayName": "OpenSpec Orchestrate",
-  "version": "1.21.1",
+  "version": "2.0.0",
   "skills": "./skills/",
   "description": "Run the OpenSpec pipeline with a dedicated subagent and model routing for each step.",
   "author": {
     "name": "xycu"
   },
-  "repository": "https://github.com/xycu/agent-smith",
+  "repository": "https://github.com/xycu/10x-orchestrate",
   "license": "CC-BY-NC-ND-4.0",
   "keywords": [
     "openspec",

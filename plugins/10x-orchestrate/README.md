@@ -1,6 +1,6 @@
 # 10x Orchestrate
 
-Preview until stage 3. [Source repository](https://github.com/xycu/agent-smith).
+[Source repository](https://github.com/xycu/10x-orchestrate). This branch is generated.
 
 ## 10x-orchestrate
 
@@ -8,12 +8,12 @@ Run the 10xDevs pipeline with a dedicated subagent and model routing for each st
 
 Claude Code
 
-    claude plugin marketplace add xycu/agent-smith#plugins
-    claude plugin install 10x-orchestrate@agent-smith-plugins
+    claude plugin marketplace add xycu/10x-orchestrate
+    claude plugin install 10x-orchestrate@10x-orchestrate
 
 Codex
 
-    codex plugin marketplace add xycu/agent-smith --ref plugins
-    codex plugin add 10x-orchestrate@agent-smith-plugins
+    codex plugin marketplace add xycu/10x-orchestrate
+    codex plugin add 10x-orchestrate@10x-orchestrate
 
-Run `/10x-orchestrate:10x-pipeline <change-id>` in Claude Code.
+Run `/10x-orchestrate <change-id>` in Claude Code.
