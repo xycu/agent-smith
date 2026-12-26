@@ -84,6 +84,8 @@ Version 2 does not convert the state of version 1. It stops before it writes any
 
 - **GIVEN** a live change that holds the state of version 1 **WHEN** a command that works on live runs starts **THEN** it **MUST** stop, name the file and refer to the last 1.x release.
 - **GIVEN** a finished run of version 1 that is not archived **WHEN** a command that works on live runs starts **THEN** it **MUST** stop in the same way.
+- **GIVEN** a linked worktree on a branch under `agent-smith/` **WHEN** setup of a new run starts there **THEN** it **MUST** refuse, because the new run would publish the commits of that branch.
+- **GIVEN** a branch under `agent-smith/` **WHEN** `open-pr.mjs` selects a base on its own **THEN** it **MUST NOT** select that branch.
 - **GIVEN** an archived run of version 1 **WHEN** `verify-archive` or `compare` reads it **THEN** it **MUST** accept the old run folder.
 - **GIVEN** a project that still has the policy file of version 1 **WHEN** a command loads the policy **THEN** it **MUST** stop and name the two new files.
 - **GIVEN** a step of version 2 **WHEN** its command writes under `refs/agent-smith/` **THEN** the step guard **MUST** refuse it, because those refs can hold the only copy of failed work.

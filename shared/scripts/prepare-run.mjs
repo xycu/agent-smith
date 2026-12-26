@@ -387,6 +387,9 @@ async function prepare(opts, result, signal) {
     result.runRoot = result.root;
     return;
   }
+  if (gitDir !== common && current.startsWith(`${OLD_STATE_DIR}/`) && !current.startsWith(config.branchPrefix ?? "orchestrate/")) {
+    throw new Error(`Branch ${current} is a run branch of version 1. A run that starts here would publish its commits. Start from the original project root. Nothing was written.`);
+  }
   const baseBranch = integrationBranch(config, git);
   const change = `${chainInfo(opts.chain).liveRoot}/${opts.id}`;
   let invocation = readRunIdentity(path.join(result.root, change));

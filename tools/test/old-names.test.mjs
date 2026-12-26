@@ -14,10 +14,8 @@ const OLD = /agent-smith|AGENT_SMITH|Agent Smith|10x-pipeline|openspec-pipeline|
 const PLACES = {
   "CHANGELOG.md": "history of the releases",
   "context/archive/": "closed changes, read-only",
-  "context/changes/WAVES.md": "dated ledger with links to pull requests",
-  "context/changes/first-attempt-drop-unmeasured/": "an open run of version 1",
-  "context/changes/orchestrate-rename/": "the change that renames",
-  "context/changes/workflow-integration-research/": "dated research",
+  // One entry for all changes, because each folder moves to the archive one day.
+  "context/changes/": "dated records of changes, and the open run of version 1",
   "context/foundation/health-check.md": "dated measurements with their commands and links",
   "context/foundation/lessons.md": "names of past reviews",
   "context/foundation/prd.md": "links to past pull requests and archived changes",

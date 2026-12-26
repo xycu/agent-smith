@@ -12,7 +12,13 @@ export function readPolicyObject(file) {
   return value;
 }
 
-const present = (file) => fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
+// A file in place of a parent folder (ENOTDIR) means that nothing is there.
+function present(file) {
+  try { return fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined; } catch (error) {
+    if (error.code === "ENOTDIR") return false;
+    throw error;
+  }
+}
 
 // Where version 1 kept the live state of a change, relative to the project root, for every chain.
 export const oldRunFiles = (id) => CHAINS.flatMap(({ liveRoot }) =>

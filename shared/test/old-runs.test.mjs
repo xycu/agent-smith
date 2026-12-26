@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { CHAINS, OLD_POLICY_FILE, OLD_STATE_DIR, STATE_DIR, runStateDir } from "../scripts/chains.mjs";
+import { oldRunAt } from "../scripts/run-identity.mjs";
 import { cleanupAll, entry, git, gitAvailable, gitEnv, policyFile, run, scratch, writeLog, writeMetaFile } from "./helpers.mjs";
 import { fixture as setupFixture, setup } from "./prepare-run-helpers.mjs";
 import { projectState, success } from "./prepare-run-cases.mjs";
@@ -173,6 +174,25 @@ for (const fixture of chains) {
     const before = projectState(q);
     assert.equal(setup(q).reason, `An agent-smith setup of branch team/demo is not complete, see ${marker(q, "team/demo")}. Finish that setup with the last 1.x release. Nothing was written.`);
     assert.deepEqual(projectState(q), before);
+  });
+
+  test(`${chain}: setup refuses to start a run from a run worktree of version 1`, { skip }, () => {
+    const p = setupFixture(chain);
+    const top = path.join(p.base, "old");
+    git(p, ["worktree", "add", "-qb", "agent-smith/foo", top]);
+    const inside = { ...p, root: top };
+    const before = projectState(p);
+    assert.equal(setup(inside).reason, "Branch agent-smith/foo is a run branch of version 1. A run that starts here would publish its commits. "
+      + "Start from the original project root. Nothing was written.");
+    assert.deepEqual(projectState(p), before);
+    success(p, "created");
+  });
+
+  test(`${chain}: a file in place of a folder of the other chain is no old run`, { skip }, () => {
+    const p = setupFixture(chain);
+    fs.writeFileSync(path.join(p.root, chain === "10x" ? "openspec" : "context"), "");
+    assert.equal(oldRunAt(p.root, "demo"), null);
+    success(p, "created");
   });
 
   test(`${chain}: an archived run of version 1 stops no new change`, { skip }, () => {

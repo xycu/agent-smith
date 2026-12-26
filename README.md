@@ -228,7 +228,7 @@ Without the variable, or with a key under 3072 bits, the job summary says so and
 
 Version 2 replaces the plugin `agent-smith` with `10x-orchestrate` and `openspec-orchestrate`. It does not read the live runs or the policy file of version 1, and it stops with a message when it finds one.
 
-1. Finish or archive your open runs with the last 1.x release. Version 2 stops on them. A run that ended but was not archived also counts as open.
+1. Finish or archive your open runs with the last 1.x release. Version 2 stops on them. A run that ended but was not archived also counts as open. Version 2 does not notice two kinds of old runs: one whose branch exists only on the remote, and one with a custom `isolation.branchPrefix` that the new policy file does not repeat and whose worktree is gone.
 2. On Claude Code, update the marketplace. It keeps its local name `agent-smith`, and the installed plugin becomes `10x-orchestrate` at the next start of Claude Code. If the new command is missing in that session, start Claude Code once more.
 
    ```bash
@@ -250,7 +250,7 @@ Version 2 replaces the plugin `agent-smith` with `10x-orchestrate` and `openspec
    codex plugin add 10x-orchestrate@10x-orchestrate
    ```
 
-4. Move the keys of `context/foundation/agent-smith-policy.json` to `context/foundation/orchestrate-policy.json` (10x), `openspec/orchestrate-policy.json` (OpenSpec) or both. Remove the old file and commit the change. In the moved keys, change `@10x-pipeline/…` to `@10x-orchestrate/…`, `@openspec-pipeline/…` to `@openspec-orchestrate/…`, and a custom `isolation.rollback.ref` under `refs/agent-smith/` to one under `refs/orchestrate/`.
+4. Move the keys of `context/foundation/agent-smith-policy.json` to `context/foundation/orchestrate-policy.json` (10x), `openspec/orchestrate-policy.json` (OpenSpec) or both. Remove the old file and commit the change. In the moved keys, change `@10x-pipeline/…` to `@10x-orchestrate/…`, `@openspec-pipeline/…` to `@openspec-orchestrate/…`, and a custom `isolation.rollback.ref` under `refs/agent-smith/` to one under `refs/orchestrate/`. If `agents.steps` names `agent-smith:step` or `agent-smith:score`, use the agent of the new plugin, for example `10x-orchestrate:step`.
 5. In scripts and schedules, replace `/agent-smith:10x-pipeline` with `/10x-orchestrate` and `/agent-smith:openspec-pipeline` with `/openspec-orchestrate`.
 6. To finish an old run after the update, check out the tag of the last 1.x release in a separate folder and start Claude Code with it. On Codex, add the marketplace with `--ref <tag>`.
 

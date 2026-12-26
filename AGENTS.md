@@ -59,7 +59,7 @@ Add a `Co-Authored-By:` trailer for AI-assisted commits.
 
 ## Layout
 
-- `.claude-plugin/` (`plugin.json`, `marketplace.json`) and `.codex-plugin/plugin.json` (no hooks; ADR-024) — keep `name` and `description` aligned in all three and `README.md`. Only the release PR sets `version`; the marketplace plugin entry has none.
+- `.claude-plugin/` (`plugin.json`, `marketplace.json`) and `.codex-plugin/plugin.json` (no hooks; ADR-024) — both root manifests share one `name` and `description` (development identity); each catalog entry repeats those of `tools/build-plugins.mjs`. Only the release PR sets `version`; catalog entries have none.
 - `skills/10x-orchestrate/` — `SKILL.md` (the orchestrator loop), `policy.json` (10x steps, tiers and prompts) and `baseline-policy.json` (user-copied `compare` baseline, never read by the router).
 - `skills/openspec-orchestrate/` — the OpenSpec chain (ADR-013): `SKILL.md` (shared router loop, identical `## Anti-stall rules` to 10x), `policy.json` (the `os-` steps and prompts), `prompts/` (indexed in its `README.md`), `rules/chain.md` (the always-true rules of the chain, ADR-023), `scripts/` (`chain.mjs`, `openspec.mjs`) and `test/` (the OpenSpec tests and `openspec-helpers.mjs`, indexed in its `README.md`).
 - `shared/` — common policies, `prompts/worktree.md`, `prompts/advisor.md`, `rules/top.md` and `scripts/` (router and standalone scripts). The 10x skill's `scripts/` hold its `chain.mjs`, `state.mjs`, `preplan.mjs`, `steps.mjs` and `flow.mjs`.
@@ -80,7 +80,7 @@ A new test, prompt or ADR gets its row in the README of its folder, not in `AGEN
 
 Releases are made by [release-please](https://github.com/googleapis/release-please) in the release-PR model (`.github/workflows/release.yml`, `release-please-config.json`, `.release-please-manifest.json`; ADR-008). One release PR collects the changes. Merging it sets the version, creates the tag `vX.Y.Z` and publishes a GitHub Release with the changelog (`CHANGELOG.md`).
 
-- **One version, four fields.** Both `plugin.json` `version`, `marketplace.json` `metadata.version` and the manifest `.` hold the same version; the `plugins[0]` entry carries no `version` (ADR-008 Amendment 3). release-please updates them together; never edit them by hand. `tools/version-check.mjs` fails on drift or an entry `version` in `ci.yml`.
+- **One version, four fields.** Both `plugin.json` `version`, `marketplace.json` `metadata.version` and the manifest `.` hold the same version; catalog entries carry no `version` (ADR-008 Amendment 3). release-please updates them together; never edit them by hand. `tools/version-check.mjs` fails on drift or an entry `version` in `ci.yml`.
 - **Owner setting, once.** Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests". Without it `release.yml` fails when it opens the PR.
 - **Release only after a green CI run.** The release job runs from the `workflow_run` of a green CI run of a push to `main`, and only while `main` still points at that commit; ADR-008 Amendment 1 has the rest.
 - **No checks on the release PR.** A PR opened with `GITHUB_TOKEN` starts no other workflow. `main` has no required checks, so the owner merges it after reading the diff.

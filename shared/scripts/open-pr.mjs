@@ -4,7 +4,7 @@
 // It never merges, never reviews, never force-pushes, never deletes a branch, worktree or ref and never writes git config.
 // Prints exactly one JSON object and exits 0 for every runtime outcome; exit 2 is for usage errors only.
 // Plain node: built-ins and standalone helpers only; no router module.
-import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, STATE_DIR, loadChains, oldRunHalt } from "./chains.mjs";
+import { chainInfo, CHAIN_IDS, DEFAULT_CHAIN, OLD_STATE_DIR, STATE_DIR, loadChains, oldRunHalt } from "./chains.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -213,7 +213,7 @@ function ancestorCounts(prefix) {
 
 function automaticBase(name, branch, config, defaultBranch) {
   if (typeof name !== "string" || !name || name === "HEAD" || name === branch
-    || name.startsWith("-") || name.startsWith(BRANCH_PREFIX)) return false;
+    || name.startsWith("-") || name.startsWith(BRANCH_PREFIX) || name.startsWith(`${OLD_STATE_DIR}/`)) return false;
   const prefix = config.branchPrefix ?? BRANCH_PREFIX;
   if (name.startsWith(prefix)) {
     if (prefix.endsWith("/") || prefix.endsWith("-")) return false;

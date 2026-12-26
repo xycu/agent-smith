@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { OLD_STATE_DIR } from "../../../shared/scripts/chains.mjs";
 import { buildBody, markerFor, parseRepo, pathsToStage, prTitleFor, titleFor } from "../../../shared/scripts/open-pr.mjs";
 import { removeTree } from "../../../shared/scripts/remove-tree.mjs";
 import {
@@ -153,6 +154,14 @@ for (const [scenario, configured, base] of [
     assertPublishedBase(w, base, { GIT_FAIL_PROBE: "symbolic-ref -q refs/remotes/origin/HEAD" });
   });
 }
+
+test("base: a pushed run branch of version 1 on the same commit is no base", { skip }, () => {
+  const w = world();
+  g(w, w.repo, ["push", "-q", "origin", `main:refs/heads/${OLD_STATE_DIR}/old`, "main:refs/heads/develop"]);
+  writePolicy(w, { isolation: { defaultBranches: ["master"] } });
+
+  assertPublishedBase(w, "develop", { GIT_FAIL_PROBE: "symbolic-ref -q refs/remotes/origin/HEAD" });
+});
 
 test("base: a pushed feature ancestor remains closer than a diverged default", { skip }, () => {
   const w = world({ feature: true });
@@ -820,8 +829,8 @@ for (const source of ["remote HEAD", "GitHub"]) {
   });
 }
 
-test("configured automatic fallback bases validate names and exclude both run namespaces", { skip }, () => {
-  for (const fallback of ["main", "codex/other-run", "orchestrate/older-run", "-option", "bad..ref"]) {
+test("configured automatic fallback bases validate names and exclude every run namespace", { skip }, () => {
+  for (const fallback of ["main", "codex/other-run", "orchestrate/older-run", `${OLD_STATE_DIR}/older-run`, "-option", "bad..ref"]) {
     const w = world({ prefix: "codex/" });
     g(w, w.wt, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/codex/other-run"]);
     suppressAncestorEnumeration(w);

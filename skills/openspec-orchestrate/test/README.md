@@ -40,4 +40,4 @@ The expected non-root Linux CI skips are the following. The default is three wit
 | `CLAUDE.md has no @ imports` | `CLAUDE.md` is absent |
 | `real gh without a login is not authenticated` | `gh` is absent from `PATH` |
 
-The first two and fourth tests live in `skills/10x-orchestrate/test/pr-comment.test.mjs`. The third lives in `tools/test/agents-md-no-imports.test.mjs`. Both permission checks in `no-recursive-delete.test.mjs` execute on the non-root Linux runner. Git-dependent checks and all OpenSpec contract fixtures execute in every successful CI run.
+The first two and fourth tests live in `skills/10x-orchestrate/test/pr-comment.test.mjs`. The third lives in `tools/test/agents-md-no-imports.test.mjs`. Both permission checks in `skills/10x-orchestrate/test/remove-tree.test.mjs` execute on the non-root Linux runner. Git-dependent checks and all OpenSpec contract fixtures execute in every successful CI run.
