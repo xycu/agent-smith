@@ -9,7 +9,7 @@ import path from "node:path";
 function isSameOrAncestor(candidate, of) {
   if (!of) return false;
   const rel = path.relative(candidate, of);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
 
 function refuse(target) {

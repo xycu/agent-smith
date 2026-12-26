@@ -1,7 +1,7 @@
 {
   "name": "openspec-orchestrate",
   "displayName": "OpenSpec Orchestrate",
-  "version": "1.21.0",
+  "version": "1.21.1",
   "skills": "./skills/",
   "description": "Run the OpenSpec pipeline with a dedicated subagent and model routing for each step.",
   "author": {
