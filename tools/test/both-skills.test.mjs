@@ -26,7 +26,7 @@ const exists = (project, rel) => fs.existsSync(path.join(project.root, rel));
 
 test("the anti-stall section and the Bash timeout line are equal in both SKILL.md files", () => {
   const read = (skill, override) => fs.readFileSync(override || path.join(REPO, "skills", skill, "SKILL.md"), "utf8");
-  const texts = [read("10x-pipeline", process.env.SKILL_PATH), read("openspec-pipeline", process.env.OPENSPEC_SKILL_PATH)];
+  const texts = [read("10x-orchestrate", process.env.SKILL_PATH), read("openspec-orchestrate", process.env.OPENSPEC_SKILL_PATH)];
   for (const pattern of [/^## Anti-stall rules\n[\s\S]*?(?=^## )/m, /^Bash timeout: .*$/m]) {
     const [a, b] = texts.map((text) => text.match(pattern)?.[0]);
     assert.ok(a, String(pattern));
@@ -35,7 +35,7 @@ test("the anti-stall section and the Bash timeout line are equal in both SKILL.m
 });
 
 test("the policy fragments of the two skills define no step or prompt twice", () => {
-  const [a, b] = ["10x-pipeline", "openspec-pipeline"]
+  const [a, b] = ["10x-orchestrate", "openspec-orchestrate"]
     .map((skill) => JSON.parse(fs.readFileSync(path.join(REPO, "skills", skill, "policy.json"), "utf8")));
   for (const block of ["steps", "prompts"]) {
     assert.deepEqual(Object.keys(a[block]).filter((key) => Object.hasOwn(b[block], key)), [], block);
@@ -44,15 +44,15 @@ test("the policy fragments of the two skills define no step or prompt twice", ()
 
 test("a prompt reference reaches the files of either skill", () => {
   const text = (part) => promptText({ prompts: { t: [part] } }, "t");
-  for (const [skill, file] of [["10x-pipeline", "plan-review-apply.md"], ["openspec-pipeline", "os-archive.md"]]) {
+  for (const [skill, file] of [["10x-orchestrate", "plan-review-apply.md"], ["openspec-orchestrate", "os-archive.md"]]) {
     assert.equal(text(`@${skill}/prompts/${file}`), fs.readFileSync(path.join(REPO, "skills", skill, "prompts", file), "utf8").trim());
   }
-  assert.equal(text("@10x-pipeline/prompts/advisor.md"), text("@prompts/advisor.md"));
+  assert.equal(text("@10x-orchestrate/prompts/advisor.md"), text("@prompts/advisor.md"));
 });
 
 test("an unreadable OpenSpec policy fragment halts init and names the file (ADR-013 Amendment 1)", () => {
   const copy = pluginCopy();
-  const fragment = path.join(copy.root, "skills/openspec-pipeline/policy.json");
+  const fragment = path.join(copy.root, "skills/openspec-orchestrate/policy.json");
   fs.writeFileSync(fragment, "{ not json");
   const project = tenx.makeProject();
   const res = run(project, ["init", project.id, "--goal", "fix typo"], { script: copy.route });
@@ -71,7 +71,7 @@ test("a change to the OpenSpec rules moves only the ruleFiles provenance section
     return readMetaFile(project).provenance.sections;
   };
   const before = record();
-  fs.appendFileSync(path.join(copy.root, "skills/openspec-pipeline/rules/chain.md"), "Changed.\n");
+  fs.appendFileSync(path.join(copy.root, "skills/openspec-orchestrate/rules/chain.md"), "Changed.\n");
   const after = record();
   assert.notEqual(after.ruleFiles, before.ruleFiles);
   assert.deepEqual({ ...after, ruleFiles: null }, { ...before, ruleFiles: null });
@@ -90,7 +90,7 @@ test("policy projection follows changed shipped defaults and OpenSpec fragments"
   fs.cpSync(path.join(REPO, "skills"), path.join(plugin, "skills"), { recursive: true });
   const script = path.join(plugin, "shared/scripts/prepare-run.mjs");
   const base = path.join(plugin, "shared/policy.json");
-  const fragment = path.join(plugin, "skills/openspec-pipeline/policy.json");
+  const fragment = path.join(plugin, "skills/openspec-orchestrate/policy.json");
   fs.writeFileSync(base, JSON.stringify({ isolation: { require: false, branchPrefix: "base/" } }));
   fs.writeFileSync(fragment, JSON.stringify({ isolation: { require: true, branchPrefix: "fragment/" } }));
   override(p, { isolation: {} });

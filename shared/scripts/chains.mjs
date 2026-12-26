@@ -26,9 +26,9 @@ export function runStateDir(changeDir) {
 export const DATED_ID = /^\d{4}-\d{2}-\d{2}-/;
 const dated = (name, id) => DATED_ID.test(name) && name.slice(11) === id;
 export const CHAINS = [
-  { id: "10x", skill: "10x-pipeline", liveRoot: "context/changes", archiveRoot: "context/archive",
+  { id: "10x", skill: "10x-orchestrate", liveRoot: "context/changes", archiveRoot: "context/archive",
     policyFile: "context/foundation/orchestrate-policy.json", isArchiveName: dated },
-  { id: "openspec", skill: "openspec-pipeline", liveRoot: "openspec/changes", archiveRoot: "openspec/changes/archive",
+  { id: "openspec", skill: "openspec-orchestrate", liveRoot: "openspec/changes", archiveRoot: "openspec/changes/archive",
     policyFile: "openspec/orchestrate-policy.json",
     isArchiveName: (name, id) => dated(name, id) || (DATED_ID.test(id) && name === id) },
 ];

@@ -121,7 +121,7 @@ for (const { id: chain, skill } of chains) {
     const scripts = path.join(scratch, "plugin cache", "shared/scripts");
     const runRoot = path.join(scratch, "run root");
     fs.mkdirSync(scripts, { recursive: true });
-    fs.mkdirSync(path.join(skillsDir, `${chain}-pipeline`), { recursive: true });
+    fs.mkdirSync(path.join(skillsDir, `${chain}-orchestrate`), { recursive: true });
     fs.mkdirSync(runRoot);
     const chainArgs = chain === "openspec" ? ["--chain", "openspec"] : [];
     const report = `openspec/changes/<${id}>/orchestrate/report.md`;
@@ -152,7 +152,7 @@ for (const { id: chain, skill } of chains) {
       }
       const result = spawnSync("/bin/sh", ["-c", `${assignment}\n${command}`], {
         cwd: scratch, timeout: 5000, encoding: "utf8",
-        env: { PATH: path.dirname(process.execPath), RUN_ROOT: runRoot, CLAUDE_SKILL_DIR: path.join(skillsDir, `${chain}-pipeline`) },
+        env: { PATH: path.dirname(process.execPath), RUN_ROOT: runRoot, CLAUDE_SKILL_DIR: path.join(skillsDir, `${chain}-orchestrate`) },
       });
       assert.ifError(result.error);
       assert.equal(result.status, 0, result.stderr);
@@ -394,7 +394,7 @@ for (const { id: chain, skill } of chains) {
 }
 
 for (const { id: chain } of chains) {
-  const source = fs.readFileSync(path.join(REPO_ROOT, `skills/${chain}-pipeline/SKILL.md`), "utf8");
+  const source = fs.readFileSync(path.join(REPO_ROOT, `skills/${chain}-orchestrate/SKILL.md`), "utf8");
   const run = branch("run", source.split("\n"));
   const archive = branch("archive", source.split("\n"));
   const late = source.split("## Late usage (before every end)")[1].split("\n## ")[0];
@@ -432,7 +432,7 @@ for (const { id: chain } of chains) {
 
 for (const { id: chain } of chains) {
   test(`${chain}: unresolved native execution suspends before result intake and publication`, () => {
-    const source = fs.readFileSync(path.join(REPO_ROOT, `skills/${chain}-pipeline/SKILL.md`), "utf8");
+    const source = fs.readFileSync(path.join(REPO_ROOT, `skills/${chain}-orchestrate/SKILL.md`), "utf8");
     const stop = source.indexOf("Suspension STOP:");
     assert.ok(stop > 0 && stop < source.indexOf("- **`run`**"));
     for (const text of ["pending dispatch, saved prompt and existing result bytes", "read-only status",

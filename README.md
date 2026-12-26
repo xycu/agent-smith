@@ -40,8 +40,8 @@ Fable compatibility checked 2026-11-14. Fable 5.2 requires Claude Code 2.1.321+.
 Both pipelines default to their host’s provider for a fresh run. Add `--provider-mode claude` for Claude throughout, `--provider-mode codex` for OpenAI throughout or `--provider-mode split` to send 10x plan and implement, or OpenSpec propose and ordinary apply, to the other provider. Reviews, repairs and archive stay on the host provider in split mode. Init shows the assignment before launch. Each step shows the actual provider, model and effort.
 
 ```text
-/agent-smith:10x-pipeline <change-id> "what you want built" --provider-mode split
-/agent-smith:openspec-pipeline <change-name> "what you want built" --provider-mode=split
+/agent-smith:10x-orchestrate <change-id> "what you want built" --provider-mode split
+/agent-smith:openspec-orchestrate <change-name> "what you want built" --provider-mode=split
 ```
 
 Omit the flag to resume a run on its original host and mode. Historical mode-less runs retain their recorded ladder-driven semantics. Install the current router and both skills together.
@@ -66,7 +66,7 @@ For both chains, choose a change id or name of 1–100 characters using lowercas
 2. Run it:
 
 ```
-/agent-smith:openspec-pipeline <change-name> "what you want built"
+/agent-smith:openspec-orchestrate <change-name> "what you want built"
 ```
 
 🔁 Propose, apply, verify, with up to two automatic fix loops. A lighter chain: no score, plan review or manual checks.
@@ -90,7 +90,7 @@ For an existing project, preserve customized generated instructions in Git and r
 2. Run it:
 
 ```
-/agent-smith:10x-pipeline <change-id> "what you want built"
+/agent-smith:10x-orchestrate <change-id> "what you want built"
 ```
 
 🔁 Plan, plan review, implement, implementation review, fix. The report lands in `context/changes/<change-id>/agent-smith/report.md` relative to the run root. Default isolation puts that root in `.claude/worktrees/agent-smith-<change-id>/` on branch `agent-smith/<change-id>`, whose pull request carries the report. A successful 10x archive moves it to `context/archive/<created-date>-<change-id>/agent-smith/report.md` in that worktree.
@@ -101,14 +101,14 @@ Needs: the skills `10x-plan`, `10x-plan-review`, `10x-goal-implement` and `10x-i
 
 ### Claude Code invocation
 
-Start deliberately with `/agent-smith:10x-pipeline <change-id>` or `/agent-smith:openspec-pipeline <change-name>`. Both skills set `disable-model-invocation: true` so you control when the side-effecting run starts. Claude Code keeps their descriptions out of model context and disables automatic loading from plain-language requests such as `pipeline this change`. Direct user commands remain available. These invocation controls are Claude Code-specific. [Invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
+Start deliberately with `/agent-smith:10x-orchestrate <change-id>` or `/agent-smith:openspec-orchestrate <change-name>`. Both skills set `disable-model-invocation: true` so you control when the side-effecting run starts. Claude Code keeps their descriptions out of model context and disables automatic loading from plain-language requests such as `pipeline this change`. Direct user commands remain available. These invocation controls are Claude Code-specific. [Invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
 
 | Entry point for either pipeline | Documented behavior |
 | --- | --- |
 | Direct slash command | Loads the selected skill. |
 | Plain-language request | Automatic loading is disabled. |
-| `claude -p "/agent-smith:10x-pipeline <change-id>"` or the OpenSpec equivalent | Expands the user-invoked skill command in print mode. |
-| `/loop 5m /agent-smith:10x-pipeline <change-id>` or the OpenSpec equivalent | A scheduled fire delivers the prompt as plain text with automatic skill expansion disabled. |
+| `claude -p "/agent-smith:10x-orchestrate <change-id>"` or the OpenSpec equivalent | Expands the user-invoked skill command in print mode. |
+| `/loop 5m /agent-smith:10x-orchestrate <change-id>` or the OpenSpec equivalent | A scheduled fire delivers the prompt as plain text with automatic skill expansion disabled. |
 | Another skill using the Skill tool | Requires the matching slash command as a separate word in the current user message. |
 
 A matching command at the start of the message invokes the skill directly. A separate command word after prose authorizes Claude to call it through the Skill tool for that message. Integrations need that current-message authorization. [Command placement](https://code.claude.com/docs/en/skills#where-you-write-the-skills-name)
@@ -127,7 +127,7 @@ These compatibility statements follow Anthropic documentation reviewed on 2026-1
 
 ## ⚙️ Configure
 
-Override project-tunable policy keys in `context/foundation/agent-smith-policy.json`. The router loads `shared/policy.json`, then `skills/10x-pipeline/policy.json` and `skills/openspec-pipeline/policy.json` for installed skills, then the project override. The OpenAI ladder lives in `shared/codex-policy.json`. Both chains use `shared/prompts/advisor.md` and `shared/prompts/worktree.md`. No override reaches `shared/rules/top.md` or the rules under `skills/*/rules/` (ADR-023, `skills/10x-pipeline/rules/README.md`).
+Override project-tunable policy keys in `context/foundation/agent-smith-policy.json`. The router loads `shared/policy.json`, then `skills/10x-orchestrate/policy.json` and `skills/openspec-orchestrate/policy.json` for installed skills, then the project override. The OpenAI ladder lives in `shared/codex-policy.json`. Both chains use `shared/prompts/advisor.md` and `shared/prompts/worktree.md`. No override reaches `shared/rules/top.md` or the rules under `skills/*/rules/` (ADR-023, `skills/10x-orchestrate/rules/README.md`).
 
 ```json
 { "prices": { "usdPerMillionTokens": { "opus": 30, "sonnet": 6, "haiku": 2, "fable": 12 } } }

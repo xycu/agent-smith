@@ -112,7 +112,7 @@ function fakeClaude() {
   const name = chain + "-orchestrate";
   assert.equal(path.basename(plugin), name);
   assert.equal(JSON.parse(fs.readFileSync(path.join(plugin, ".claude-plugin/plugin.json"))).name, name);
-  assert.deepEqual(fs.readdirSync(path.join(plugin, "skills")), [chain + "-pipeline"]);
+  assert.deepEqual(fs.readdirSync(path.join(plugin, "skills")), [chain + "-orchestrate"]);
   assert.equal(args[args.indexOf("--permission-mode") + 1], "auto");
   assert.equal(args[args.indexOf("--output-format") + 1], "stream-json");
   assert.ok(args.includes("--verbose"));
@@ -121,7 +121,7 @@ function fakeClaude() {
   // Evidence the encrypted diagnostics bundle collects; the key value must be redacted before encryption.
   fs.mkdirSync(path.join(process.env.CLAUDE_CONFIG_DIR, "debug"), { recursive: true });
   fs.writeFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, "debug/session.txt"), "debug line " + process.env.ANTHROPIC_API_KEY);
-  assert.ok(prompt.startsWith("/" + name + ":" + chain + "-pipeline collapse-dashes "));
+  assert.ok(prompt.startsWith("/" + name + ":" + chain + "-orchestrate collapse-dashes "));
   if (chain === "openspec") assert.match(prompt, /--rigor lean --provider-mode claude --archive false --pr-comment false$/);
   else assert.match(prompt, /--rigor lean --provider-mode (?:claude|split) --archive false --pr-comment false --chrome false$/);
   const mode = prompt.includes("--provider-mode split") ? "split" : "claude";

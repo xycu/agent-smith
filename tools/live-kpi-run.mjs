@@ -236,7 +236,7 @@ export async function measure({ chain, providerMode, runId, runAttempt, sourceCo
     command(process.execPath, ["--test"], source, env);
     result.failureStage = "launch";
     if (!process.env.ANTHROPIC_API_KEY || (routedCodex && !process.env.CODEX_API_KEY)) throw new Error("missing model credentials");
-    const prompt = `/${pluginName}:${chain}-pipeline ${fixtureId} "Collapse repeated dashes in slugify and keep baseline tests green" --rigor lean --provider-mode ${providerMode} --archive false --pr-comment false` +
+    const prompt = `/${pluginName}:${chain}-orchestrate ${fixtureId} "Collapse repeated dashes in slugify and keep baseline tests green" --rigor lean --provider-mode ${providerMode} --archive false --pr-comment false` +
       (chain === "10x" ? " --chrome false" : "");
     // A dry run proves setup and credentials, then stops before the billed model launch.
     if (dryRun) result.failureStage = "dry-run";

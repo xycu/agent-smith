@@ -7,7 +7,7 @@ import { spec } from "node:test/reporters";
 import { isEntryPoint } from "../shared/scripts/pr-common.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const PATTERNS = ["shared/test/*.test.mjs", "skills/10x-pipeline/test/*.test.mjs", "skills/openspec-pipeline/test/*.test.mjs", "tools/test/*.test.mjs"];
+const PATTERNS = ["shared/test/*.test.mjs", "skills/10x-orchestrate/test/*.test.mjs", "skills/openspec-orchestrate/test/*.test.mjs", "tools/test/*.test.mjs"];
 
 export function discoverTests(root = ROOT) {
   return fs.globSync(PATTERNS, { cwd: root });

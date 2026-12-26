@@ -1,6 +1,6 @@
 ---
 name: score
-description: Complexity scorer for the score step of the agent-smith 10x-pipeline, used only when the pipeline router names it.
+description: Complexity scorer for the score step of the agent-smith 10x-orchestrate, used only when the pipeline router names it.
 tools: Read, Grep, Glob, Write
 ---
 

@@ -171,7 +171,7 @@ test("the first step of pr-title.yml is the uid guard, before the commit-lint st
 
 const ROOT = new URL("../../", import.meta.url);
 const HELPERS = new URL("../../shared/test/helpers.mjs", import.meta.url).href;
-const CONTRACT = "skills/openspec-pipeline/test/openspec-contract.test.mjs";
+const CONTRACT = "skills/openspec-orchestrate/test/openspec-contract.test.mjs";
 const CONTRACT_NAMES = [
   "an empty change", "a proposal only", "proposal, specs and tasks without design",
   "all four files with mixed ticks", "rows in every list form and marker",

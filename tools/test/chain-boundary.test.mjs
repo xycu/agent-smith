@@ -55,8 +55,8 @@ test("only the shared chain loader crosses the skill boundary", () => {
 // A case that needs both skills belongs in tools/test/both-skills.test.mjs. The listed files only build a scratch rule
 // tree or check the text of a shared document, so they pass without the other skill.
 const namesOther = {
-  "10x-pipeline": ["rule-levels.test.mjs", "skill-loop.test.mjs"],
-  "openspec-pipeline": [],
+  "10x-orchestrate": ["rule-levels.test.mjs", "skill-loop.test.mjs"],
+  "openspec-orchestrate": [],
 };
 test("the tests of one skill do not use the other skill", () => {
   for (const { id, skill } of CHAINS) {

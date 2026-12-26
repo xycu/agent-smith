@@ -610,9 +610,9 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [x] 3.1 The tests of the changed files pass
-- [x] 3.2 Every command and place stops with the path and changes nothing
-- [x] 3.3 With an old run and an old policy file, the message about the run comes first
+- [x] 3.1 The tests of the changed files pass — fc5ff87c
+- [x] 3.2 Every command and place stops with the path and changes nothing — fc5ff87c
+- [x] 3.3 With an old run and an old policy file, the message about the run comes first — fc5ff87c
 
 ### Phase 4: Public names
 

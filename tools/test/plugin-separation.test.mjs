@@ -10,7 +10,7 @@ after(cleanupAll);
 const plugins = [
   { chain: "10x", name: "10x-orchestrate", prefix: "_10X_ORCHESTRATE" },
   { chain: "openspec", name: "openspec-orchestrate", prefix: "OPENSPEC_ORCHESTRATE" },
-].map(info => ({ ...info, ...pluginCopy({ name: info.name, skills: [info.chain + "-pipeline"] }) }));
+].map(info => ({ ...info, ...pluginCopy({ name: info.name, skills: [info.chain + "-orchestrate"] }) }));
 
 for (const own of plugins) {
   const other = plugins.find(plugin => plugin !== own);

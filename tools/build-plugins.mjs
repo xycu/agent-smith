@@ -9,12 +9,12 @@ const source = path.resolve(import.meta.dirname, "..");
 const marketplace = "agent-smith-plugins";
 const plugins = [
   {
-    name: "10x-orchestrate", displayName: "10x Orchestrate", skill: "10x-pipeline", argument: "<change-id>",
+    name: "10x-orchestrate", displayName: "10x Orchestrate", skill: "10x-orchestrate", argument: "<change-id>",
     agents: ["step", "score"], keywords: ["10xdevs", "orchestration", "subagents", "model-routing"],
     description: "Run the 10xDevs pipeline with a dedicated subagent and model routing for each step.",
   },
   {
-    name: "openspec-orchestrate", displayName: "OpenSpec Orchestrate", skill: "openspec-pipeline", argument: "<change-name>",
+    name: "openspec-orchestrate", displayName: "OpenSpec Orchestrate", skill: "openspec-orchestrate", argument: "<change-name>",
     agents: ["step"], keywords: ["openspec", "orchestration", "subagents", "model-routing"],
     description: "Run the OpenSpec pipeline with a dedicated subagent and model routing for each step.",
   },
@@ -22,7 +22,7 @@ const plugins = [
 const claude = ".claude-plugin/plugin.json";
 const codex = ".codex-plugin/plugin.json";
 const catalog = ".claude-plugin/marketplace.json";
-const oldName = /agent-smith:(step|score|10x-pipeline|openspec-pipeline)/;
+const oldName = /agent-smith:(step|score|10x-orchestrate|openspec-orchestrate)/;
 
 function read(file) {
   const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
@@ -71,8 +71,8 @@ Run \`/${name}:${skill} ${argument}\` in Claude Code.
 function rename(text, plugin) {
   return text.replaceAll("agent-smith:step", plugin.name + ":step")
     .replaceAll("agent-smith:score", "10x-orchestrate:score")
-    .replaceAll("agent-smith:10x-pipeline", "10x-orchestrate:10x-pipeline")
-    .replaceAll("agent-smith:openspec-pipeline", "openspec-orchestrate:openspec-pipeline");
+    .replaceAll("agent-smith:10x-orchestrate", "10x-orchestrate:10x-orchestrate")
+    .replaceAll("agent-smith:openspec-orchestrate", "openspec-orchestrate:openspec-orchestrate");
 }
 
 export function buildPlugins(folder, { withTests = false } = {}) {

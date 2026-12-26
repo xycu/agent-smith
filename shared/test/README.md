@@ -1,6 +1,6 @@
 # Shared tests and helpers
 
-These files cover the shared scripts and provide scratch fixtures for both pipeline suites. Run one file from the repository root with `node --test shared/test/<name>.test.mjs`. See the [10x and tooling tests](../../skills/10x-pipeline/test/README.md) and [OpenSpec tests](../../skills/openspec-pipeline/test/README.md) for chain-specific coverage.
+These files cover the shared scripts and provide scratch fixtures for both pipeline suites. Run one file from the repository root with `node --test shared/test/<name>.test.mjs`. See the [10x and tooling tests](../../skills/10x-orchestrate/test/README.md) and [OpenSpec tests](../../skills/openspec-orchestrate/test/README.md) for chain-specific coverage.
 
 | File | Scope |
 | --- | --- |

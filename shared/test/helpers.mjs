@@ -65,8 +65,8 @@ export const ROUTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 
 // The shipped rule folders of ADR-023, read here without the router code.
 const RULE_DIRS = {
-  "10x": path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills/10x-pipeline/rules"),
-  openspec: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills/openspec-pipeline/rules"),
+  "10x": path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills/10x-orchestrate/rules"),
+  openspec: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills/openspec-orchestrate/rules"),
 };
 const readRule = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim() : "");
 
