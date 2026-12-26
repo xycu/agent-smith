@@ -302,13 +302,51 @@ function unstage(paths) {
   runGit(["reset", "-q", "--pathspec-from-file=-", "--pathspec-file-nul"], { input });
 }
 
-// Commits what the worktree holds after the router's last write. On failure it unstages only what its own add staged.
+// Names of environment and key files (ADR-017, Amendment 4). A check of names only, never of contents.
+const SECRET_NAME_RE = /^(?:\.env(?:\..*)?|.*\.(?:pem|key)|id_(?:rsa|ed25519).*)$/is;
+const SECRET_TEMPLATE_RE = /^\.env\.(?:example|sample|template)$/i;
+const secretFiles = (files) => files.filter((file) => {
+  const name = path.posix.basename(file);
+  return SECRET_NAME_RE.test(name) && !SECRET_TEMPLATE_RE.test(name);
+});
+const secretReason = (files) => `possible secret files: ${files.join(", ")}`;
+
+// Secret file names among the files the commits to be pushed add, a file deleted again included. Without a remote base
+// ref the push publishes every commit the remote does not have. --no-renames and -c show a file that got its name by a
+// rename or in a merge commit; the other two --no- flags keep the user's git config from hiding a path.
+function committedSecrets(remote, ref) {
+  const range = ref?.startsWith("refs/remotes/") ? [`${ref}..HEAD`] : ["HEAD", "--not", `--remotes=${remote}`];
+  const log = runGit(["log", "-c", "--diff-filter=A", "--name-only", "--no-renames", "--no-relative", "--no-show-signature", "-z", "--format=", ...range]);
+  if (log.status !== 0) return { error: gitError(log, "git log") };
+  return { files: secretFiles(log.stdout.split("\0")) };
+}
+
+// The result fields that refuse the push, or null when no file name looks like a secret. `manual` never holds a push command.
+function secretStop(remote, ref, leftovers = []) {
+  const found = committedSecrets(remote, ref);
+  const files = [...new Set([...leftovers, ...(found.files ?? [])])].sort();
+  if (files.length > 0) {
+    return {
+      reason: secretReason(files),
+      pr: prSkip("not pushed"),
+      manual: "keep uncommitted files out with .gitignore, take committed ones out of every commit of the branch (deleting them in a new commit is not enough), then run the script again",
+    };
+  }
+  if (!found.error) return null;
+  return { reason: `secret file check failed: ${found.error}`, pr: prSkip("not pushed"), manual: "fix the git error, then run the script again" };
+}
+
+// Commits what the worktree holds after the router's last write, unless a new file has a secret name.
+// On failure it unstages only what its own add staged.
 function commitLeftovers(id) {
   const operation = gitOperationProblem((args) => runGit(args, { encoding: "buffer" }));
   if (operation) return { committed: false, error: operation };
-  const status = runGit(["status", "--porcelain", "-z", "--untracked-files=all"]);
+  const status = runGit(["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"]);
   if (status.status !== 0) return { committed: false, error: gitError(status, "git status") };
   if (status.stdout === "") return { committed: null };
+  const newFiles = status.stdout.split("\0").filter((entry) => /^(?:\?\?|A.|.A) /.test(entry)).map((entry) => entry.slice(3));
+  const secrets = secretFiles(newFiles);
+  if (secrets.length > 0) return { committed: false, error: secretReason(secrets), secrets };
   const added = pathsToStage(status.stdout);
   const add = runGit(["add", "-A"]);
   if (add.status !== 0) {
@@ -405,13 +443,15 @@ export function buildBody(id, reportText, reportFile) {
 }
 
 function openPullRequest(opts, branch, base, repo, ref) {
-  const list = runGh(["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", "number,url,state"], opts.timeoutMs);
+  const list = runGh(["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", "number,url,state,isCrossRepository"], opts.timeoutMs);
   if (list.status !== 0 || list.missing || list.timedOut) return prSkip(ghFailure(list, "gh pr list"));
-  let prs = null;
-  try { prs = JSON.parse(list.stdout); } catch { /* prs stays null */ }
-  if (!Array.isArray(prs) || prs.some((p) => !p || typeof p.url !== "string" || typeof p.state !== "string")) {
+  let parsed = null;
+  try { parsed = JSON.parse(list.stdout); } catch { /* parsed stays null */ }
+  if (!Array.isArray(parsed) || parsed.some((p) => !p || typeof p.url !== "string" || typeof p.state !== "string")) {
     return prSkip("unexpected gh output");
   }
+  // `gh pr list --head` matches the branch name only, so pull requests from forks with the same branch name come back too.
+  const prs = parsed.filter((p) => p.isCrossRepository !== true);
   const open = prs.find((p) => p.state === "OPEN");
   if (open) return { action: "existing", url: open.url, state: "OPEN", reason: null };
   if (prs.length > 0) {
@@ -467,10 +507,14 @@ function run(opts) {
   }
   const repo = parseRepo(url);
   const resolved = resolveBase(opts, branch, repo, config);
-  if (resolved.skip) return result({ ...base0, reason: resolved.skip, pr: prSkip(resolved.skip), manual: manualFor(top, opts.remote, branch, null, repo) });
+  if (resolved.skip) {
+    return result({ ...base0, reason: resolved.skip, pr: prSkip(resolved.skip), manual: manualFor(top, opts.remote, branch, null, repo), ...secretStop(opts.remote, null) });
+  }
   const base = resolved.base;
   const ahead = countAhead(opts.remote, base);
-  if (ahead.skip) return result({ ...base0, base, reason: ahead.skip, pr: prSkip(ahead.skip), manual: manualFor(top, opts.remote, branch, base, repo) });
+  if (ahead.skip) {
+    return result({ ...base0, base, reason: ahead.skip, pr: prSkip(ahead.skip), manual: manualFor(top, opts.remote, branch, base, repo), ...secretStop(opts.remote, null) });
+  }
   if (ahead.count === 0) {
     const reason = "no commits on the run branch";
     return result({ ...base0, base, reason, pr: prSkip(reason), manual: `nothing to push: no commit beyond ${base}` });
@@ -480,6 +524,8 @@ function run(opts) {
     committed: left.committed, commit: left.commit ?? null, commitError: left.error ?? null,
     swept: left.committed === true ? sweptOf(opts, top) : null,
   };
+  const stop = secretStop(opts.remote, ahead.ref, left.secrets);
+  if (stop) return result({ ...base0, ...committed, base, ...stop });
   const push = runGit(["push", opts.remote, `refs/heads/${branch}:refs/heads/${branch}`]);
   if (push.status !== 0) {
     const reason = `push failed: ${gitError(push, "git push")}`;

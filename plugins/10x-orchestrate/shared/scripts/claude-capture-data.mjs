@@ -85,6 +85,30 @@ export function launchLineage(nodes, end, promptHash, deadline) {
   return { lineage, prefix, prompt, promptId };
 }
 
+// The first node of the final chain above an entry that is off it. A branch that mixes a prompt with a response is a fork.
+export function chainAnchor(nodes, id, lineage, deadline) {
+  const seen = new Set();
+  const types = new Set();
+  let up = id;
+  while (!lineage.has(up)) {
+    if (Date.now() > deadline) fail("resource-limit");
+    if (up === null || seen.has(up) || !nodes.has(up)) fail("ambiguous-history");
+    seen.add(up);
+    types.add(nodes.get(up).type);
+    up = nodes.get(up).parent;
+  }
+  if (types.has("user") && types.has("assistant")) fail("ambiguous-history");
+  return nodes.get(up);
+}
+
+export const toolCallsOnly = message => Array.isArray(message?.content) && message.content.length > 0
+  && message.content.every(block => block?.type === "tool_use");
+// Claude writes one record per parallel tool call. When results return out of order, the chain continues from an
+// earlier call and leaves a later one off it. That response is on the chain, so its counters are already counted.
+// Both collectors refuse a message ID that has two requests or two sets of final counters.
+export const parallelCall = (entry, anchor) => entry.toolCalls === true && anchor.type === "assistant"
+  && entry.message === anchor.message;
+
 export const sessionIdentifier = value => typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 export const validProcess = (value) => object(value) && integer(value.pid) && value.pid > 0
   && typeof value.createdAt === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(value.createdAt)

@@ -2,15 +2,19 @@ import { pluginIdentity } from "./plugin-identity.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
+export function claudeVersionAtLeast(version, minimum) {
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) return false;
+  const have = version.split(".").map(Number);
+  const floor = minimum.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (have[i] !== floor[i]) return have[i] > floor[i];
+  return true;
+}
+
 // The floor is the oldest release whose headless wire format has a reviewed capture and sanitized
 // reconciliation fixtures. Later releases pass; a changed record shape fails closed in the collector.
 export const CLAUDE_CAPTURE_MIN_VERSION = "2.1.311";
 export function claudeCaptureSupported(version) {
-  if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) return false;
-  const have = version.split(".").map(Number);
-  const floor = CLAUDE_CAPTURE_MIN_VERSION.split(".").map(Number);
-  for (let i = 0; i < 3; i++) if (have[i] !== floor[i]) return have[i] > floor[i];
-  return true;
+  return claudeVersionAtLeast(version, CLAUDE_CAPTURE_MIN_VERSION);
 }
 
 export const TRANSCRIPT_LIMITATION = "Transcript figures can undercount Claude usage because some requests appear only in telemetry.";

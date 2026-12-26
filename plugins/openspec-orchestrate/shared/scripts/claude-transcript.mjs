@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { claudeCaptureSupported, claudePathId as pathId, nativeClaudeSession, readBoundedFile, readBoundedLines } from "./usage.mjs";
-import { CLAUDE_USAGE_LIMITS as limits, agentCounters, counters, fail, hash, identifier, integer, launchLineage, object, textContent, transcriptBuckets } from "./claude-capture-data.mjs";
+import { CLAUDE_USAGE_LIMITS as limits, agentCounters, chainAnchor, counters, fail, hash, identifier, integer, launchLineage, object, parallelCall, textContent, toolCallsOnly, transcriptBuckets } from "./claude-capture-data.mjs";
 
 const sameFile = (a, b) => a.dev === b.dev && a.ino === b.ino;
 const stable = (a, b) => sameFile(a, b) && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
@@ -297,6 +297,7 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
           if (count.total !== 0) fail("unsupported-schema");
         } else {
           node.message = msg.id;
+          node.toolCalls = toolCallsOnly(msg);
           const prior = messages.get(msg.id);
           if (prior && (prior.owner !== id || !isDeepStrictEqual(count, prior.count)
               || (prior.request && record.requestId && prior.request !== record.requestId))) fail("conflicting-duplicate");
@@ -321,7 +322,7 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
       inspectCalls(record, calls, id);
     });
 
-    // Mark the ancestors once across all messages. The final assistant must be the only countable tip.
+    // Mark the ancestors once across all messages. The final assistant must be the only tip of a response that no other message continued.
     const ancestors = new Set();
     const assistants = [...nodes].filter(([, node]) => node.message);
     for (const [, node] of assistants) {
@@ -333,7 +334,20 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
         up = nodes.get(up).parent;
       }
     }
-    const tips = assistants.filter(([uuid]) => !ancestors.has(uuid));
+    // A parallel call can leave a tip on a response that another message continued. That tip is not the end.
+    const continued = new Set();
+    for (const [uuid, node] of assistants) {
+      const seen = new Set([uuid]);
+      let up = node.parent;
+      while (up !== null && !seen.has(up) && !nodes.get(up).message) {
+        checkTime(budget.deadline);
+        seen.add(up);
+        up = nodes.get(up).parent;
+      }
+      const above = nodes.get(up)?.message;
+      if (above && above !== node.message) continued.add(above);
+    }
+    const tips = assistants.filter(([uuid, node]) => !ancestors.has(uuid) && !continued.has(node.message));
     if (!assistants.length) fail("incomplete-capture");
     if (tips.length !== 1) fail("ambiguous-history");
     const [end, last] = tips[0];
@@ -343,12 +357,13 @@ export function measureClaudeTranscript(descriptor, env, description, evidence, 
     const { lineage, prompt, promptId } = launchLineage(nodes, end, launch.prompt, budget.deadline);
     if (!Number.isFinite(prompt.time)) fail("incomplete-capture");
     if (prompt.time < launch.time || prompt.time > until || prompt.time > firstResponse) fail("ambiguous-history");
-    // Parallel tool calls leave a tool_result branch on an earlier tool_use record of the final chain.
+    // Parallel tool calls leave a tool_result branch on an earlier tool_use record of the final chain, or a whole call off it.
     for (const [uuid, node] of nodes) {
       if (node.type === "user" && uuid !== promptId) fail("ambiguous-history");
       if (lineage.has(uuid)) continue;
-      if (node.type === "assistant" || (node.type === "meta" && node.parent === null)
-          || (node.type === "result" && !lineage.has(node.parent))) fail("ambiguous-history");
+      if (node.type === "assistant" && !parallelCall(node, chainAnchor(nodes, uuid, lineage, budget.deadline))) fail("ambiguous-history");
+      if (node.type === "meta" && node.parent === null) fail("ambiguous-history");
+      if (node.type === "result" && !lineage.has(node.parent) && nodes.get(node.parent)?.type !== "assistant") fail("ambiguous-history");
     }
     if (parent && calls.launches.size) fail("ambiguous-history");
     if (!parent && children.size !== calls.launches.size) fail("incomplete-capture");

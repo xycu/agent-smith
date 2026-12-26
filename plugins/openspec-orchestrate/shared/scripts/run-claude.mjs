@@ -10,7 +10,7 @@ import { validateAction, readResult, sanitizedTail } from "./runner-dispatch.mjs
 import { digest, guardRevision, pluginRoot } from "./claude-hook.mjs";
 import { pluginIdentity } from "./plugin-identity.mjs";
 import { PERMISSION_PROBE } from "./permission-probe.mjs";
-import { unavailableEvidence } from "./usage.mjs";
+import { claudeVersionAtLeast, unavailableEvidence } from "./usage.mjs";
 import { removeTree } from "./remove-tree.mjs";
 
 const limit = 8 * 1024 * 1024;
@@ -22,6 +22,9 @@ const permissionModes = new Set(["default", "manual", "acceptEdits", "auto", "do
 const terminalErrors = new Set(["error_during_execution", "error_max_turns", "error_max_budget_usd", "error_max_structured_output_retries"]);
 const otherLaunch = new Set(["SendMessage", "Monitor", "CronCreate", "ScheduleWakeup", "RemoteTrigger", "Workflow", "EnterWorktree", "PowerShell"]);
 const denied = reason => ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+// The oldest Claude Code with the stream-json controls and guard events this runner needs. Later releases must
+// pass the capability probes below; one that fails any of them is refused.
+const CLAUDE_MIN_VERSION = "2.1.304";
 
 function capabilityProbe(required, scorer) {
   const scratch = fs.mkdtempSync(path.join(required.paths.change, ".agent-smith-probe-"));
@@ -194,8 +197,10 @@ export async function runClaude(id, chain, action) {
         const data = r.response;
         if (r.request_id === "initialize") {
           version = data?.claude_code_version;
-          if (data?.hooks_applied !== true || !data.agents?.some(a => a.name === action.agent)
-              || !/^2\.1\.\d+$/.test(version ?? "") || Number(version.split(".")[2]) < 304) fail("Claude cannot prove its registered guards or selected agent.");
+          if (!claudeVersionAtLeast(version, CLAUDE_MIN_VERSION)) {
+            fail(`Claude Code ${version === undefined ? "with no version" : JSON.stringify(version)} is not supported for headless Claude; version ${CLAUDE_MIN_VERSION} or later is required.`);
+          }
+          if (data?.hooks_applied !== true || !data.agents?.some(a => a.name === action.agent)) fail("Claude cannot prove its registered guards or selected agent.");
           models = new Set([action.model, ...data.models?.filter(m => m.value === action.model).map(m => m.resolvedModel).filter(Boolean) ?? []]);
           initialized = true;
           request("discovery", { subtype: "get_context_usage", detail: "summary" });
