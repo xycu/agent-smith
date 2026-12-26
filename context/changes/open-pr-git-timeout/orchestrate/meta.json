@@ -51,5 +51,10 @@
   "rigor": {
     "level": "standard",
     "by": "hot paths shared/scripts/open-pr.mjs"
+  },
+  "outcome": {
+    "action": "done",
+    "reason": "impl review APPROVED",
+    "manualPending": []
   }
 }
