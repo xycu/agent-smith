@@ -1,26 +1,26 @@
 # Repository Guidelines
 
-agent-smith runs 10xDevs and OpenSpec chains in Claude Code. A Node.js ESM router selects the next step, model and effort. Each step runs in its own subagent. Read [README.md](README.md) for setup and [docs/REFERENCE.md](docs/REFERENCE.md) for routing only as needed.
+Orchestrate runs 10xDevs and OpenSpec chains in Claude Code and Codex, as one plugin per chain. A Node.js ESM router selects the next step, model and effort. Each step runs in its own subagent. Read [README.md](README.md) for setup and [docs/REFERENCE.md](docs/REFERENCE.md) for routing only as needed.
 
 ## Hard Rules
 
 - Keep routing decisions in `shared/scripts/route.mjs` and the modules it imports, and in `shared/policy.json`, `shared/codex-policy.json` and `skills/*/policy.json`. Both `skills/10x-orchestrate/SKILL.md` and `skills/openspec-orchestrate/SKILL.md` name no literal models, effort levels or tiers. Routing documentation belongs in `docs/REFERENCE.md`.
-- `route.mjs` and the modules it imports own `context/changes/<change-id>/agent-smith/run.jsonl` and `meta.json`, and for the OpenSpec chain `openspec/changes/<change-id>/agent-smith/run.jsonl` and `meta.json`. Never edit them by hand or from a skill.
-- Git and GitHub: only operations that cannot be undone are forbidden. Code, skills and prompts may commit, branch, add worktrees, write refs, push a branch and create, edit or comment on pull requests and issues. They never: force-push or rewrite pushed history; delete a branch, tag, ref or worktree that holds commits reachable from nowhere else; discard uncommitted work that no commit or ref holds (`git reset --hard`, `git checkout -- <path>`, `git clean`, `git stash drop` or `clear`); pass `--no-verify`; delete a repository, release, tag, issue or comment on GitHub, or change repository settings or branch protection. The router's current git writes and their recovery paths are in ADR-010 (the rollback snapshots the worktree under `refs/agent-smith/` before its `git reset --hard`), and the one commit of the `usage` command for a run in the archive state is in ADR-019; `shared/scripts/pr-comment.mjs` posts the run report and `shared/scripts/open-pr.mjs` pushes the run branch and opens its pull request at every end of a run, never with force and never merging (ADR-017; see Commands). The router never pushes and never calls `gh`.
+- `route.mjs` and the modules it imports own `context/changes/<change-id>/orchestrate/run.jsonl` and `meta.json`, and for the OpenSpec chain `openspec/changes/<change-id>/orchestrate/run.jsonl` and `meta.json`. Never edit them by hand or from a skill.
+- Git and GitHub: only operations that cannot be undone are forbidden. Code, skills and prompts may commit, branch, add worktrees, write refs, push a branch and create, edit or comment on pull requests and issues. They never: force-push or rewrite pushed history; delete a branch, tag, ref or worktree that holds commits reachable from nowhere else; discard uncommitted work that no commit or ref holds (`git reset --hard`, `git checkout -- <path>`, `git clean`, `git stash drop` or `clear`); pass `--no-verify`; delete a repository, release, tag, issue or comment on GitHub, or change repository settings or branch protection. The router's current git writes and their recovery paths are in ADR-010 (the rollback snapshots the worktree under `refs/orchestrate/` before its `git reset --hard`), and the one commit of the `usage` command for a run in the archive state is in ADR-019; `shared/scripts/pr-comment.mjs` posts the run report and `shared/scripts/open-pr.mjs` pushes the run branch and opens its pull request at every end of a run, never with force and never merging (ADR-017; see Commands). The router never pushes and never calls `gh`.
 - Add no npm dependencies. The router uses only `node:` built-ins and must run on Node 24+ (ADR-006).
-- Never delete a directory tree with a recursive or forced command (`rm -rf`, `rm -r`, `rimraf`, `find -delete`, `fs.rm`/`fs.rmSync`/`fs.rmdir` with `recursive: true`) in code, tests, skills, prompts or docs. List the files, check the list, delete them one by one, then `rmdir` the empty directories deepest first. Code and tests use `removeTree` from `shared/scripts/remove-tree.mjs`; `skills/10x-orchestrate/test/no-recursive-delete.test.mjs` guards the ban (ADR-016).
+- Never delete a directory tree with a recursive or forced command (`rm -rf`, `rm -r`, `rimraf`, `find -delete`, `fs.rm`/`fs.rmSync`/`fs.rmdir` with `recursive: true`) in code, tests, skills, prompts or docs. List the files, check the list, delete them one by one, then `rmdir` the empty directories deepest first. Code and tests use `removeTree` from `shared/scripts/remove-tree.mjs`; `tools/test/no-recursive-delete.test.mjs` guards the ban (ADR-016).
 - Never edit `context/archive/`; it is read-only by convention.
 
 ## Commands
 
 Run only the test files that cover what you changed; CI runs the full suite. Run the full suite only when the user asks or to reproduce a CI failure: `node --test --test-concurrency=2 shared/test/*.test.mjs skills/10x-orchestrate/test/*.test.mjs skills/openspec-orchestrate/test/*.test.mjs tools/test/*.test.mjs` (shell glob, Node 24 and later). The suite drives the real router through the CLI in scratch projects.
 
-Smoke check: in a scratch project that has `context/changes/<id>/change.md` (or, for the OpenSpec chain, `openspec/config.yaml` and `openspec/changes/<id>/`), put `{ "isolation": { "require": false } }` in `context/foundation/agent-smith-policy.json`, then run `init <id> --goal "<text>"` (`--chain openspec` for that chain) and `status <id>`. It works when `init` returns `action: "run"` with a step; a halt is valid JSON too and proves nothing.
+Smoke check: in a scratch project that has `context/changes/<id>/change.md` (or, for the OpenSpec chain, `openspec/config.yaml` and `openspec/changes/<id>/`), put `{ "isolation": { "require": false } }` in the chain's policy file (Coding Style), then run `init <id> --goal "<text>"` (`--chain openspec` for that chain) and `status <id>`. It works when `init` returns `action: "run"` with a step; a halt is valid JSON too and proves nothing.
 
 Router: `node shared/scripts/route.mjs <command>`. Every command takes `--chain 10x|openspec` (any other value halts before anything is read); flag details and halt rules are in `docs/REFERENCE.md`.
 
 - `init <id> --goal "<text>" [--rigor lean|standard|thorough] [--provider-mode claude|codex|split] [--archive] [--chrome false] [--pr-comment] [--chain openspec]` — start or resume a run. Every flag also reads `--key=value`. It halts, writing nothing, on words that belong to no flag.
-- `next <id> [--agent-id <id>]` — consume `agent-smith/last-result.json`, return the next step.
+- `next <id> [--agent-id <id>]` — consume `orchestrate/last-result.json`, return the next step.
 - `status <id> [--report]` — the per-step model and effort log.
 - `risk <id>` — churn hot paths, plan hits and diff hits; writes nothing.
 - `usage <id> <n> (--usage-file <path> | --tokens N [--tool-uses N] [--duration-ms N])` — attach a late usage figure to step `<n>`, using numeric flags only for steps without recorded usage evidence (ADR-019).
@@ -53,7 +53,7 @@ Add a `Co-Authored-By:` trailer for AI-assisted commits.
 
 - Plain JavaScript ES modules, 2-space indent, double quotes, semicolons, as in `route.mjs`.
 - Policy keys are camelCase; step names are kebab-case (`plan-review`, `impl-review`).
-- A policy change belongs in `policy.json`. A per-project override belongs in `context/foundation/agent-smith-policy.json`, never in the router scripts under `shared/scripts/`.
+- A policy change belongs in `policy.json`. A per-project override belongs in `context/foundation/orchestrate-policy.json` (10x) or `openspec/orchestrate-policy.json` (OpenSpec), never in the router scripts under `shared/scripts/`.
 - When you change tier logic (`tierFor` in `shared/scripts/steps.mjs`, `decide` in `skills/10x-orchestrate/scripts/flow.mjs`), update the routing bullets in `docs/REFERENCE.md`. When you change `decideOpenspec` or the verification in `skills/openspec-orchestrate/scripts/openspec.mjs`, update the OpenSpec section of `docs/REFERENCE.md`.
 - Only `shared/scripts/chains.mjs` may import a skill from shared code, through its runtime loader. Neither skill imports the other. Shared readers use the synchronous lookup after entry points await `loadChains`. Only `route.mjs` imports `init-permissions.mjs`. The router runs `main()` on import and owns `next`, undo on halt and the commands.
 
@@ -62,7 +62,7 @@ Add a `Co-Authored-By:` trailer for AI-assisted commits.
 - `.claude-plugin/` (`plugin.json`, `marketplace.json`) and `.codex-plugin/plugin.json` (no hooks; ADR-024) — keep `name` and `description` aligned in all three and `README.md`. Only the release PR sets `version`; the marketplace plugin entry has none.
 - `skills/10x-orchestrate/` — `SKILL.md` (the orchestrator loop), `policy.json` (10x steps, tiers and prompts) and `baseline-policy.json` (user-copied `compare` baseline, never read by the router).
 - `skills/openspec-orchestrate/` — the OpenSpec chain (ADR-013): `SKILL.md` (shared router loop, identical `## Anti-stall rules` to 10x), `policy.json` (the `os-` steps and prompts), `prompts/` (indexed in its `README.md`), `rules/chain.md` (the always-true rules of the chain, ADR-023), `scripts/` (`chain.mjs`, `openspec.mjs`) and `test/` (the OpenSpec tests and `openspec-helpers.mjs`, indexed in its `README.md`).
-- `shared/` — common policies, `prompts/worktree.md`, `prompts/advisor.md`, `rules/top.md` and `scripts/` (router and standalone scripts). The 10x skill's `scripts/` hold its `chain.mjs`, `state.mjs`, `preplan.mjs`, `steps.mjs` and `flow.mjs`, and forward its legacy router, capture and PR-comment commands (ADR-026).
+- `shared/` — common policies, `prompts/worktree.md`, `prompts/advisor.md`, `rules/top.md` and `scripts/` (router and standalone scripts). The 10x skill's `scripts/` hold its `chain.mjs`, `state.mjs`, `preplan.mjs`, `steps.mjs` and `flow.mjs`.
 - `shared/test/` — shared module tests and helpers, indexed in its `README.md`.
 - `skills/10x-orchestrate/prompts/` — prompt files, indexed in `skills/10x-orchestrate/prompts/README.md`.
 - `skills/10x-orchestrate/rules/` — the always-true rule files that no override reaches (`steps/<step>.md`, ADR-023), indexed with the OpenSpec one in `skills/10x-orchestrate/rules/README.md`.
@@ -73,7 +73,6 @@ Add a `Co-Authored-By:` trailer for AI-assisted commits.
 - `docs/ADR/` — architecture decisions, indexed in `docs/ADR/README.md`.
 - `context/` — 10x workflow docs (`changes/`, `archive/`, `foundation/`; a README in each). `openspec/` holds this repository's own OpenSpec specs.
 - `.github/workflows/` — `ci.yml`, `pr-title.yml`, `release.yml` and `publish-plugins.yml` (ADR-008, ADR-020).
-- `assets/` — README header image only.
 
 A new test, prompt or ADR gets its row in the README of its folder, not in `AGENTS.md`.
 

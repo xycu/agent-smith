@@ -1,5 +1,5 @@
 ---
-project: agent-smith
+project: orchestrate
 checked_at: 2026-11-15T12:35:15+01:00
 health_status: needs-attention
 context_type: brownfield
@@ -50,13 +50,13 @@ The Wave 7 pin-guard delivery expands this control to recursively referenced loc
 
 ### Outdated Dependencies
 
-One direct external-tool major-version gap was observed. CI selects OpenSpec 1.16.1, while the installed CLI and registry's current latest release are 2.0.0. The owner has selected 2.0.0 as the target of a future separate upgrade change. The contract suite selects the executable through `OPENSPEC_BIN`, or uses the local executable by default. Results below identify the version exercised. [Pinned installation](../../.github/workflows/ci.yml) · [Contract fixtures](../../skills/openspec-pipeline/test/openspec-contract.test.mjs) · [Package registry](https://www.npmjs.com/package/@fission-ai/openspec)
+One direct external-tool major-version gap was observed. CI selects OpenSpec 1.16.1, while the installed CLI and registry's current latest release are 2.0.0. The owner has selected 2.0.0 as the target of a future separate upgrade change. The contract suite selects the executable through `OPENSPEC_BIN`, or uses the local executable by default. Results below identify the version exercised. [Pinned installation](../../.github/workflows/ci.yml) · [Contract fixtures](../../skills/openspec-orchestrate/test/openspec-contract.test.mjs) · [Package registry](https://www.npmjs.com/package/@fission-ai/openspec)
 
 The locally observed runtime is Node v24.19.0, within the documented Node 24+ floor. Git reports 2.54.0, GitHub CLI 2.104.0 and actionlint 1.7.12. Host version probes reported Claude Code 2.1.311 and Codex CLI 0.169.0. The Codex version command exited 0 and emitted `WARNING: proceeding, even though we could not create PATH aliases: Operation not permitted (os error 1)`. Actual execution acceptance remains open. Broader toolchain staleness and advisory coverage remain open.
 
 ## Test Suite
 
-The detected runner is `node:test` with `node:assert/strict`. Test commands and fixture ownership are documented in the contributor guide and test indexes. The original full local execution used Node v24.19.0 and OpenSpec 2.0.0, and fresh version probes confirmed the same local versions during this reassessment. `GH_LIVE=0` selected the suite's offline GitHub fixtures. [Commands](../../AGENTS.md) · [Test index](../../skills/10x-pipeline/test/README.md) · [Specification-chain tests](../../skills/openspec-pipeline/test/README.md)
+The detected runner is `node:test` with `node:assert/strict`. Test commands and fixture ownership are documented in the contributor guide and test indexes. The original full local execution used Node v24.19.0 and OpenSpec 2.0.0, and fresh version probes confirmed the same local versions during this reassessment. `GH_LIVE=0` selected the suite's offline GitHub fixtures. [Commands](../../AGENTS.md) · [Test index](../../skills/10x-orchestrate/test/README.md) · [Specification-chain tests](../../skills/openspec-orchestrate/test/README.md)
 
 ```sh
 GH_LIVE=0 OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 node --test --test-concurrency=2 skills/10x-pipeline/test/*.test.mjs skills/openspec-pipeline/test/*.test.mjs tools/test/*.test.mjs
@@ -184,7 +184,7 @@ Local tests use OpenSpec 2.0.0 while CI pins 1.16.1. Evidence must identify whic
 
 Severity is low. Effort is moderate, 15–30 minutes.
 
-Prepare the separately scoped `openspec-2-upgrade` change selected by the owner. Review the 2.0.0 major-version changes, CI pin, related assertions, generated integration instructions and active documentation, then verify all five real contract fixtures. Retain version-specific evidence through that upgrade. For a baseline rerun, set `OPENSPEC_BIN` to the approved existing executable and run `node --test skills/openspec-pipeline/test/openspec-contract.test.mjs`. [Contract test](../../skills/openspec-pipeline/test/openspec-contract.test.mjs) · [CI pin](../../.github/workflows/ci.yml)
+Prepare the separately scoped `openspec-2-upgrade` change selected by the owner. Review the 2.0.0 major-version changes, CI pin, related assertions, generated integration instructions and active documentation, then verify all five real contract fixtures. Retain version-specific evidence through that upgrade. For a baseline rerun, set `OPENSPEC_BIN` to the approved existing executable and run `node --test skills/openspec-orchestrate/test/openspec-contract.test.mjs`. [Contract test](../../skills/openspec-orchestrate/test/openspec-contract.test.mjs) · [CI pin](../../.github/workflows/ci.yml)
 
 ### 5. Decide source-check enforcement within the existing stack
 

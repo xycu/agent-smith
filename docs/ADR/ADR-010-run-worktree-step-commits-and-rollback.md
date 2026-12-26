@@ -271,3 +271,7 @@ Existing pending records with no copy marker can finish through overlay recovery
 Writers from both versions share the same branch lock, canonical path and record format. A retry that skips publication or uses the older UUID-based writer can leave the fixed temp behind. Legacy UUID staging files need manual cleanup. Before removing a stranded temp, verify that setup and its descendants have stopped. If the lock remains, inspect its recorded PID and leave the lock in place while removing the temp. If the lock is gone, prevent new setup on that branch during manual cleanup. Remove the temp by its exact path and keep the canonical record for recovery.
 
 Finish any `copyComplete` recovery with a version that understands it (Amendment 7). Once pending setup settles, a normal revert restores locking during pre-selection and UUID staging while preserving run worktrees, branches and records.
+
+## Note of 2026-12-26 — Names and old runs
+
+Since version 2 the default branch prefix is `orchestrate/`, the worktree is `.claude/worktrees/orchestrate-<id>` and the snapshots lie under `refs/orchestrate/`. Setup stops when it finds a run of version 1 in a worktree or on a branch. [ADR-026, Amendment 4](ADR-026-shared-core-and-chain-interface.md#amendment-4--public-names-and-migration-2026-12-26)

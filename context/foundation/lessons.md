@@ -4,7 +4,7 @@
 
 ## Check live and archived folders of every chain before choosing the owner of a change name
 
-- **Context**: Router code that decides which chain (10x or OpenSpec) owns a change name, such as `storedChain` and `resolveChain` in `skills/10x-pipeline/scripts/route.mjs`, and any command that reads or writes per-change run state.
+- **Context**: Router code that decides which chain (10x or OpenSpec) owns a change name, such as `storedChain` and `resolveChain` in `shared/scripts/route.mjs`, and any command that reads or writes per-change run state.
 - **Problem**: A name used by an archived OpenSpec run and by an archived 10x change was read as an OpenSpec run, so the 10x `verify-archive` returned false for a change that was archived. Found in the openspec-pipeline implementation review (F1).
 - **Rule**: Always check the live and archived folders of every chain before the router decides which chain owns a change name.
 - **Applies to**: plan, plan-review, implement, impl-review
@@ -18,7 +18,7 @@
 
 ## Never let a subagent spawn its own subagent
 
-- **Context**: Any step that runs as a subagent, such as an agent-smith pipeline step or a skill like /10x-goal-implement that delegates phases.
+- **Context**: Any step that runs as a subagent, such as a routed pipeline step or a skill like /10x-goal-implement that delegates phases.
 - **Problem**: In this harness a nested subagent's hand-back report goes to the top session, not to its parent. The parent ends its turn without the result, and the step fails although the work finished. Seen 2026-11-09 in the implement steps of neutral-orchestrator-retry and worktree-pr-only.
 - **Rule**: Never spawn a subagent from inside a subagent; a subagent does its work itself, and only the top-level orchestrator spawns subagents.
 - **Applies to**: all

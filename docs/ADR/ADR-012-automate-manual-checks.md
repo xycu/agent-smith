@@ -1,6 +1,6 @@
 # ADR-012: Verify every Manual row in a dedicated subagent, at every rigor level, outside the extra-step pool, with Chrome on by default
 
-- **Status:** Accepted (implemented by the unattended `automate-manual-checks` run), as amended for browser evidence. [Router](../../skills/10x-pipeline/scripts/flow.mjs) · [Evidence tests](../../skills/10x-pipeline/test/manualverify.test.mjs) · [Amendment 1](#amendment-1-browser-rows-need-browser-grade-proof-change-browser-row-proof-issue-37)
+- **Status:** Accepted (implemented by the unattended `automate-manual-checks` run), as amended for browser evidence. [Router](../../skills/10x-orchestrate/scripts/flow.mjs) · [Evidence tests](../../skills/10x-orchestrate/test/manualverify.test.mjs) · [Amendment 1](#amendment-1-browser-rows-need-browser-grade-proof-change-browser-row-proof-issue-37)
 - **Date:** 2026-11-05
 - **Deciders:** the repository owner (decisions 1 to 7 in `change.md`, 2026-11-05); unattended implementation run of change `automate-manual-checks` for the readings marked A1 to A8 below
 - **Origin:** change `automate-manual-checks` (`context/changes/automate-manual-checks/change.md` and `plan.md`). It supersedes the "Manual verification", `--chrome` and manual-verify budget parts of ADR-003 ("Phase executors and manual verification"). The rest of ADR-003 is unchanged.

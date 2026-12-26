@@ -182,3 +182,7 @@ Both [preview plugins](ADR-026-shared-core-and-chain-interface.md) and their mar
 1. For the first publication, dispatch the workflow from `main` without a tag. Older releases lack the builder. [The publisher](../../tools/publish-plugins.mjs) creates an independent root commit on `plugins` containing exactly the build. Every publication refuses uncommitted changes to tracked files and a folder that differs from a fresh build of the source commit, for example one built with tests.
 2. Subsequent commits require a source commit tagged `v<version>` and a higher SemVer version. Each records its source commit and follows the current branch tip. A concurrent advance triggers a fresh comparison and retry without force. An identical tree succeeds without adding a commit.
 3. If publication fails after a release, rerun the failed job or dispatch from `main` with the release tag. If a published build is faulty, fix the source and cut a new release. The publisher rejects changed content at the same version and refuses downgrades.
+
+## Note of 2026-12-26 — Catalog and package names
+
+The catalog on `main` now lists `10x-orchestrate` and `openspec-orchestrate` from the branch `plugins`, and the catalog on `plugins` has the same name, `10x-orchestrate`. The previews of Amendment 5 are the released plugins since 2.0.0. The version rules stay. [ADR-026, Amendment 4](ADR-026-shared-core-and-chain-interface.md#amendment-4--public-names-and-migration-2026-12-26)

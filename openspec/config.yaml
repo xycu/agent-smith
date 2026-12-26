@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  agent-smith is a Claude Code plugin; AGENTS.md holds the full rules. Hard constraints:
+  Orchestrate is two Claude Code and Codex plugins; AGENTS.md holds the full rules. Hard constraints:
   - Node.js 24 or later, `node:` built-ins only, no npm dependencies (ADR-006).
   - Prompt rules use GIVEN/WHEN/THEN form with exactly one bold RFC 2119 keyword per rule (ADR-004).
   - Every commit subject is a Conventional Commit (ADR-008).
@@ -22,5 +22,5 @@ rules:
     - "New code uses only node: built-ins and runs on Node 24."
   tasks:
     - "Each task names its verification command; router, prompt or tool changes run node --test shared/test/*.test.mjs skills/10x-orchestrate/test/*.test.mjs skills/openspec-orchestrate/test/*.test.mjs tools/test/*.test.mjs."
-    - "No task edits context/archive/ or hand-edits agent-smith/run.jsonl or meta.json."
+    - "No task edits context/archive/ or hand-edits orchestrate/run.jsonl or meta.json."
     - "Commit subjects are Conventional Commits."

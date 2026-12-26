@@ -603,7 +603,7 @@ test("README documents the flag, and the reference PR comment group lies after L
   const group = readme.indexOf("\nPR comment (opt-in):");
   assert.ok(limits >= 0 && group > limits);
   const text = readme.slice(group);
-  for (const needle of ["router-owned `meta.json`", "unsupported host", "gh timed out", "100 characters", "script error", "report.md", "agent-smith"]) {
+  for (const needle of ["router-owned `meta.json`", "unsupported host", "gh timed out", "100 characters", "script error", "report.md", "orchestrate"]) {
     assert.ok(text.includes(needle), `README group lacks ${needle}`);
   }
 });

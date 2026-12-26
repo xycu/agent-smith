@@ -48,3 +48,7 @@
 
 - A run that spans the upgrade has mixed history: only commits made after it carry the trailer.
 - Whether GitHub shows the `agent-smith-exile` avatar depends on `agent-smith@ksycki.pl` being a verified email of that account, which no test can check.
+
+## Note of 2026-12-26 — New identity
+
+Since version 2 the default co-author is `Orchestrate <orchestrate@ksycki.pl>`. The GitHub account is the same one, renamed to `orchestrate-conductor`. The mechanism and the policy key `coAuthor` stay. [ADR-026, Amendment 4](ADR-026-shared-core-and-chain-interface.md#amendment-4--public-names-and-migration-2026-12-26)

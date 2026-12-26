@@ -8,7 +8,7 @@
 
 ## Rule in force
 
-At a terminal action the orchestrator runs `open-pr.mjs`, which validates the configured run branch and saved identity, pushes without force, and opens a PR with a Conventional Commit title or reuses the existing PR. It pushes nothing when a new file has the name of an environment or key file ([Amendment 4](#amendment-4--stop-on-secret-file-names-2026-12-25)). The owner retains review and merge. `isolation.require: false` skips publication. Only the orchestrator posts a report comment with explicit authorization. Checks requiring a real PR, its CI or an external comment belong to Manual acceptance. [Publisher](../../skills/10x-pipeline/scripts/open-pr.mjs) · [Acceptance ownership](#amendment-2--step-publication-and-acceptance-ownership-2026-11-15)
+At a terminal action the orchestrator runs `open-pr.mjs`, which validates the configured run branch and saved identity, pushes without force, and opens a PR with a Conventional Commit title or reuses the existing PR. It pushes nothing when a new file has the name of an environment or key file ([Amendment 4](#amendment-4--stop-on-secret-file-names-2026-12-25)). The owner retains review and merge. `isolation.require: false` skips publication. Only the orchestrator posts a report comment with explicit authorization. Checks requiring a real PR, its CI or an external comment belong to Manual acceptance. [Publisher](../../shared/scripts/open-pr.mjs) · [Acceptance ownership](#amendment-2--step-publication-and-acceptance-ownership-2026-11-15)
 
 ## Context
 
@@ -159,3 +159,7 @@ Limits:
 - The router's step commits are not checked. They stay local until this script pushes them.
 - There is no setting to allow a file. When a reviewed file only looks like a secret, such as a test certificate, the owner publishes the branch by hand.
 - A credential that was pushed before must be replaced. The check cannot undo a push.
+
+## Note of 2026-12-26 — Markers and prefix
+
+Since version 2 the default prefix is `orchestrate/` and the hidden markers are `orchestrate:pr` and `orchestrate:pr-report`. The script skips a change that holds a run of version 1. [ADR-026, Amendment 4](ADR-026-shared-core-and-chain-interface.md#amendment-4--public-names-and-migration-2026-12-26)

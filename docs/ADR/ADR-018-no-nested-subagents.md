@@ -7,7 +7,7 @@
 
 ## Rule in force
 
-An enclosing step may start one guarded, awaited layer of native children. Leaves inherit the step restrictions and own only their assigned paths. The enclosing step collects every child before verification, Progress updates, commits or reporting. Result intake must match the awaited invocation and wait for descendant settlement. Count a verified total for the step and its descendants once, or report the coverage gap. The flat ban and depth-one setup below record earlier policy. [Shared rules](../../skills/10x-pipeline/rules/top.md) · [Native delegation](#amendment-3--bounded-native-children) · [Observed accounting](../REFERENCE.md#observed-token-accounting)
+An enclosing step may start one guarded, awaited layer of native children. Leaves inherit the step restrictions and own only their assigned paths. The enclosing step collects every child before verification, Progress updates, commits or reporting. Result intake must match the awaited invocation and wait for descendant settlement. Count a verified total for the step and its descendants once, or report the coverage gap. The flat ban and depth-one setup below record earlier policy. [Shared rules](../../shared/rules/top.md) · [Native delegation](#amendment-3--bounded-native-children) · [Observed accounting](../REFERENCE.md#observed-token-accounting)
 
 ## Context
 

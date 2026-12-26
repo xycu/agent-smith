@@ -635,8 +635,8 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [x] 5.1 The tests of the shard script and the workflow pin check pass
-- [x] 5.2 The comparison of tests and the list of searching tests show no unexplained loss
+- [x] 5.1 The tests of the shard script and the workflow pin check pass — 3037264b
+- [x] 5.2 The comparison of tests and the list of searching tests show no unexplained loss — 3037264b
 
 #### Manual
 
@@ -646,8 +646,8 @@ The CI job `test` drops from about 2,700 to about 230 seconds of test time. The 
 
 #### Automated
 
-- [ ] 6.1 The tools tests pass, including the guard and the size of `AGENTS.md`
-- [ ] 6.2 The rule and skill text tests pass from both built copies
+- [x] 6.1 The tools tests pass, including the guard and the size of `AGENTS.md`
+- [x] 6.2 The rule and skill text tests pass from both built copies
 
 #### Manual
 

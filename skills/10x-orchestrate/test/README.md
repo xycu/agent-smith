@@ -136,6 +136,7 @@ Add the quoted repository-relative path as a key in `tools/test-durations.json` 
 | `no-recursive-delete.test.mjs` | The guard that keeps recursive or forced deletes out of `shared/`, `skills/`, `agents/`, `docs/`, `tools/`, `.github/`, `hooks/`, `README.md` and `AGENTS.md`; checks the rule stays in `shared/rules/top.md` and out of `prompts.suffix`, in `manual-verify.md` and both `SKILL.md` files. The scan reads every `.md` there, this file's folder included: name the ban in words, never write a banned command form |
 | `rule-files.test.mjs` | The rule form (ADR-004) and the placeholder limits (ADR-023) of every prompt and rule file of both skills |
 | `archived-plans.test.mjs` | Archived plans read as by the reader before fences were tracked |
+| `old-names.test.mjs` | The names of version 1 appear only in the listed places, each with a reason; an entry that no longer matches fails (ADR-026, Amendment 4) |
 | `chain-boundary.test.mjs` | Checks runtime import boundaries, chain folder references, loader errors, matching skill exports, that the tests of one skill do not use the other, and that no router script calls `gh` or pushes (ADR-017) |
 | `plugin-separation.test.mjs` | Runs both renamed plugins’ hooks side by side for native and headless steps, including passive capture and a fake CLI |
 | `child-suites-env.test.mjs` | Shared, tool and skill suites run under hostile Git variables and leave the victim repository byte-identical |

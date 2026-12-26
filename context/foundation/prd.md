@@ -1,5 +1,5 @@
 ---
-project: "agent-smith"
+project: "orchestrate"
 version: 2
 status: draft
 created: 2026-10-29
@@ -15,11 +15,11 @@ timeline_budget:
   after_hours_only: true
 ---
 
-# agent-smith — PRD v2
+# Orchestrate — PRD v2
 
 ## Current System Overview
 
-agent-smith orchestrates software delivery workflows, selecting the next step, model and effort from project artifacts and earlier results.
+Orchestrate runs software delivery workflows, selecting the next step, model and effort from project artifacts and earlier results.
 
 This revision reflects the documented delivered baseline as of 2026-11-15 and the owner's chosen future emphasis, "Reliable unattended runs across supported hosts." On 2026-11-15 the owner selected after-hours work with no fixed delivery window or hard deadline. Target scale carries forward from v1 and needs reconfirmation.
 
@@ -35,7 +35,7 @@ This revision reflects the documented delivered baseline as of 2026-11-15 and th
 - Policy validation, locking, complete-file state publication, damaged-log diagnostics and provider-specific permission checks support execution and recovery. Persisted step completion now owns stale-result cleanup across both chains and inline/file handoffs, protecting later steps from reuse of a consumed result.
 - Orchestrator skills consolidate repeated terminal procedures and keep routing documentation in the behavior reference. Their source sizes are 25,867 bytes for the plan-based chain and 29,230 bytes for the specification-based chain, reductions of 46.08% and 19.81% from the prior baseline. Live token savings remain unmeasured.
 - Workflow action-pin checks follow referenced local actions recursively, including metadata outside the workflow directory, and reject missing or unreadable targets. Commit-subject tests also cover invalid subjects beginning with the merge keyword.
-- Newly assembled Claude tasks and archive actions use the guarded `agent-smith:step` type by default. A scoped Bash hook rejects common direct unsafe Git, deletion and publication commands. Fail-closed hook handling requires Claude Code 2.1.295+, enabled plugin hooks and supported subagent identity fields. Its literal-command coverage is bounded. Custom agents, OpenAI children and dynamic programs depend on their existing host controls and semantic rules. Fresh-host hook delivery remains pending.
+- Newly assembled Claude tasks and archive actions use the guarded `step` agent of the plugin by default. A scoped Bash hook rejects common direct unsafe Git, deletion and publication commands. Fail-closed hook handling requires Claude Code 2.1.295+, enabled plugin hooks and supported subagent identity fields. Its literal-command coverage is bounded. Custom agents, OpenAI children and dynamic programs depend on their existing host controls and semantic rules. Fresh-host hook delivery remains pending.
 - Planning rules now place publication-dependent acceptance in Manual criteria while retaining locally executable Automated checks. This targets planning/review loops that otherwise require publication before implementation can finish.
 - Plugin distribution and automated releases exist. Clean installation, discovery in fresh child execution contexts, permission behavior and complete live execution across hosts still carry documented acceptance gaps.
 - The repository owner remains the primary intended user. The last confirmed target was dozens to a hundred potential users. Current active-user count is unknown.

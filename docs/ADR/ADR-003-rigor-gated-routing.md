@@ -474,3 +474,7 @@ The request moves into `meta.json`, as the alternative "The flag in `meta.json`:
 - **GIVEN** `init` with `--pr-comment` **WHEN** it writes `meta.json` **THEN** it **MUST** store `prComment: true`.
 - **GIVEN** a stored `prComment: true` **WHEN** `init` resumes the run without the flag **THEN** it **MUST** keep it.
 - **GIVEN** a run whose `meta.json` holds `prComment: true` **WHEN** the router prints its `done`, `archive` or `halt` output at the end of the run **THEN** the output **MUST** carry `prComment: true`.
+
+## Note of 2026-12-26 — Folder of `--report`
+
+Since version 2 the report lies in a directory `orchestrate`, and `--report` accepts only that name. The rule above keeps the name of its time. [ADR-026, Amendment 4](ADR-026-shared-core-and-chain-interface.md#amendment-4--public-names-and-migration-2026-12-26)

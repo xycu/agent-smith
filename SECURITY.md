@@ -6,7 +6,7 @@ Security fixes target the latest stable release. Users of older versions should 
 
 ## Reporting a vulnerability
 
-Send reports privately to Błażej Ksycki at [blazej@ksycki.pl](mailto:blazej@ksycki.pl). Use a subject such as `agent-smith security report`. Keep exploit details, credentials and sensitive repository contents out of public issues, discussions and pull requests while coordinating a report.
+Send reports privately to Błażej Ksycki at [blazej@ksycki.pl](mailto:blazej@ksycki.pl). Use a subject such as `Orchestrate security report`. Keep exploit details, credentials and sensitive repository contents out of public issues, discussions and pull requests while coordinating a report.
 
 Include the following information where available.
 
@@ -32,9 +32,9 @@ Examples of security-relevant failures include the following.
 - Credentials or private repository contents leaking through logs, reports, pull requests or comments.
 - Untrusted contributions reaching a privileged CI runner, secrets or release permissions.
 
-agent-smith executes local tools and delegates work to agents with access determined by the host. Worktree isolation separates Git work. Filesystem access, network access and command permissions require host-level controls. Prompt rules and the scoped Bash hook provide limited coverage, and that coverage depends on host version, hook configuration and agent identity. Run artifacts can contain project content and should be treated as sensitive. Current guard coverage and acceptance evidence are documented in the [reference](docs/REFERENCE.md#step-safety-and-pre-publication-acceptance).
+The plugins execute local tools and delegate work to agents with access determined by the host. Worktree isolation separates Git work. Filesystem access, network access and command permissions require host-level controls. Prompt rules and the scoped Bash hook provide limited coverage, and that coverage depends on host version, hook configuration and agent identity. Run artifacts can contain project content and should be treated as sensitive. Current guard coverage and acceptance evidence are documented in the [reference](docs/REFERENCE.md#step-safety-and-pre-publication-acceptance).
 
-Report upstream model, host, toolkit or GitHub vulnerabilities to their respective maintainers. Include agent-smith in coordination when its integration contributes to the impact.
+Report upstream model, host, toolkit or GitHub vulnerabilities to their respective maintainers. Include this project in coordination when its integration contributes to the impact.
 
 ## Response and coordinated disclosure
 
