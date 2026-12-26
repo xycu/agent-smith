@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.21.0](https://github.com/xycu/agent-smith/compare/v1.20.0...v1.21.0) (2026-12-26)
+
+
+### Features
+
+* **claude-capture-headless:** Headless print mode for the Claude capture launcher ([#364](https://github.com/xycu/agent-smith/issues/364)) ([90aa659](https://github.com/xycu/agent-smith/commit/90aa6599f7833debd49f3322c71cb1c7b98e6b03))
+
+
+### Bug Fixes
+
+* **native-handback-ending:** Verify native usage for a step that ends with a SubagentHandback call ([#376](https://github.com/xycu/agent-smith/issues/376)) ([a28e474](https://github.com/xycu/agent-smith/commit/a28e474f280cb379d0d98c428436933fbefc37fe))
+* **open-pr:** ignore fork pull requests when looking up the run's PR ([#368](https://github.com/xycu/agent-smith/issues/368)) ([5fcb826](https://github.com/xycu/agent-smith/commit/5fcb826a68e39367a6467fb60a87f7dc98f12aea))
+* **open-pr:** stop the push when a run adds a secret file ([#371](https://github.com/xycu/agent-smith/issues/371)) ([5a1982a](https://github.com/xycu/agent-smith/commit/5a1982af73b608b6afca32d801c8caf5ee7b98bd))
+* **parallel-call-off-chain:** Verify usage for a step whose parallel tool results arrive out of order ([#378](https://github.com/xycu/agent-smith/issues/378)) ([0518b8d](https://github.com/xycu/agent-smith/commit/0518b8d6f7a9ba5c9651d0f17c5829a3988df339))
+* **run-claude:** accept Claude Code 2.1.304 and later ([#367](https://github.com/xycu/agent-smith/issues/367)) ([96c4028](https://github.com/xycu/agent-smith/commit/96c402831e06031fcea3f26e45c748d017661833))
+
 ## [1.20.0](https://github.com/xycu/agent-smith/compare/v1.19.3...v1.20.0) (2026-12-24)
 
 

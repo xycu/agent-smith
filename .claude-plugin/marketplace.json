@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Marketplace hosting the agent-smith plugin.",
-    "version": "1.20.0"
+    "version": "1.21.0"
   },
   "plugins": [
     {
